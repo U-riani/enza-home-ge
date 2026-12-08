@@ -284,7 +284,7 @@ def fold(s):
 
 def main():
     norm = lambda s: re.sub(r"\D", "", str(s or "")).lstrip("0")
-    rows = list(csv.DictReader(open(os.path.join(REPO, "COMBINED-MASTER.csv"), encoding="utf-8")))
+    rows = list(csv.DictReader(open(os.path.join(REPO, "datasets", "COMBINED-MASTER.csv"), encoding="utf-8")))
     src = open(os.path.join(REPO, "src", "data", "products.ts"), encoding="utf-8").read()
     live = {re.search(r'sku:\s*"([^"]+)"', p).group(1).strip().lstrip("0")
             for p in re.split(r"(?=\n  \{\n)", src) if re.search(r'sku:\s*"([^"]+)"', p)}

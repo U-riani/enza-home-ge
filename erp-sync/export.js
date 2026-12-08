@@ -109,7 +109,7 @@ function parseCsv(text) {
 
 function ourSkus() {
   const file = process.env.MASTER_CSV
-    ?? path.join(__dirname, "..", "COMBINED-MASTER.csv");
+    ?? path.join(__dirname, "..", "datasets", "COMBINED-MASTER.csv");
   const [header, ...dataRows] = parseCsv(fs.readFileSync(file, "utf8"));
   const at = header.findIndex((c) => c.replace(/^\uFEFF/, "").trim() === "Article");
   if (at === -1) throw new Error(`no "Article" column in ${file}`);

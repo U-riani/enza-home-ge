@@ -60,7 +60,7 @@ Every one of the 1,671 was re-checked against all eight sources you listed.
 | P2 — Georgian assortment, no stock | 328 |
 | P3 — catalogue-only | 0 |
 
-Every catalogue-only product already has imagery, so the whole gap sits inside the Georgian assortment. MISSING-IMAGES.csv carries all 17 requested columns per SKU.
+Every catalogue-only product already has imagery, so the whole gap sits inside the Georgian assortment. datasets/MISSING-IMAGES.csv carries all 17 requested columns per SKU.
 
 **Galleries:** 2,301 products hold a multi-image gallery, deduplicated, never mixed across SKUs.
 
@@ -136,7 +136,7 @@ An 11-point completeness score is stored for internal QA only; it is never expos
 | Missing only description | 11 |
 | Missing multiple critical fields | 2,748 |
 
-All 629 ready products are Georgian assortment; 566 of them can show an order button. They are exported to READY-TO-IMPORT.csv.
+All 629 ready products are Georgian assortment; 566 of them can show an order button. They are exported to datasets/READY-TO-IMPORT.csv.
 
 ## Remaining blockers, in priority order
 

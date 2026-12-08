@@ -24,7 +24,7 @@ from collections import Counter, defaultdict
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 OUT = os.path.join(REPO, "supabase", "seed")
-MASTER = os.path.join(REPO, "COMBINED-MASTER.csv")
+MASTER = os.path.join(REPO, "datasets", "COMBINED-MASTER.csv")
 PRODUCTS_TS = os.path.join(REPO, "src", "data", "products.ts")
 CATALOG_TS = os.path.join(REPO, "src", "data", "catalog.ts")
 
@@ -245,7 +245,7 @@ def main():
     print("STAGING SEED · 4,355-product master vs the live 600")
     print("=" * 70)
     print(f"  live products.ts            : {len(live)}")
-    print(f"  COMBINED-MASTER.csv         : {len(master)}")
+    print(f"  datasets/COMBINED-MASTER.csv : {len(master)}")
     print(f"  in both                     : {len(both)}")
     print(f"  live only (would be lost)   : {len(live_only)}")
     print(f"  new from master             : {len(new_keys)}")

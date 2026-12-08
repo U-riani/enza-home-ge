@@ -68,7 +68,7 @@ Every one of those 1,671 was checked against all three available sources — the
 
 Notably, **every Turkish-only product has an image.** The entire gap sits inside the Georgian assortment, concentrated in Textile (310), Nevresim Grubu (168), Modular (100), Yetişkin Yatak (97) and Döşemeli (95). 995 of the 1,671 are physically in stock in Georgia right now.
 
-So the answer to whether another Akinon export is needed is: **yes, but a precisely scoped one** — 1,671 SKUs, listed in MISSING-IMAGES.csv, not a blanket re-export.
+So the answer to whether another Akinon export is needed is: **yes, but a precisely scoped one** — 1,671 SKUs, listed in datasets/MISSING-IMAGES.csv, not a blanket re-export.
 
 ## Georgian availability distribution (all 4,355)
 
@@ -84,9 +84,9 @@ The 892 UNKNOWN are Turkish-catalogue products absent from both the Georgian fil
 
 ## Deliverables
 
-- **COMBINED-MASTER.csv** — 4,355 products, 40 columns, every field carrying its source and status
-- **MISSING-IMAGES.csv** — the 1,671 SKUs that need an official image, with sources checked
-- **CONFLICTS.csv** — 183 cross-file conflicts, 44 needing owner decisions
+- **datasets/COMBINED-MASTER.csv** — 4,355 products, 40 columns, every field carrying its source and status
+- **datasets/MISSING-IMAGES.csv** — the 1,671 SKUs that need an official image, with sources checked
+- **datasets/CONFLICTS.csv** — 183 cross-file conflicts, 44 needing owner decisions
 - **SOURCE-MAP.md** — Phase 1 source inventory
 
 ## Status

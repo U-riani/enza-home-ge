@@ -38,6 +38,7 @@ See [development and deployment](description/DEVELOPMENT.md) for configuration, 
 | `erp-sync/` | Standalone read-only ERP export utility |
 | `tests/` | Automated regression tests |
 | `description/` | Project documentation and historical audit records |
+| `datasets/` | Catalogue source CSVs and historical audit datasets |
 
 ## Documentation
 

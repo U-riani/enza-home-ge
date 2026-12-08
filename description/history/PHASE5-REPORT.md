@@ -11,7 +11,7 @@ Nothing published or deployed. No production price, inventory or catalogue chang
 | 457 legacy products | `CATALOGUE_STATUS = GEORGIAN_ASSORTMENT_LEGACY`, `PRICE_STATUS = UNCONFIRMED`. Their unconfirmed prices were **cleared from the master** so they cannot be mistaken for official pricing. Products retained. |
 | 700 manufacturer-master products | `CATALOGUE_STATUS = CATALOGUE_ONLY`, `GEORGIAN_COMMERCIAL_STATUS = UNKNOWN`, `ORDERABLE = FALSE`, no order button. Retained with their official imagery and content. |
 | 54 in-stock, no price | `GEORGIAN_ASSORTMENT = TRUE`, `STOCK_STATUS = IN_STOCK`, `PRICE_STATUS = MISSING`, display „ფასი დასადასტურებელია", order button hidden. |
-| 1,671 without images | Retained, `IMAGE_STATUS = IMAGE_MISSING`, `Image Queue = AWAITING_OFFICIAL_IMAGE`. MISSING-IMAGES.csv is the acquisition queue. |
+| 1,671 without images | Retained, `IMAGE_STATUS = IMAGE_MISSING`, `Image Queue = AWAITING_OFFICIAL_IMAGE`. datasets/MISSING-IMAGES.csv is the acquisition queue. |
 
 Seven independent dimensions are now carried per product and never collapsed: `productExists`, `georgianAssortmentStatus`, `georgianStockStatus`, `orderabilityStatus`, `PRICE_STATUS`, `IMAGE_STATUS`, `CATALOGUE_STATUS`. All six of your A–F cases behave as specified. **Order button shown on 1,870; hidden on 2,485.**
 
@@ -46,7 +46,7 @@ A defect found and fixed mid-pass: ten subcategories (`Basic`, `Sandıklı`, `Ö
 
 Priority order was followed: official Georgian description → verified Turkish manufacturer description translated → otherwise DESCRIPTION_MISSING. No materials, dimensions, features, certifications, warranties or performance claims were invented. Warranty figures, spring counts, thread densities, gram weights, bulb ratings and dimensions are carried across exactly. The 15 Kalinsta variants were assembled compositionally from their shared template so each variant's drawer count, colour and closing clause stays exact rather than approximated.
 
-## 7. Turkish-text QA — see TURKISH-QA.csv
+## 7. Turkish-text QA — see datasets/TURKISH-QA.csv
 
 Scanned every customer-facing Georgian field across all 4,355 products.
 
@@ -77,7 +77,7 @@ Includes the three you specified: Abajur → მაგიდის სანა�
 | | |
 |---|---:|
 | 9. Images after integration | 2,684 with (62%) / 1,671 without |
-| 10. Requiring image acquisition | 1,671 — MISSING-IMAGES.csv |
+| 10. Requiring image acquisition | 1,671 — datasets/MISSING-IMAGES.csv |
 | 11. Requiring commercial confirmation | 1,582 catalogue-only |
 
 ## Status

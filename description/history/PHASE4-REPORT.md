@@ -6,7 +6,7 @@ No publish, no deploy, no production price/inventory/catalogue change. Nothing d
 
 ## A. Final conflict report — all 44 resolved from evidence
 
-`CONFLICT-RESOLUTION.csv` carries SKU, field, both sources, both values, resolution, evidence and status for every one.
+`datasets/CONFLICT-RESOLUTION.csv` carries SKU, field, both sources, both values, resolution, evidence and status for every one.
 
 | Conflict type | Count | Classification | Resolution |
 |---|---:|---|---|
@@ -94,6 +94,6 @@ Your Product A/B/C/D cases all behave correctly. Product D in particular — 1,8
 1. **457 products are live on the site right now carrying prices that appear in no official Georgian price file.** They predate the Excel sources. Keep them published at those prices, or switch them to PRICE_STATUS = MISSING until the owner confirms?
 2. **700 products sit in the manufacturer master with no Georgian evidence.** Orderable from the factory, but no proof Georgia carries them. Treat as Georgian assortment, or keep catalogue-only?
 3. **54 products are physically in Georgian stock with no official price.** Show as in-stock without a price, or withhold?
-4. **1,671 images still need an official source** — the scoped list is in MISSING-IMAGES.csv, now including stock, price, MTS/MTO, description and specification status per SKU for the Akinon request.
+4. **1,671 images still need an official source** — the scoped list is in datasets/MISSING-IMAGES.csv, now including stock, price, MTS/MTO, description and specification status per SKU for the Akinon request.
 
 Stopping here as instructed. Phase 5 translation not started.

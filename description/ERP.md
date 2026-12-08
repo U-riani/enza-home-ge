@@ -19,6 +19,8 @@ npm ci
 node export.js
 ```
 
+By default the exporter reads `datasets/COMBINED-MASTER.csv` relative to the repository root; `MASTER_CSV` can still override this path.
+
 The tool writes warehouse, product-link and stock-feed CSVs to its output directory. Review outputs and verify the target before importing. Do not commit generated exports or credentials. The historical workflow used `supabase/checks/apply_erp_links.py` for mappings and `/admin/stock` for feed upload; review the scripts and current admin workflow first.
 
 Verify current linkage coverage, synchronization freshness, warehouse rules and reservations in the target environment. Historical counts are not current database measurements.

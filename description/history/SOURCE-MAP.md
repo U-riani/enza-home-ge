@@ -55,7 +55,7 @@ Proof: 955 of the 1,440 image-file SKUs resolve inside the 32,578 Item IDs of th
 - **Spec (file 5):** 134 columns, but 60 of them are entirely empty. Genuinely populated: dimensions, colour, materials, fabric, warranty, leg/handle/drawer detail, cushion counts. Language is `DIL = EN` with Turkish values inside many cells.
 - **Desc (file 6):** 24 columns, 14 entirely empty. Real content lives in `ITEM_LONG_DESC_TITLE_2` (926), `URUN_DETAY_METIN_1` (602), `URUN_DETAY_METIN_2` (561). No short descriptions, no meta, no banners.
 
-## 5. Conflicts found — see CONFLICTS.csv (183 rows)
+## 5. Conflicts found — see datasets/CONFLICTS.csv (183 rows)
 
 | Type | Count | Disposition |
 |---|---|---|

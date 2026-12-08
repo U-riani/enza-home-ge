@@ -45,7 +45,7 @@ Lead times are a property of the type, never of the row:
 187 of the 600 catalogue products have no `Item ID` in the workbook. They are
 **not** recorded as unavailable, because that would be a guess. They resolve to
 the `unknown` state and read „მარაგის დაზუსტება საჭიროა“. The full list is in
-`UNMATCHED-SKUS.csv` for the owner to check.
+`datasets/UNMATCHED-SKUS.csv` for the owner to check.
 
 ## Prices — NOT imported
 

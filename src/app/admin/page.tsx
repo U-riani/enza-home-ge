@@ -209,8 +209,8 @@ export default async function AdminHome() {
       )}
 
       <div className="grid gap-4 sm:grid-cols-3">
-        {SECTIONS.filter((s) => may(s.permission)).map((s) => (
-          <div key={s.href} className="flex flex-col border border-line bg-white p-6">
+        {SECTIONS.filter((s) => may(s.permission)).map((s, i) => (
+          <div key={i} className="flex flex-col border border-line bg-white p-6">
             <h2 className="text-[15px] font-semibold">{s.title}</h2>
             <ul className="mt-3 flex-1 space-y-1 text-[12px] font-light text-black/70">
               {s.items.map((i) => <li key={i}>· {i}</li>)}

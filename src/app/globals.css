@@ -1,0 +1,238 @@
+@import "tailwindcss";
+
+/* ==========================================================================
+   ENZA HOME GEORGIA — design tokens
+   Values measured from the reference: https://www.enzahome.com.tr/
+   ========================================================================== */
+@theme {
+  --color-enza-blue: #2487c1;
+  --color-enza-blue-soft: #4197c8;
+  /**
+   * The same blue, 7% darker, for TEXT and for the surfaces text sits on.
+   *
+   * MEASURED in the browser: #2487c1 is 3.95:1 against white, and WCAG AA
+   * asks 4.5:1 for text at the sizes this blue is used — the menu's active
+   * category, „კამპანიები", the links in the sidebar — and the same 3.95:1
+   * under the white text of the announcement bar. #217db3 is 4.52:1.
+   *
+   * The brand colour itself is NOT changed: `--color-enza-blue` stays for
+   * every non-text use (the availability dot, borders, the focus outline),
+   * so what a customer recognises as Enza's blue is untouched.
+   */
+  --color-enza-blue-deep: #217db3;
+  --color-ink: #0f171f;
+  --color-ink-soft: #1f1f1f;
+  --color-line: #eeeeee;
+  --color-line-strong: #d9d9d9;
+  --color-surface: #f7f7f7;
+  --color-surface-2: #f9f9f9;
+  /**
+   * The sale red, 2% darker than the reference's #ea2828.
+   *
+   * MEASURED: #ea2828 on white is 4.35:1 and WCAG AA asks 4.5 for text this
+   * size — and this colour carries the PRICE and the discount badge, the two
+   * things a customer reads most carefully. #e52727 is 4.52:1 and is two
+   * percent darker, which is below what an eye can tell apart side by side.
+   */
+  --color-sale: #e52727;
+  --color-outlet: #d0021b;
+
+  --font-sans: var(--font-noto-sans-ka), "Noto Sans Georgian", "Poppins", ui-sans-serif, system-ui, -apple-system,
+    "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-display: var(--font-noto-serif-ka), "Noto Serif Georgian", ui-serif, Georgia, "Times New Roman", serif;
+
+  --breakpoint-xs: 30rem;
+}
+
+:root {
+  --header-campaign-h: 40px;
+  --container: 1278px;
+  --gutter: 32px;
+  color-scheme: light;
+
+  /**
+   * How much of the screen the pinned header takes.
+   *
+   * MEASURED, not guessed: 52px top row + 46px search row + borders on a
+   * phone, 94px top row + the category nav on a desktop. Anything that pins
+   * itself lower down the page — the listing filters, the buy box, the cart
+   * summary — offsets itself by this, or it pins UNDER the header and the
+   * first part of it cannot be read.
+   */
+  --eh-header: 100px;
+}
+
+@media (min-width: 1024px) {
+  :root { --eh-header: 156px; }
+}
+
+@media (max-width: 767px) {
+  :root { --gutter: 16px; }
+}
+
+/* --------------------------------------------------------------------------
+   Base — kept inside @layer base so Tailwind utilities still win over it.
+   -------------------------------------------------------------------------- */
+@layer base {
+  * { box-sizing: border-box; }
+
+  html { -webkit-text-size-adjust: 100%; }
+
+  body {
+    margin: 0;
+    font-family: var(--font-sans);
+    font-size: 14px;
+    font-weight: 400;
+    line-height: 1.5;
+    color: #000;
+    background: #fff;
+    /**
+     * 🔴 `clip`, NOT `hidden`, AND THAT IS THE WHOLE REASON THE HEADER NEVER
+     * STUCK. `overflow-x: hidden` makes the other axis compute to `auto`, so
+     * `body` became a scrolling box — and `position: sticky` sticks to its
+     * nearest scrolling ancestor, which was then a box that does not itself
+     * scroll. MEASURED before the change: the header sat at top 40px, and
+     * after scrolling 1200px it sat at −1160 — it had moved the full
+     * distance, pinned to nothing. Four other elements written as `sticky`
+     * (the listing filters, the buy box, the cart summary) were dead for the
+     * same reason.
+     *
+     * `clip` still stops the sideways overflow this rule exists for — the
+     * page really is wider than a 375px phone, measured at 398px — but it
+     * creates no scroll container, so sticky works against the viewport.
+     */
+    overflow-x: clip;
+  }
+
+  /**
+   * An in-page jump must not land under the pinned header (`#main`, and any
+   * anchor a campaign page uses).
+   */
+  html { scroll-padding-top: var(--eh-header); }
+
+  img { max-width: 100%; }
+
+  a { color: inherit; text-decoration: none; }
+
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+
+  :focus-visible {
+    outline: 2px solid var(--color-enza-blue);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  /* --------------------------------------------------------------------------
+     Layout primitives
+     -------------------------------------------------------------------------- */
+  /* The reference's content column is 1278px wide; its gutter sits outside
+     that measure, so the max-width has to include the padding. */
+  .eh-container {
+    width: 100%;
+    max-width: calc(var(--container) + var(--gutter) * 2);
+    margin-inline: auto;
+    padding-inline: var(--gutter);
+  }
+  /* Banner artwork: a fixed 350x280 frame on mobile, the artwork's own ratio
+     from lg — the reference sizes its mobile banner images identically. */
+  .eh-banner-img { aspect-ratio: 350 / 280; }
+  @media (min-width: 1024px) {
+    .eh-banner-img { aspect-ratio: var(--ar); }
+  }
+
+  /* Recommendation rails: the reference's PersonaClick blocks break out of the
+     1278px site container and run the full viewport minus a 32px gutter
+     (measured at 1440: left 32, width 1376). The reference page is fixed-width,
+     so the block is capped rather than growing with the viewport. */
+  .eh-container--wide {
+    max-width: 1440px;
+  }
+  /* Display headings — the reference uses a light display face at 36px/40px
+     (36px on section titles, 21px on compact ones). */
+  .eh-display {
+    font-family: var(--font-display);
+    font-weight: 200;
+    letter-spacing: -0.01em;
+  }
+
+  /* --------------------------------------------------------------------------
+     Buttons — mirrors pz-button appearances on the reference
+     -------------------------------------------------------------------------- */
+  .eh-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 12px 36px;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 20px;
+    letter-spacing: 0.02em;
+    border: 1px solid transparent;
+    transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+    text-align: center;
+  }
+  .eh-btn--filled { background: #000; color: #fff; }
+  .eh-btn--filled:hover { background: #333; }
+  .eh-btn--outlined { border-color: #000; color: #000; background: transparent; }
+  .eh-btn--outlined:hover { background: #000; color: #fff; }
+  .eh-btn--ghost { padding: 8px; }
+  .eh-btn--light { border-color: #fff; color: #fff; }
+  .eh-btn--light:hover { background: #fff; color: #000; }
+  .eh-btn[disabled] { opacity: 0.45; cursor: not-allowed; }
+
+  /* the account and verification forms; the same box every other form uses */
+  .eh-input {
+    height: 44px;
+    width: 100%;
+    border: 1px solid var(--color-line-strong, #d9d9d9);
+    padding: 0 12px;
+    font-size: 13px;
+    outline: none;
+  }
+  .eh-input:focus { border-color: #000; }
+}
+
+/* --------------------------------------------------------------------------
+   Utilities
+   -------------------------------------------------------------------------- */
+.eh-clamp-1 {
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.eh-clamp-2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.eh-clamp-3 { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+
+.eh-scrollbar-none { scrollbar-width: none; -ms-overflow-style: none; }
+.eh-scrollbar-none::-webkit-scrollbar { display: none; }
+
+@keyframes eh-fade-in { from { opacity: 0; } to { opacity: 1; } }
+.eh-fade-in { animation: eh-fade-in 0.35s ease both; }
+
+@keyframes eh-slide-down { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
+.eh-slide-down { animation: eh-slide-down 0.25s ease both; }
+
+@keyframes eh-ping-soft {
+  0% { transform: scale(1); opacity: 0.75; }
+  75%, 100% { transform: scale(2.2); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Pinned below the header.
+
+   For the things that pin themselves further down the page. Written as one
+   class rather than a Tailwind `top-[…]` at each call site so the offset has
+   a single definition: the header's height is measured in one place, and
+   these follow it.
+   -------------------------------------------------------------------------- */
+.eh-under-header { top: calc(var(--eh-header) + 24px); }

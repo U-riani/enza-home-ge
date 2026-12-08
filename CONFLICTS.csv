@@ -1,0 +1,184 @@
+Article,Conflict,Field,Older (live stock საბითუმო),Newer (price file საწყისი),Resolution,Note
+1036662,NAME,product name,Netha New Side Table,Netha Yan Sehpa,USE_NEWER,truncation/formatting only
+1044712,NAME,product name,Navona 3 Seater Patrol,Navona 3 Seater Sofa (136) - Dival?x Okyanus Mavi 1059,USE_NEWER,truncation/formatting only
+1047310,NAME,product name,Grid lampshade,Grid Abajur,NEEDS_CONFIRMATION,different model name = possible identity conflict
+1047313,NAME,product name,Conic Lighting Green (10x150),Conic Sarkıt-Yeşil (10x150),USE_NEWER,truncation/formatting only
+1047315,NAME,product name,Conic Lighting Black (10x150),Conic Sarkıt-Siyah (10x150),USE_NEWER,truncation/formatting only
+1047338,NAME,product name,"1,30x1,90 Serrano Carpet -Terra","1,30x1,90 Serrano Halı -Terra",USE_NEWER,truncation/formatting only
+1047340,NAME,product name,"1,60x2,30 Serrano Carpet -Bej","1,60x2,30 Serrano Halı -Bej",USE_NEWER,truncation/formatting only
+1052871,NAME,product name,Praga Chair - (101) Vespa Turuncu 15,Praga Sandalye - (101) Vespa Turuncu 15,USE_NEWER,truncation/formatting only
+1075011,NAME,product name,180x200 Ionic Energy Padded Spring Mattress,180X200 IONIC ENERGY MATTRESS,USE_NEWER,truncation/formatting only
+1080161,NAME,product name,Somni Headboard 120 cm - 10112 Old Rose,Somni Headboard 120 cm - 21004 Old Rose,USE_NEWER,truncation/formatting only
+1114246,NAME,product name,Rattan TV Benchs wall unit,Rattan TV Bench's wall unit,USE_NEWER,truncation/formatting only
+1118056,NAME,product name,Somni Headboard 160 cm - 10207 Grey,Somni Headboard 160 cm - 22105 Grey,USE_NEWER,truncation/formatting only
+1131400,NAME,product name,Lisbon Baza Leg Set,Lisbon BazaLeg,USE_NEWER,truncation/formatting only
+11611826,NAME,product name,QUENN SIZE TENY RNF DUVET COVER SET - BEIGE,TENY RNF DUVET COVER SET - BEIGE 200x220,NEEDS_CONFIRMATION,different model name = possible identity conflict
+11620173,NAME,product name,ELBA VELVET SATEEN DUVET COVER SET - NAVY BLUE,ELBA VELVET SATEEN DUVET COVER SET - NAVY BLUE 200x220,USE_NEWER,truncation/formatting only
+1177167,NAME,product name,Sona Side Table,Sona Yan Sehpa,NEEDS_CONFIRMATION,different model name = possible identity conflict
+1177168,NAME,product name,Sona TV Table 200 cm,Sona TV Bench 200 cm,USE_NEWER,truncation/formatting only
+1177170,NAME,product name,Sona Sideboard Mirror,Sona Konsol Aynas?,NEEDS_CONFIRMATION,different model name = possible identity conflict
+11894275,NAME,product name,TERRA HEADBOARD WITH BEDSTEAD 160X200 2707 K1 GK:18802 CHAMPAGNE AR:233,TERRA HEADBOARD WITH BEDSTEAD 160X200 2707 K1 GK:18802 CHAMPAGNE' 'AR:233,USE_NEWER,truncation/formatting only
+11932751,PRICE_BASELINE,original price,199.0,249.0,NEEDS_CONFIRMATION,price file is newer (03.09) but delta is large
+12130170,NAME,product name,PARMA 2 SEATER MODULE RIGHT 2304 K1 GK:19501 BEIGE AR:217 KRL1:38901 KRL2:19501 KRL3:19204 KRL3KS:1,PARMA 2 SEATER MODULE RIGHT 2304 K1 GK:19501 BEIJE AR:217 KRL1:38901 KRL2:19501 KRL3:19204 KRL3KS:1,USE_NEWER,truncation/formatting only
+12130178,NAME,product name,PARMA LOUNGE MODULE RIGHT 2304 K1 GK:19501 BEIGE AR:217 KRL1:19501,PARMA LOUNGE MODULE RIGHT 2304 K1 GK:19501 BEIJE AR:217 KRL1:19501,USE_NEWER,truncation/formatting only
+12130182,NAME,product name,PARMA LOUNGE MODULE LEFT 2304 K1 GK:19501 BEIGE AR:217 KRL1:19501,PARMA LOUNGE MODULE LEFT 2304 K1 GK:19501 BEIJE AR:217 KRL1:19501,USE_NEWER,truncation/formatting only
+12130186,CATEGORY,category,Modular,Soft furniture,NEEDS_CONFIRMATION,category hierarchy disagreement
+1216545,NAME,product name,Deluxe Goose Feather Duvet 150 Gr (%70 Jowl) 235x215,KING SIZE DELUXE GOOSE DOWN QUILT 150 GR (%70 PLUCK),NEEDS_CONFIRMATION,different model name = possible identity conflict
+1226385,NAME,product name,Novel Kitchen Table Light Walnut,NOVEL KITCHEN TABLE OPEN WALNUT,USE_NEWER,truncation/formatting only
+1233747,NAME,product name,090x200 FlexBed Portable Base,FLEXBED FOLDING PORTABLE BASE 090X200 4705 K2 GK:Y17330 ANTHRACITE,NEEDS_CONFIRMATION,different model name = possible identity conflict
+12436727,NAME,product name,BOLD LOUNGE MODULE RIGHT 2308 K1 GK:50201 GREY AR:217 KRL1:19214 KRL2:50301,BOLD LOUNGE MODULE RIGHT 2308 K1 GK:50201 GREY AR:217 KRL1:19214'' ''KRL2:50301,USE_NEWER,truncation/formatting only
+12436728,NAME,product name,BOLD LOUNGE MODULE LEFT 2308 K1 GK:50201 GREY AR:217 KRL1:19214 KRL2:50301,BOLD LOUNGE MODULE LEFT 2308 K1 GK:50201 GREY AR:217 KRL1:19214'' ''KRL2:50301,USE_NEWER,truncation/formatting only
+12436729,NAME,product name,BOLD 3 SEATER MODULE RIGHT 2308 K1 GK:50201 GREY AR:217 KRL1:19214 KRL2:50301,BOLD 3 SEATER MODULE RIGHT 2308 K1 GK:50201 GREY AR:217 KRL1:19214'' ''KRL2:50301,USE_NEWER,truncation/formatting only
+12436730,NAME,product name,BOLD 3 SEATER MODULE LEFT 2308 K1 GK:50201 GREY AR:217 KRL1:19214 KRL2:50301,BOLD 3 SEATER MODULE LEFT 2308 K1 GK:50201 GREY AR:217 KRL1:19214'' ''KRL2:50301,USE_NEWER,truncation/formatting only
+12442219,PRICE_BASELINE,original price,3499.0,3299.0,NEEDS_CONFIRMATION,price file is newer (03.09) but delta is large
+1255720,NAME,product name,Dorian Fixed Table 2050x1030 (Metal Leg),DORIAN NON-EXTENDABLE DINING TABLE 2050X1030 (METAL LEG),USE_NEWER,truncation/formatting only
+1264202,CATEGORY,category,Base,Accessory,NEEDS_CONFIRMATION,category hierarchy disagreement
+1264458,PRICE_BASELINE,original price,2349.0,2799.0,NEEDS_CONFIRMATION,price file is newer (03.09) but delta is large
+1264458,NAME,product name,180x200 Orthopedic Support Pocket Spring Mattress,180X200 ORTHOPEDIC SUPPORT MATTRESS,USE_NEWER,truncation/formatting only
+12765167,CATEGORY,category,Mattress,Athletic,NEEDS_CONFIRMATION,category hierarchy disagreement
+12767917,NAME,product name,MODENA 3 SEATER SOFA 2406 K1 GK:50702 SAND AR:233 KRL1:54901 KRL2:50702 KRL3:50702,MODENA 3 SEATER SOFA 2406 K1 GK:50702 SAND AR:233 KRL1:54901' 'KRL2:50702 KRL3:50702,USE_NEWER,truncation/formatting only
+1285652,NAME,product name,50x70 Standart Noah Pillow Case,50X70 STANDARD NOAH PILLOW CASE PACKAGE OF 2 - BEIGE,USE_NEWER,truncation/formatting only
+1316583,NAME,product name,160x200 Perle Mattress Protector (RP),160x200 Perle Mattress Protector,USE_NEWER,truncation/formatting only
+1316585,NAME,product name,180x200 Perle Mattress Protector (RP),180x200 Perle Mattress Protector,USE_NEWER,truncation/formatting only
+1316587,NAME,product name,90x190 Perle Mattress Protector (RP),90x190 Perle Mattress Protector,USE_NEWER,truncation/formatting only
+1316589,NAME,product name,90x200 Perle Mattress Protector (RP),90x200 Perle Mattress Protector,USE_NEWER,truncation/formatting only
+1316590,NAME,product name,200x200 Perle Mattress Protector (RP),200x200 Perle Mattress Protector,USE_NEWER,truncation/formatting only
+1316592,NAME,product name,150x200 Perle Mattress Protector (RP),150x200 Perle Mattress Protector,USE_NEWER,truncation/formatting only
+1316593,NAME,product name,140x190 Perle Mattress Protector (RP),140x190 Perle Mattress Protector,USE_NEWER,truncation/formatting only
+1316595,NAME,product name,120x200 Perle Mattress Protector (RP),120x200 Perle Mattress Protector,USE_NEWER,truncation/formatting only
+1316598,NAME,product name,100x200 Perle Mattress Protector (RP),100x200 Perle Mattress Protector,USE_NEWER,truncation/formatting only
+1335201,NAME,product name,Mistral Desk Arizona Walnut-Taupe Cream (New),MISTRAL STUDY DESK ARIZONA WALNUT-TAUPE CREAM (NEW),USE_NEWER,truncation/formatting only
+1347278,NAME,product name,New Somni Base 160x200 - 22105 Grey,New Somni Base 160x200 - 10207 Grey,USE_NEWER,truncation/formatting only
+13502128,PRICE_BASELINE,original price,319.0,419.0,NEEDS_CONFIRMATION,price file is newer (03.09) but delta is large
+13502138,NAME,product name,QUEEN SIZE GOLD RANFORCE DUVET COVER SET - TERRACOTTA,Quenn Size Gold Ranforce Duvet Cover Set - Terracotta,NEEDS_CONFIRMATION,different model name = possible identity conflict
+1354393,NAME,product name,Netha Armchair - 2008 - K4 - 10906 Grey - AR:102 - BR:102,NETHA ARMCHAIR 2008 K4 GK:10906 GRAY AR:102,USE_NEWER,truncation/formatting only
+1356741,NAME,product name,MAYFAIR STYLE 2 SEATER LEFT ARM MODULE 2005 K2 GK:10306 BROWN-ANTHRACITE AR:209 SM1:10306 SM2:21103,MAYFAIR STYLE 2 SEATER LEFT ARM MODULE 2005 K2 GK:10306' 'BROWN-ANTHRACITE AR:209 SM1:10306 SM2:211,USE_NEWER,truncation/formatting only
+1356783,NAME,product name,MAYFAIR STYLE LOUNGE MODULE RIGHT 2005 K1 GK:10305 DARK BLUE AR:209 SM:10305 KRL1:12501 KRL2:2110,MAYFAIR STYLE LOUNGE MODULE RIGHT 2005 K1 GK:10305 DARK BLUE AR:209' 'SM:10305 KRL1:12501 KRL2:2110,USE_NEWER,truncation/formatting only
+1356827,NAME,product name,MAYFAIR STYLE LOUNGE MODULE LEFT 2005 K1 GK:10305 DARK BLUE AR:209 SM:10305 KRL1:12501 KRL2:21101,MAYFAIR STYLE LOUNGE MODULE LEFT 2005 K1 GK:10305 DARK BLUE AR:209' 'SM:10305 KRL1:12501 KRL2:21101,USE_NEWER,truncation/formatting only
+1357466,NAME,product name,Gravity Armchair - 2005 - K1 - 10305 Dark Blue - AR:209,MAYFAIR NEW ARMCHAIR 2005 K1 GK:10305 DARK BLUE AR:209,NEEDS_CONFIRMATION,different model name = possible identity conflict
+1357470,NAME,product name,GRAVITY ARMCHAIR 2005 K2 GK:10306 BROWN-ANTHRACITE AR:209,MAYFAIR NEW ARMCHAIR 2005 K2 GK:10306 BROWN-ANTHRACITE AR:209,NEEDS_CONFIRMATION,different model name = possible identity conflict
+1369537,NAME,product name,Fortuna 3 Seater Sofa Bed - 2113 - K1 - 10708 Grey - AR:201,FORTUNA 3 SEATER SOFA BED. 2113 K1 GK:10708 GRAY AR:201' 'KRL1:12904' 'KRL1B:12904 KRL2:11604 KRL3:,USE_NEWER,truncation/formatting only
+1369559,NAME,product name,"FORTUNA 2,5 SEAT… 2114 K1 GK:12904 NAVY BLUE AR:206 KRL1:10708 KRL1B:10708 KRL2:11604 KRL3:2290","FORTUNA 2,5 SEAT… 2114 K1 GK:12904 NAVY BLUE AR:206 KRL1:10708'' ''KRL1B:10708 KRL2:11604 KRL3:2290",USE_NEWER,truncation/formatting only
+13776915,PRICE_BASELINE,original price,49.0,99.0,NEEDS_CONFIRMATION,price file is newer (03.09) but delta is large
+13802133,CATEGORY,category,Base,Modular,NEEDS_CONFIRMATION,category hierarchy disagreement
+1389513,NAME,product name,090X200 BAMBOO LIQUIDPROOF MATTRESS PROTECTOR,90X200 BAMBOO LIQUIDPROOF MATTRESS PROTECTOR,NEEDS_CONFIRMATION,different model name = possible identity conflict
+13898252,NAME,product name,050X090 ESNA BAMBOO HAND TOWEL - ANTHRACITE,50X90 ESNA BAMBOO HAND TOWEL - ANTHRACITE,NEEDS_CONFIRMATION,different model name = possible identity conflict
+13898254,NAME,product name,050X090 ESNA BAMBOO HAND TOWEL - NILE GREEN,50X90 ESNA BAMBOO HAND TOWEL - NILE GREEN,NEEDS_CONFIRMATION,different model name = possible identity conflict
+1402065,NAME,product name,Cordell 3 Doors Wardrobe,CORDELL 3 DOOR WARDROBE,USE_NEWER,truncation/formatting only
+1402073,NAME,product name,Cordell TV Bench Bookshelf Module 100 cm,CORDELL TV STAND BOOKCASE MODULE 100 CM,USE_NEWER,truncation/formatting only
+1414690,PRICE_BASELINE,original price,749.0,1000.0,NEEDS_CONFIRMATION,price file is newer (03.09) but delta is large
+1414696,PRICE_BASELINE,original price,2499.0,2299.0,NEEDS_CONFIRMATION,price file is newer (03.09) but delta is large
+1425427,NAME,product name,LORETO CHEST OF DRAWERS High,Loreto High Dresser,USE_NEWER,truncation/formatting only
+1425451,NAME,product name,Loreto TV Stand With Leg 200 cm,Loreto TV Bench With Leg 200 cm,USE_NEWER,truncation/formatting only
+1467155,NAME,product name,Plain Rnf Washed Duvet Cover Set - Optic White 200x220,QUEEN SIZE PLAIN RNF WASHABLE DUVET COVER SET - OPTIC WHITE,NEEDS_CONFIRMATION,different model name = possible identity conflict
+1468762,NAME,product name,Legato 240 cm Wardrobe With Sliding Doors White,LEGATO 240 CM SLIDE DOOR WARDROBE WHITE,USE_NEWER,truncation/formatting only
+1468796,PRICE_BASELINE,original price,1499.0,1399.0,NEEDS_CONFIRMATION,price file is newer (03.09) but delta is large
+1468796,NAME,product name,Legato Chest of Drawers 80 cm Black,Legato Module with 3 Drawers 80 cm Black,USE_NEWER,truncation/formatting only
+1468798,PRICE_BASELINE,original price,1299.0,1399.0,NEEDS_CONFIRMATION,price file is newer (03.09) but delta is large
+1468798,NAME,product name,Legato Chest of Drawers 80 cm White,Legato Module with 3 Drawers 80 cm White,USE_NEWER,truncation/formatting only
+148516,NAME,product name,Dacron 95 Pillow 50x70,050X070 DACRON 95 PILLOW 750 G,NEEDS_CONFIRMATION,different model name = possible identity conflict
+1487443,NAME,product name,LEGATO HEADBOARD 160 2706 K6 GK:40110 Black,LEGATO HEADBOARD 160 2706 K6 GK:40110 GRAY,USE_NEWER,truncation/formatting only
+1487443,CATEGORY,category,Base,Modular,NEEDS_CONFIRMATION,category hierarchy disagreement
+1504029,NAME,product name,Riga Coffee Table - Rectangle,RIGA COFFEE TABLE RECTANGLE,USE_NEWER,truncation/formatting only
+1504036,NAME,product name,Riga TV Unit w Doors Module,RIGA TV UNIT WITH DOOR,USE_NEWER,truncation/formatting only
+1541838,NAME,product name,SWAN ARMCHAIR SWIVEL LEG WITH HEADREST 2207 K3 GK:12410 GREEN ALMOND GREEN AR:217,SWAN ARMCHAIR SWIVEL LEG WITH HEADREST 2207 K3 GK:12410 GREEN ALMOND GREEN' 'AR:217,USE_NEWER,truncation/formatting only
+1554693,PRICE_BASELINE,original price,1599.0,1999.0,NEEDS_CONFIRMATION,price file is newer (03.09) but delta is large
+1554701,PRICE_BASELINE,original price,599.0,700.0,NEEDS_CONFIRMATION,price file is newer (03.09) but delta is large
+1564868,NAME,product name,Berta Bedframe 160x200 - 2214 - K1 - 17601 Beige,BERTA BEDSTEAD 160X200 2702 K2 GK:17601 BEIGE,USE_NEWER,truncation/formatting only
+1564873,PRICE_BASELINE,original price,1049.0,1500.0,NEEDS_CONFIRMATION,price file is newer (03.09) but delta is large
+1574814,PRICE_BASELINE,original price,119.0,249.0,NEEDS_CONFIRMATION,price file is newer (03.09) but delta is large
+1580828,PRICE_BASELINE,original price,1199.0,1399.0,NEEDS_CONFIRMATION,price file is newer (03.09) but delta is large
+1590932,NAME,product name,Queen Size Benito Rnf Duvet Cover Set - Greenery,QUEEN SIZE BENITO RNF DUVET COVER SET - OIL GREEN,USE_NEWER,truncation/formatting only
+1597947,NAME,product name,Pavia Tv Bench w Legs 200 cm,PAVIA TV STAND WITH LEG 200 CM,USE_NEWER,truncation/formatting only
+1597958,NAME,product name,Pavia 240 CM SLIDE DOOR WARDROBE,PAVİA 240 CM SLIDE DOOR WARDROBE,NEEDS_CONFIRMATION,different model name = possible identity conflict
+1597971,NAME,product name,Pavia Sideboard,PAVİA SIDEBOARD,NEEDS_CONFIRMATION,different model name = possible identity conflict
+1597972,NAME,product name,Pavia Extendable Table with Wooden Legs 160x90 cm,PAVIA EXTENDABLE DINING TABLE WOOD LEG 160X90 CM,USE_NEWER,truncation/formatting only
+1608140,NAME,product name,Marion Non-Extendable Dining Table 205x103 cm,MARION NON-EXTENDABLE TABLE 205X103 CM,USE_NEWER,truncation/formatting only
+1608174,NAME,product name,Marion High Chest of Drawers,MARION CHEST OF DRAWERS High,USE_NEWER,truncation/formatting only
+1626275,PRICE_BASELINE,original price,349.0,499.0,NEEDS_CONFIRMATION,price file is newer (03.09) but delta is large
+1642864,NAME,product name,TERRA 3 SEATER SOFA BED 2237 K3 GK:16008 MIDDLE GRAY AR:217 KRL1:16008 KRL2:37703 KRL3:37603,TERRA 3 SEATER SOFA BED 2237 K3 GK:16008 MIDDLE GRAY AR:217'' ''KRL1:16008 KRL2:37703 KRL3:37603,USE_NEWER,truncation/formatting only
+1657606,NAME,product name,TERRA CORNER SOFA BED RIGHT 2121 K1 GK:14001 BONE AR:217 KRL1:14001 KRL2:13901 KRL3:23009,TERRA CORNER SOFA BED RIGHT 2121 K1 GK:14001 BONE AR:217 KRL1:14001'' ''KRL2:13901 KRL3:23009,USE_NEWER,truncation/formatting only
+1657612,NAME,product name,TERRA CORNER SOFA BED LEFT 2121 K1 GK:14001 BONE AR:217 KRL1:14001 KRL2:13901 KRL3:23009,TERRA CORNER SOFA BED LEFT 2121 K1 GK:14001 BONE AR:217 KRL1:14001'' ''KRL2:13901 KRL3:23009,USE_NEWER,truncation/formatting only
+1661212,CATEGORY,category,Modular,Base,NEEDS_CONFIRMATION,category hierarchy disagreement
+1668837,NAME,product name,SINGLE PERSON MADIE TRIOLA SET - EMERALD,SINGLE SIZE MADIE TRIOLA SET - EMERALD,USE_NEWER,truncation/formatting only
+306911,PRICE_BASELINE,original price,149.0,249.0,NEEDS_CONFIRMATION,price file is newer (03.09) but delta is large
+324180,NAME,product name,160x200 Athletic Spring Mattress,160X200 ATHLETIC MATTRESS,USE_NEWER,truncation/formatting only
+734350,NAME,product name,Mistral 2 Doors Cupboard Arizona Nut-Mink Cream,MISTRAL 2 DOOR WARDROBE ARIZONA WALNUT-TAUPE CREAM,USE_NEWER,truncation/formatting only
+734354,NAME,product name,Mistral 160x200 Bed Stead Arizona Nut-Mink Cream,MISTRAL 160X200 BEDSTEAD ARIZONA WALNUT-TAUPE CREAM,USE_NEWER,truncation/formatting only
+734356,NAME,product name,MISTRAL CHEST OF DRAWERS HiGH ARIZONA WALNUT-TAUPE CREAM,MISTRAL High Dresser,USE_NEWER,truncation/formatting only
+752383,NAME,product name,100x200 Silver Therapy Spring Mattress,100X200 SILVER THERAPY MATTRESS,USE_NEWER,truncation/formatting only
+752403,NAME,product name,Sweet Nightstand Ceviz & Ekru,Sweet Komodin Ceviz & Ekru,USE_NEWER,truncation/formatting only
+760338,NAME,product name,Elena Dresser Mirror,Elena Dresser Mirror Kafkas Oak Oksit Karamela,USE_NEWER,truncation/formatting only
+830809,NAME,product name,"1,40x2,00 Pompom Carpet-Turquoise",POMPOM Carpet,NEEDS_CONFIRMATION,different model name = possible identity conflict
+830818,NAME,product name,"1,40x2,00 Carpet -Green","1,40x2,00 Cove Rug-Green",USE_NEWER,truncation/formatting only
+830834,NAME,product name,"1,55x2,30 Passage Carpet","1,55x2,30 Passage Halı-Lila",USE_NEWER,truncation/formatting only
+830844,NAME,product name,"1,35x1,95 Ceramic Carpet","1,35x1,95 Ceramic Halı",USE_NEWER,truncation/formatting only
+852926,NAME,product name,Daisy lighting Pendant (40cm*150cm),Daisy Pendant (40cm*150cm),USE_NEWER,truncation/formatting only
+852929,NAME,product name,Vertical lighting (28cm*150cm),Vertical Sarkıt (28cm*150cm),USE_NEWER,truncation/formatting only
+852934,NAME,product name,Bell Lighting (26cm*150cm),Bell Pendant (26cm*150cm),NEEDS_CONFIRMATION,different model name = possible identity conflict
+852959,NAME,product name,Cage Lighting (25cm*66cm),Cage Abajur (25cm*66cm),NEEDS_CONFIRMATION,different model name = possible identity conflict
+965295,NAME,product name,Rosa Tv stand wall,Rosa Tv Sehpası Küçük Kapaklı Dolap,USE_NEWER,truncation/formatting only
+965300,NAME,product name,Rosa Sideboard Mirror,Rosa Konsol Aynas?,NEEDS_CONFIRMATION,different model name = possible identity conflict
+970701,NAME,product name,"1,20x1,70 Nova Carpet -Açık Gri","1,20x1,70 Nova Halı-Açık Gri",USE_NEWER,truncation/formatting only
+970713,NAME,product name,"1,60x2,30 Mabel Carpet-Lacivert","1,60x2,30 Mabel Hal?-Lacivert",USE_NEWER,truncation/formatting only
+976085,NAME,product name,Elegante Dinning Table,Elegante Sabit Ah?ap Masa,USE_NEWER,truncation/formatting only
+981628,NAME,product name,Terra Lighting,Terra Sarkıt,USE_NEWER,truncation/formatting only
+981629,NAME,product name,Nero Lighting,Nero Sarkıt,NEEDS_CONFIRMATION,different model name = possible identity conflict
+981630,NAME,product name,Luna Lighting,Luna Sarkıt,NEEDS_CONFIRMATION,different model name = possible identity conflict
+981634,NAME,product name,Solid Lambader-3lü (170cm),Solid Lambader-3'lü (170cm),USE_NEWER,truncation/formatting only
+992846,NAME,product name,Praga Chair - (125) Letto Kum 1006,Praga Sandalye - (125) Letto Kum 1006,USE_NEWER,truncation/formatting only
+1420430,NEGATIVE_DISCOUNT,price,999.0,1000.0,DO_NOT_PUBLISH,discounted price exceeds original
+1014096,NO_OFFICIAL_PRICE,price,2549.0,,PRICE_NOT_AVAILABLE,"stocked in Georgia, absent from official price file"
+1036654,NO_OFFICIAL_PRICE,price,1049.0,,PRICE_NOT_AVAILABLE,"stocked in Georgia, absent from official price file"
+1043131,NO_OFFICIAL_PRICE,price,149.0,,PRICE_NOT_AVAILABLE,"stocked in Georgia, absent from official price file"
+1052584,NO_OFFICIAL_PRICE,price,999.0,,PRICE_NOT_AVAILABLE,"stocked in Georgia, absent from official price file"
+1080184,NO_OFFICIAL_PRICE,price,550.0,,PRICE_NOT_AVAILABLE,"stocked in Georgia, absent from official price file"
+1104676,NO_OFFICIAL_PRICE,price,682.0,,PRICE_NOT_AVAILABLE,"stocked in Georgia, absent from official price file"
+1118020,NO_OFFICIAL_PRICE,price,500.0,,PRICE_NOT_AVAILABLE,"stocked in Georgia, absent from official price file"
+11188926,NO_OFFICIAL_PRICE,price,30.0,,PRICE_NOT_AVAILABLE,"stocked in Georgia, absent from official price file"
+115074,NO_OFFICIAL_PRICE,price,49.0,,PRICE_NOT_AVAILABLE,"stocked in Georgia, absent from official price file"
+11620165,NO_OFFICIAL_PRICE,price,269.0,,PRICE_NOT_AVAILABLE,"stocked in Georgia, absent from official price file"
+1184564,NO_OFFICIAL_PRICE,price,199.0,,PRICE_NOT_AVAILABLE,"stocked in Georgia, absent from official price file"
+11862374,NO_OFFICIAL_PRICE,price,0.0,,PRICE_NOT_AVAILABLE,"stocked in Georgia, absent from official price file"
+1216544,NO_OFFICIAL_PRICE,price,579.0,,PRICE_NOT_AVAILABLE,"stocked in Georgia, absent from official price file"
+1254207,NO_OFFICIAL_PRICE,price,999.0,,PRICE_NOT_AVAILABLE,"stocked in Georgia, absent from official price file"
+1259099,NO_OFFICIAL_PRICE,price,0.0,,PRICE_NOT_AVAILABLE,"stocked in Georgia, absent from official price file"
+1259102,NO_OFFICIAL_PRICE,price,0.0,,PRICE_NOT_AVAILABLE,"stocked in Georgia, absent from official price file"
+1259195,NO_OFFICIAL_PRICE,price,0.0,,PRICE_NOT_AVAILABLE,"stocked in Georgia, absent from official price file"
+1271950,NO_OFFICIAL_PRICE,price,1799.0,,PRICE_NOT_AVAILABLE,"stocked in Georgia, absent from official price file"
+12766320,NO_OFFICIAL_PRICE,price,2399.0,,PRICE_NOT_AVAILABLE,"stocked in Georgia, absent from official price file"
+13037448,NO_OFFICIAL_PRICE,price,429.0,,PRICE_NOT_AVAILABLE,"stocked in Georgia, absent from official price file"
+1319790,NO_OFFICIAL_PRICE,price,60.0,,PRICE_NOT_AVAILABLE,"stocked in Georgia, absent from official price file"
+1319834,NO_OFFICIAL_PRICE,price,1.0,,PRICE_NOT_AVAILABLE,"stocked in Georgia, absent from official price file"
+1327294,NO_OFFICIAL_PRICE,price,249.0,,PRICE_NOT_AVAILABLE,"stocked in Georgia, absent from official price file"
+1347636,NO_OFFICIAL_PRICE,price,1399.0,,PRICE_NOT_AVAILABLE,"stocked in Georgia, absent from official price file"
+1356698,NO_OFFICIAL_PRICE,price,2144.0,,PRICE_NOT_AVAILABLE,"stocked in Georgia, absent from official price file"
+1356786,NO_OFFICIAL_PRICE,price,1949.0,,PRICE_NOT_AVAILABLE,"stocked in Georgia, absent from official price file"
+13652981,NO_OFFICIAL_PRICE,price,1999.0,,PRICE_NOT_AVAILABLE,"stocked in Georgia, absent from official price file"
+1369019,NO_OFFICIAL_PRICE,price,899.0,,PRICE_NOT_AVAILABLE,"stocked in Georgia, absent from official price file"
+1370158,NO_OFFICIAL_PRICE,price,2924.0,,PRICE_NOT_AVAILABLE,"stocked in Georgia, absent from official price file"
+1414689,NO_OFFICIAL_PRICE,price,454.0,,PRICE_NOT_AVAILABLE,"stocked in Georgia, absent from official price file"
+1455773,NO_OFFICIAL_PRICE,price,59.0,,PRICE_NOT_AVAILABLE,"stocked in Georgia, absent from official price file"
+1468277,NO_OFFICIAL_PRICE,price,454.0,,PRICE_NOT_AVAILABLE,"stocked in Georgia, absent from official price file"
+148511,NO_OFFICIAL_PRICE,price,109.0,,PRICE_NOT_AVAILABLE,"stocked in Georgia, absent from official price file"
+1530232,NO_OFFICIAL_PRICE,price,39.0,,PRICE_NOT_AVAILABLE,"stocked in Georgia, absent from official price file"
+1530242,NO_OFFICIAL_PRICE,price,39.0,,PRICE_NOT_AVAILABLE,"stocked in Georgia, absent from official price file"
+1530246,NO_OFFICIAL_PRICE,price,49.0,,PRICE_NOT_AVAILABLE,"stocked in Georgia, absent from official price file"
+1530254,NO_OFFICIAL_PRICE,price,49.0,,PRICE_NOT_AVAILABLE,"stocked in Georgia, absent from official price file"
+1537074,NO_OFFICIAL_PRICE,price,24.0,,PRICE_NOT_AVAILABLE,"stocked in Georgia, absent from official price file"
+1544545,NO_OFFICIAL_PRICE,price,199.0,,PRICE_NOT_AVAILABLE,"stocked in Georgia, absent from official price file"
+289538,NO_OFFICIAL_PRICE,price,109.0,,PRICE_NOT_AVAILABLE,"stocked in Georgia, absent from official price file"
+291753,NO_OFFICIAL_PRICE,price,2599.0,,PRICE_NOT_AVAILABLE,"stocked in Georgia, absent from official price file"
+5001,NO_OFFICIAL_PRICE,price,1.0,,PRICE_NOT_AVAILABLE,"stocked in Georgia, absent from official price file"
+5002,NO_OFFICIAL_PRICE,price,1.5,,PRICE_NOT_AVAILABLE,"stocked in Georgia, absent from official price file"
+675070,NO_OFFICIAL_PRICE,price,599.0,,PRICE_NOT_AVAILABLE,"stocked in Georgia, absent from official price file"
+688928,NO_OFFICIAL_PRICE,price,199.0,,PRICE_NOT_AVAILABLE,"stocked in Georgia, absent from official price file"
+708037,NO_OFFICIAL_PRICE,price,249.0,,PRICE_NOT_AVAILABLE,"stocked in Georgia, absent from official price file"
+749191,NO_OFFICIAL_PRICE,price,149.0,,PRICE_NOT_AVAILABLE,"stocked in Georgia, absent from official price file"
+764160,NO_OFFICIAL_PRICE,price,29.0,,PRICE_NOT_AVAILABLE,"stocked in Georgia, absent from official price file"
+767616,NO_OFFICIAL_PRICE,price,399.0,,PRICE_NOT_AVAILABLE,"stocked in Georgia, absent from official price file"
+827564,NO_OFFICIAL_PRICE,price,9.0,,PRICE_NOT_AVAILABLE,"stocked in Georgia, absent from official price file"
+839992,NO_OFFICIAL_PRICE,price,0.0,,PRICE_NOT_AVAILABLE,"stocked in Georgia, absent from official price file"
+901040,NO_OFFICIAL_PRICE,price,169.0,,PRICE_NOT_AVAILABLE,"stocked in Georgia, absent from official price file"
+927409,NO_OFFICIAL_PRICE,price,199.0,,PRICE_NOT_AVAILABLE,"stocked in Georgia, absent from official price file"
+971491,NO_OFFICIAL_PRICE,price,199.0,,PRICE_NOT_AVAILABLE,"stocked in Georgia, absent from official price file"

@@ -1,0 +1,14 @@
+{
+  "name": "enza-erp-sync",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Read-only exporter from the owner's ERP mirror (Supabase) into the website's feed formats. Kept out of the Next app so the storefront never carries a Postgres driver.",
+  "main": "export.js",
+  "scripts": {
+    "export": "node export.js"
+  },
+  "dependencies": {
+    "dotenv": "^18.0.8",
+    "pg": "^8.23.1"
+  }
+}

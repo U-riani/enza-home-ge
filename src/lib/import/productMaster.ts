@@ -1,0 +1,179 @@
+import type { Sheet } from "./parse";
+import { normaliseSku } from "./parse";
+import { isSampleIdentifier } from "./sample-row";
+
+
+/**
+ * Reads a Product Master workbook into rows the importer can stage.
+ *
+ * Deliberately separate from the price/stock parsers: those two files are the
+ * owner's own exports with fixed Georgian headers, while this one is a template
+ * we define (§8). Keeping them apart means a change to the Product Master
+ * template cannot disturb an import of prices.
+ *
+ * Identity follows the project's long-standing rule: `არტიკული` /
+ * `შტრიხკოდი` / `Item ID` are all the SKU. `შიდა კოდი` is a Yataş ERP code and
+ * is NOT the APEX code — the APEX column is named for APEX and nothing else,
+ * because joining on the wrong identifier is how a catalogue silently attaches
+ * one product's data to another.
+ */
+
+/**
+ * One parsed spreadsheet line, on its way to staging.
+ *
+ * Declared here rather than in `master-import.ts` because that module is
+ * `server-only` (it holds the service-role path) and this parser runs in the
+ * admin's browser. Importing a type across that line pulls the whole module
+ * into the client bundle — the build refuses, which is how the same mistake
+ * was caught with the catalogue and again with the request statuses.
+ */
+export type MasterRow = {
+  rowNumber: number;
+  sku?: string | null;
+  apexProductCode?: string | null;
+  barcode?: string | null;
+  name?: string | null;
+  subtitle?: string | null;
+  description?: string | null;
+  brand?: string | null;
+  material?: string | null;
+  colour?: string | null;
+  category?: string | null;
+  subcategories?: string[] | null;
+  seoTitle?: string | null;
+  seoDescription?: string | null;
+  isVisible?: boolean | null;
+  isActive?: boolean | null;
+  raw?: Record<string, string>;
+};
+
+export const MASTER_FIELDS = {
+  sku: ["sku", "არტიკული", "შტრიხკოდი", "item id", "itemid", "კოდი", "product code"],
+  apexProductCode: ["apex", "apex code", "apex კოდი", "apex product code", "apexproductcode", "apex_product_code"],
+  barcode: ["barcode", "ბარკოდი", "ean", "ean13"],
+  name: ["name", "დასახელება", "სახელი", "product name", "name_ka", "наименование"],
+  subtitle: ["subtitle", "ქვესათაური", "short description", "მოკლე აღწერა"],
+  description: ["description", "აღწერა", "description_ka", "full description"],
+  brand: ["brand", "ბრენდი", "marka"],
+  material: ["material", "მასალა", "malzeme"],
+  colour: ["color", "colour", "ფერი", "renk"],
+  category: ["category", "კატეგორია", "kategori"],
+  subcategories: ["subcategory", "subcategories", "ქვეკატეგორია", "ქვეკატეგორიები"],
+  seoTitle: ["seo title", "seo_title", "seo სათაური"],
+  seoDescription: ["seo description", "seo_description", "seo აღწერა"],
+  isVisible: ["visible", "is_visible", "ხილული", "გამოჩენა"],
+  isActive: ["active", "is_active", "აქტიური"],
+} as const;
+
+export type MasterField = keyof typeof MASTER_FIELDS;
+
+const norm = (v: unknown) => String(v ?? "").trim().toLowerCase().replace(/\s+/g, " ");
+
+const TRUE_WORDS = new Set(["1", "true", "yes", "y", "დიახ", "ki", "ჩართული", "visible", "x"]);
+const FALSE_WORDS = new Set(["0", "false", "no", "n", "არა", "გამორთული", "hidden"]);
+
+function boolOrNull(raw: string): boolean | null {
+  const v = norm(raw);
+  if (!v) return null;
+  if (TRUE_WORDS.has(v)) return true;
+  if (FALSE_WORDS.has(v)) return false;
+  return null;
+}
+
+export type MasterSheetParse = {
+  rows: MasterRow[];
+  /** which spreadsheet column each field was found in, for the admin to check */
+  mapping: Partial<Record<MasterField, string>>;
+  missingRequired: boolean;
+  headerRow: number;
+  skipped: number;
+};
+
+/**
+ * Finds the header row and maps the columns.
+ *
+ * The header is the first row that carries a recognisable SKU column: owner
+ * files routinely open with a title row, a logo row or a blank one, and
+ * assuming row 1 is the header is how an import reads a company name as a
+ * product.
+ */
+export function parseProductMasterSheet(sheet: Sheet): MasterSheetParse {
+  const fields = Object.entries(MASTER_FIELDS) as [MasterField, readonly string[]][];
+
+  let headerRow = -1;
+  let columns: Partial<Record<MasterField, number>> = {};
+
+  for (let i = 0; i < Math.min(sheet.length, 30); i += 1) {
+    const row = sheet[i] ?? [];
+    const found: Partial<Record<MasterField, number>> = {};
+    for (const [field, aliases] of fields) {
+      const idx = row.findIndex((cell) => aliases.includes(norm(cell) as never));
+      if (idx !== -1) found[field] = idx;
+    }
+    if (found.sku !== undefined) {
+      headerRow = i;
+      columns = found;
+      break;
+    }
+  }
+
+  if (headerRow === -1) {
+    return { rows: [], mapping: {}, missingRequired: true, headerRow: -1, skipped: 0 };
+  }
+
+  const header = sheet[headerRow] ?? [];
+  const mapping: Partial<Record<MasterField, string>> = {};
+  for (const [field, idx] of Object.entries(columns) as [MasterField, number][]) {
+    mapping[field] = String(header[idx] ?? `#${idx + 1}`);
+  }
+
+  const cell = (row: Sheet[number], field: MasterField): string => {
+    const idx = columns[field];
+    if (idx === undefined) return "";
+    return String(row[idx] ?? "").trim();
+  };
+
+  const rows: MasterRow[] = [];
+  let skipped = 0;
+
+  for (let i = headerRow + 1; i < sheet.length; i += 1) {
+    const row = sheet[i] ?? [];
+    // a wholly empty line is spreadsheet padding, not a rejected product
+    if (row.every((c) => String(c ?? "").trim() === "")) { skipped += 1; continue; }
+
+    const sku = normaliseSku(cell(row, "sku"));
+    /**
+     * The downloadable sample's own row, skipped by name — never staged,
+     * never reported as a problem. See `sample-row.ts`: this import is the
+     * reason that refusal exists, because an identifier it does not know is
+     * CREATED rather than rejected.
+     */
+    if (isSampleIdentifier(sku)) { skipped += 1; continue; }
+
+    const subs = cell(row, "subcategories")
+      .split(/[,;|]/)
+      .map((s) => s.trim().toLowerCase())
+      .filter(Boolean);
+
+    rows.push({
+      rowNumber: i + 1,
+      sku: sku || null,
+      apexProductCode: cell(row, "apexProductCode") || null,
+      barcode: cell(row, "barcode") || null,
+      name: cell(row, "name") || null,
+      subtitle: cell(row, "subtitle") || null,
+      description: cell(row, "description") || null,
+      brand: cell(row, "brand") || null,
+      material: cell(row, "material") || null,
+      colour: cell(row, "colour") || null,
+      category: cell(row, "category").trim().toLowerCase() || null,
+      subcategories: subs.length ? subs : null,
+      seoTitle: cell(row, "seoTitle") || null,
+      seoDescription: cell(row, "seoDescription") || null,
+      isVisible: boolOrNull(cell(row, "isVisible")),
+      isActive: boolOrNull(cell(row, "isActive")),
+    });
+  }
+
+  return { rows, mapping, missingRequired: false, headerRow: headerRow + 1, skipped };
+}

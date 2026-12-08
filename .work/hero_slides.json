@@ -1,0 +1,134 @@
+[
+ {
+  "id": "main",
+  "w": 1600,
+  "h": 751,
+  "right": "#e4e0dc",
+  "rightLum": 0.881,
+  "left": "#646f6e",
+  "leftLum": 0.426,
+  "desktop": "https://akn-enza.a-cdn.akinoncloud.com/cms/2026/09/03/90fced82-979c-424b-a4fe-b779f65bafe5.jpg",
+  "mobile": "https://akn-enza.a-cdn.akinoncloud.com/cms/2026/09/03/13062309-34b3-4c3f-b417-b19c0c22bc8d.jpg"
+ },
+ {
+  "id": "student",
+  "w": 1600,
+  "h": 751,
+  "right": "#364469",
+  "rightLum": 0.265,
+  "left": "#365da3",
+  "leftLum": 0.352,
+  "desktop": "https://akn-enza.a-cdn.akinoncloud.com/cms/2026/09/03/8b79d6a5-f115-4e62-9fdb-c4c536a07f4b.jpg",
+  "mobile": "https://akn-enza.a-cdn.akinoncloud.com/cms/2026/09/03/d65ea9c6-a023-4418-a942-0bc7a5c253d1.jpg"
+ },
+ {
+  "id": "fitflex-m",
+  "w": 1600,
+  "h": 751,
+  "right": "#70444a",
+  "rightLum": 0.305,
+  "left": "#1c1412",
+  "leftLum": 0.085,
+  "desktop": "https://akn-enza.a-cdn.akinoncloud.com/cms/2026/09/03/f38cdbf1-5e20-449c-a9a1-fba8dc64ca76.gif",
+  "mobile": "https://akn-enza.a-cdn.akinoncloud.com/cms/2026/09/03/91197bf1-e0aa-4ba7-9fda-01c72007c6ec.gif"
+ },
+ {
+  "id": "marsana",
+  "w": 1600,
+  "h": 751,
+  "right": "#dad7d3",
+  "rightLum": 0.845,
+  "left": "#867b6a",
+  "leftLum": 0.487,
+  "desktop": "https://akn-enza.a-cdn.akinoncloud.com/cms/2026/09/03/21ca0e8d-53d3-4086-82d8-9a2066fcd8ef.gif",
+  "mobile": "https://akn-enza.a-cdn.akinoncloud.com/cms/2026/09/03/48da3977-b429-4c10-b2a5-9f05c98fd65f.gif"
+ },
+ {
+  "id": "perge",
+  "w": 1600,
+  "h": 751,
+  "right": "#536e6f",
+  "rightLum": 0.409,
+  "left": "#7e6d5d",
+  "leftLum": 0.437,
+  "desktop": "https://akn-enza.a-cdn.akinoncloud.com/cms/2026/09/03/4ecc8ed9-cad0-4c86-842c-4a141e1e600f.gif",
+  "mobile": "https://akn-enza.a-cdn.akinoncloud.com/cms/2026/09/03/828822b8-92f1-4e9d-93b8-c8aa20ac4233.gif"
+ },
+ {
+  "id": "novas",
+  "w": 1600,
+  "h": 751,
+  "right": "#747063",
+  "rightLum": 0.439,
+  "left": "#4d504b",
+  "leftLum": 0.31,
+  "desktop": "https://akn-enza.a-cdn.akinoncloud.com/cms/2026/09/03/a68d8612-8b3c-4468-897b-d110d29c3719.gif",
+  "mobile": "https://akn-enza.a-cdn.akinoncloud.com/cms/2026/09/03/ad642a84-b3bf-4fc6-8b58-3fd33b30f2d0.gif"
+ },
+ {
+  "id": "autumn",
+  "w": 1600,
+  "h": 751,
+  "right": "#4f4a35",
+  "rightLum": 0.288,
+  "left": "#5c544c",
+  "leftLum": 0.334,
+  "desktop": "https://akn-enza.a-cdn.akinoncloud.com/cms/2026/09/03/418968a2-176f-4c00-8518-c8e23a85f341.gif",
+  "mobile": "https://akn-enza.a-cdn.akinoncloud.com/cms/2026/09/03/5c6c8a71-71e6-45ce-a58a-41c1efe422b7.gif"
+ },
+ {
+  "id": "bedroom",
+  "w": 1600,
+  "h": 751,
+  "right": "#705f4e",
+  "rightLum": 0.382,
+  "left": "#bdb9af",
+  "leftLum": 0.726,
+  "desktop": "https://akn-enza.a-cdn.akinoncloud.com/cms/2026/09/03/5f2dbe17-3b4f-42ca-888f-cd61dcc1eb63.jpg",
+  "mobile": "https://akn-enza.a-cdn.akinoncloud.com/cms/2026/09/03/aba9d7b8-95e3-40e7-878b-3f5ec8734bcf.jpg"
+ },
+ {
+  "id": "corner",
+  "w": 1600,
+  "h": 751,
+  "right": "#7f8165",
+  "rightLum": 0.496,
+  "left": "#c3c3c3",
+  "leftLum": 0.765,
+  "desktop": "https://akn-enza.a-cdn.akinoncloud.com/cms/2026/09/03/3a65946b-38ef-4ae0-86f7-9da22336336b.jpg",
+  "mobile": "https://akn-enza.a-cdn.akinoncloud.com/cms/2026/09/03/7868494f-50c1-4c8f-8abd-36aafe2c1870.jpg"
+ },
+ {
+  "id": "balcony",
+  "w": 1600,
+  "h": 751,
+  "right": "#594234",
+  "rightLum": 0.274,
+  "left": "#a1927d",
+  "leftLum": 0.579,
+  "desktop": "https://akn-enza.a-cdn.akinoncloud.com/cms/2026/09/03/80b3e487-44da-4fc3-a4a3-fa4f3978f1c7.jpg",
+  "mobile": "https://akn-enza.a-cdn.akinoncloud.com/cms/2026/09/03/6dc72ada-ac8b-4e1a-9c46-27749161fa5b.jpg"
+ },
+ {
+  "id": "kalinsta",
+  "w": 1600,
+  "h": 751,
+  "right": "#c2b8b2",
+  "rightLum": 0.728,
+  "left": "#c7b7ae",
+  "leftLum": 0.728,
+  "desktop": "https://akn-enza.a-cdn.akinoncloud.com/cms/2026/09/03/3577c82d-e143-4825-a0a9-6c2d267ab044.jpg",
+  "mobile": "https://akn-enza.a-cdn.akinoncloud.com/cms/2026/09/03/4c2c53c3-acbc-45c0-9d00-d43f959bb1e8.jpg"
+ },
+ {
+  "id": "fitflex",
+  "w": 1600,
+  "h": 751,
+  "right": "#6c5487",
+  "rightLum": 0.364,
+  "left": "#442349",
+  "leftLum": 0.176,
+  "desktop": "https://akn-enza.a-cdn.akinoncloud.com/cms/2026/06/09/733a7666-7dbc-4ac7-83c5-acd48f5b19fa.jpg",
+  "mobile": "https://akn-enza.a-cdn.akinoncloud.com/cms/2026/06/09/6bd123c3-882c-4a29-9f56-745cb4389660.jpg"
+ }
+]

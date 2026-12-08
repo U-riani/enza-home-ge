@@ -1,0 +1,22 @@
+{
+  "product_attributes": {
+    "md5": "94e342353f8f55d7b0d1dceb84735eda",
+    "rows": 12366
+  },
+  "product_categories": {
+    "md5": "e7ebd8e8b0cc079fe57708cc52fbbc8f",
+    "rows": 68
+  },
+  "product_colors": {
+    "md5": "c1965609fec2942ae18efa24c3836eca",
+    "rows": 1565
+  },
+  "products": {
+    "md5": "aaf689dd802f4e17787034ea28e12fa3",
+    "rows": 3204
+  },
+  "v_active_promotions": {
+    "md5": "336b0765e706e3fb0ae120ba682c2d5f",
+    "rows": 1
+  }
+}

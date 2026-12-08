@@ -1,0 +1,74 @@
+{
+ "main": {
+  "top": "#5b81a9",
+  "topDark": true,
+  "bottom": "#292823",
+  "bottomDark": true
+ },
+ "student": {
+  "top": "#2474be",
+  "topDark": true,
+  "bottom": "#62443d",
+  "bottomDark": true
+ },
+ "fitflex-modules": {
+  "top": "#3d2b31",
+  "topDark": true,
+  "bottom": "#624a42",
+  "bottomDark": true
+ },
+ "marsana": {
+  "top": "#e7e7e7",
+  "topDark": false,
+  "bottom": "#9d8e7f",
+  "bottomDark": false
+ },
+ "perge": {
+  "top": "#638181",
+  "topDark": true,
+  "bottom": "#968c84",
+  "bottomDark": false
+ },
+ "novas": {
+  "top": "#444638",
+  "topDark": true,
+  "bottom": "#968e89",
+  "bottomDark": false
+ },
+ "autumn": {
+  "top": "#443f32",
+  "topDark": true,
+  "bottom": "#615246",
+  "bottomDark": true
+ },
+ "bedroom": {
+  "top": "#9d8f80",
+  "topDark": false,
+  "bottom": "#969595",
+  "bottomDark": false
+ },
+ "corner": {
+  "top": "#797962",
+  "topDark": true,
+  "bottom": "#332b28",
+  "bottomDark": true
+ },
+ "balcony": {
+  "top": "#544338",
+  "topDark": true,
+  "bottom": "#4c4b4a",
+  "bottomDark": true
+ },
+ "kalinsta": {
+  "top": "#c1aea4",
+  "topDark": false,
+  "bottom": "#9f908c",
+  "bottomDark": false
+ },
+ "fitflex": {
+  "top": "#655079",
+  "topDark": true,
+  "bottom": "#d0a77f",
+  "bottomDark": false
+ }
+}

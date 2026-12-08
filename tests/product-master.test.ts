@@ -1,0 +1,54 @@
+import { parseProductMasterSheet } from "@/lib/import/productMaster";
+
+let pass = 0, fail = 0;
+function check(label: string, got: unknown, want: unknown) {
+  const a = JSON.stringify(got), b = JSON.stringify(want);
+  if (a === b) pass++;
+  else { fail++; console.log(`  FAIL ${label}\n       got  ${a}\n       want ${b}`); }
+}
+
+// a file the way owners actually send them: a title row, then the header
+const sheet = [
+  ["ენზა ჰოუმი — პროდუქტების ბაზა", "", "", "", ""],
+  ["", "", "", "", ""],
+  ["არტიკული", "APEX კოდი", "დასახელება", "კატეგორია", "ქვეკატეგორია", "ხილული"],
+  ["1003700", "10000543", "CORAL ნაკრები", "Textile", "bedding; covers", "დიახ"],
+  ["  1014096  ", "", "", "soft", "", "არა"],
+  ["", "", "", "", "", ""],
+  ["1019352", "10000544", "MAYFAIR", "soft", "sofa-sets", ""],
+];
+
+const parsed = parseProductMasterSheet(sheet);
+
+check("header found on the third row", parsed.headerRow, 3);
+check("every column mapped", Object.keys(parsed.mapping).sort(),
+  ["apexProductCode", "category", "isVisible", "name", "sku", "subcategories"].sort());
+check("blank lines are skipped, not rejected", parsed.rows.length, 3);
+check("sku is trimmed", parsed.rows[1].sku, "1014096");
+check("apex code read", parsed.rows[0].apexProductCode, "10000543");
+check("empty cell becomes null, not an empty string", parsed.rows[1].apexProductCode, null);
+check("category lowercased", parsed.rows[0].category, "textile");
+check("subcategories split and trimmed", parsed.rows[0].subcategories, ["bedding", "covers"]);
+check("no subcategory column value → null", parsed.rows[1].subcategories, null);
+check("Georgian yes → true", parsed.rows[0].isVisible, true);
+check("Georgian no → false", parsed.rows[1].isVisible, false);
+check("blank visibility → null (leave as is)", parsed.rows[2].isVisible, null);
+check("row numbers point at the spreadsheet line", parsed.rows.map((r) => r.rowNumber), [4, 5, 7]);
+check("a field with no column at all stays undefined-free", parsed.rows[0].brand, null);
+
+// a file with no SKU column cannot be matched to anything
+const noSku = parseProductMasterSheet([["დასახელება", "ფასი"], ["სკამი", "100"]]);
+check("missing SKU column is reported", noSku.missingRequired, true);
+check("…and yields no rows", noSku.rows.length, 0);
+
+// the English template must work as well as the Georgian one
+const english = parseProductMasterSheet([
+  ["SKU", "APEX Product Code", "Name", "Brand", "Material", "Active"],
+  ["X-1", "A-1", "Chair", "Enza", "Oak", "yes"],
+]);
+check("english headers map", english.rows[0].brand, "Enza");
+check("english material maps", english.rows[0].material, "Oak");
+check("english boolean maps", english.rows[0].isActive, true);
+
+console.log(`\n  ${pass} passed, ${fail} failed`);
+if (fail) process.exit(1);

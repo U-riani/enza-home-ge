@@ -1,0 +1,67 @@
+parent_slug,slug,label_ka,sort_order
+,soft,რბილი ავეჯი,0
+,dining,სასადილო,1
+,bedroom,საძინებელი,2
+,youth,ახალგაზრდული,3
+,extra,დამატებითი ავეჯი,4
+,mattress,მატრასები,5
+,textile,ტექსტილი,6
+,rugs,ხალიჩები,7
+,lighting,განათება,8
+,accessories,აქსესუარები,9
+soft,sofa-sets,რბილი ავეჯის კომპლექტი,0
+soft,sofa-3,3 ადგილიანი დივანი,1
+soft,sofa-2,2 ადგილიანი დივანი,2
+soft,corner-sofas,კუთხის დივანი,3
+soft,sofa-beds,საწოლიანი დივანი,4
+soft,armchairs,სავარძელი,5
+soft,tv-chairs,TV სავარძელი,6
+soft,poufs,პუფი,7
+dining,dining-sets,სასადილოს კომპლექტი,0
+dining,tables,სასადილო მაგიდა,1
+dining,tables-ext,გასაშლელი მაგიდა,2
+dining,chairs-wood,სკამი — ხის ფეხით,3
+dining,chairs-metal,სკამი — ლითონის ფეხით,4
+dining,consoles,კონსოლი,5
+dining,tv-units,TV მოდული,6
+dining,tv-stands,TV მაგიდა,7
+dining,mirrors,სარკე,8
+bedroom,bedroom-sets,საძინებლის კომპლექტი,0
+bedroom,beds,საწოლი და ბაზა,1
+bedroom,wardrobes,კარადა,2
+bedroom,dressers,კომოდი,3
+bedroom,nightstands,ტუმბო,4
+bedroom,vanities,სატუალეტო მაგიდა,5
+bedroom,mirrors,სარკე,6
+youth,youth-sets,ახალგაზრდული კომპლექტი,0
+youth,youth-beds,საწოლი,1
+youth,bookcases,წიგნის თარო,2
+youth,desks,საწერი მაგიდა,3
+youth,desk-chairs,საოფისე სკამი,4
+extra,coffee-tables,ჟურნალის მაგიდა,0
+extra,side-tables,გვერდითი მაგიდა,1
+extra,nested-tables,ზიგონი მაგიდა,2
+extra,bookcases,წიგნის თარო,3
+extra,kitchen-tables,სამზარეულოს მაგიდა,4
+extra,kitchen-chairs,სამზარეულოს სკამი,5
+mattress,pocket,პოკეტ-ზამბარიანი,0
+mattress,visco,Visco ტექნოლოგიით,1
+mattress,hybrid,Hybrid სერია,2
+mattress,dht,DHT ზამბარიანი,3
+textile,bedding,თეთრეულის კომპლექტი,0
+textile,pillows,ბალიში,1
+textile,duvets,საბანი,2
+textile,blankets,პლედი,3
+textile,towels,პირსახოცი,4
+rugs,modern,თანამედროვე ხალიჩა,0
+rugs,wool,მატყლის ხალიჩა,1
+rugs,natura,Natura კოლექცია,2
+rugs,verla,Verla კოლექცია,3
+lighting,chandeliers,ჭაღი და დასაკიდი,0
+lighting,floor-lamps,იატაკის სანათი,1
+lighting,table-lamps,მაგიდის სანათი,2
+accessories,vases,ვაზა,0
+accessories,objects,დეკორატიული ობიექტი,1
+accessories,wall-art,კარტინა,2
+accessories,candles,სანთელი,3
+accessories,plates,დეკორატიული თეფში,4

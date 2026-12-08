@@ -31,6 +31,18 @@ function check(label: string, got: unknown, want: unknown) {
 
 const ADMIN = "src/app/admin";
 
+/** Convert a filesystem directory into a URL, including on Windows. */
+function routeOf(dir: string): string {
+  return dir.replace(/\\/g, "/").replace(/^src\/app(?=\/)/, "").replace(/\/\[[^\]]+\]/g, "/:param");
+}
+
+check("POSIX paths become admin routes", routeOf("src/app/admin/orders"), "/admin/orders");
+check("Windows paths become admin routes", routeOf("src\\app\\admin\\orders"), "/admin/orders");
+check("Windows dynamic paths become parameterized routes",
+  routeOf("src\\app\\admin\\products\\[sku]"), "/admin/products/:param");
+check("POSIX dynamic paths become parameterized routes",
+  routeOf("src/app/admin/products/[sku]"), "/admin/products/:param");
+
 /** Every page file under the admin tree, with the route it serves. */
 function pages(dir = ADMIN): { route: string; file: string }[] {
   const out: { route: string; file: string }[] = [];
@@ -39,7 +51,7 @@ function pages(dir = ADMIN): { route: string; file: string }[] {
     if (statSync(path).isDirectory()) out.push(...pages(path));
     else if (entry === "page.tsx") {
       // src/app/admin/orders/page.tsx → /admin/orders
-      const route = dir.replace("src/app", "").replace(/\/\[[^\]]+\]/g, "/:param");
+      const route = routeOf(dir);
       out.push({ route, file: path });
     }
   }

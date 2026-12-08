@@ -66,7 +66,8 @@ ok("categoryHolds still answers per level",
 
 // ----------------------------------------------- what the SQL must guarantee
 const sql = readFileSync("supabase/migrations/0040_delete_category_into_other.sql", "utf8");
-const statements = sql.split("\n").filter((l) => !l.trimStart().startsWith("--")).join("\n");
+// Normalize line endings before checking SQL statements (Windows uses CRLF).
+const statements = sql.split(/\r?\n/).filter((l) => !l.trimStart().startsWith("--")).join("\n");
 
 ok("„სხვა“ is created, and only when it is not already there",
   statements.includes("where not exists (select 1 from public.product_categories"));

@@ -1,0 +1,12 @@
+# Consistent line endings for scripts and source-based regression checks.
+# Keep CSV datasets and binary assets outside these explicit rules.
+.gitattributes text eol=lf
+*.sh text eol=lf
+*.ts text eol=lf
+*.tsx text eol=lf
+*.sql text eol=lf
+*.css text eol=lf
+*.json text eol=lf
+*.js text eol=lf
+*.mjs text eol=lf
+*.py text eol=lf

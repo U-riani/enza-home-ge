@@ -25,13 +25,29 @@ Keep indexing disabled and use sandbox or disabled external services in developm
 
 ## Testing and release
 
-- `npm test` runs TypeScript regression tests and Bash checks. On Windows use WSL or compatible Bash.
+- `npm test` runs TypeScript regression tests and Bash checks. On Windows use WSL or Git Bash with Python 3 available (`bash -c 'python3 --version'`).
 - `npm run build` checks the production build; use development data when needed.
 - `npm run smoke` invokes the Python smoke script; review its target and actions first.
 - The existing `npm run lint` uses `next lint`; verify framework compatibility separately.
 - Review migration differences, back up the target, test on staging and obtain approval before production migrations.
 - Review `/admin/launch` before enabling production payments, indexing or scheduled jobs.
 - Deploy approved changes only. Vercel configuration exists, but actual hosting, environment separation and branch protection must be checked in the relevant dashboards.
+
+## Windows checkout line endings
+
+`.gitattributes` requires LF for shell scripts and source files inspected by tests. Existing clones may still have CRLF files after pulling this policy. On a clean working tree, re-checkout only the affected tracked files or make a fresh clone. In PowerShell, run the following from the repository root after pulling:
+
+```powershell
+if (git status --porcelain --untracked-files=no) { throw 'Commit or stash tracked changes first.' }
+git ls-files --eol | Where-Object { $_ -match 'w/(crlf|mixed)\s+attr/.*eol=lf' } | ForEach-Object {
+    $file = ($_ -split "`t", 2)[1]
+    Remove-Item -LiteralPath $file -ErrorAction Stop
+    git restore --worktree -- $file
+    if ($LASTEXITCODE -ne 0) { throw "Could not restore $file" }
+}
+```
+
+This refreshes tracked files only; it does not touch `.env.local` or other untracked files. Run `git ls-files --eol -- tests/*.sh` to confirm `w/lf` before rerunning the tests.
 
 ## Scheduled jobs
 

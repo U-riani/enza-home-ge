@@ -1,3 +1,5 @@
+> Original asset provenance and approval record; verify current asset usage and licensing before deployment.
+
 # Asset map — ENZA HOME GEORGIA prototype
 
 Every image on this prototype is served **live from Enza Home's own CDN**
@@ -7,7 +9,7 @@ reference the brand's published URLs, the same way the reference storefront
 does.
 
 The Enza Home wordmark is redrawn as an inline SVG in
-[`src/components/ui/Logo.tsx`](src/components/ui/Logo.tsx) from the brand mark
+[`src/components/ui/Logo.tsx`](../src/components/ui/Logo.tsx) from the brand mark
 published at `static_omnishop/enza619/img/enza-logo.svg`, so it stays crisp and
 can take the light/dark variant without a second file.
 

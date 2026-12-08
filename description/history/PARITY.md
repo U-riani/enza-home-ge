@@ -1,3 +1,5 @@
+> Historical record from the original implementation; not a current deployment or readiness statement.
+
 # Homepage visual parity — enzahome.com.tr vs enza-home-ge.vercel.app
 
 Method: both sites opened live and measured with the same `getBoundingClientRect` /

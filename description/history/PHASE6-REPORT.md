@@ -1,3 +1,5 @@
+> Historical record from the original implementation; not a current deployment or readiness statement.
+
 # PHASE 6 — PRODUCT CONTENT & MEDIA COMPLETION
 ENZA HOME GEORGIA · read-only · 2026-09-23
 No product published, no live price or inventory changed, no production image replaced, no URL changed, nothing deployed. All 4,355 master products retained.

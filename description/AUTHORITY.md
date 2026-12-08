@@ -1,3 +1,5 @@
+> Original field-level authority decisions. Historical filenames and figures are retained for provenance; verify current implementation and approved business rules before changing data.
+
 # SOURCE AUTHORITY MATRIX
 ENZA HOME GEORGIA · field-level source of truth · established Phase 4, 2026-09-22
 

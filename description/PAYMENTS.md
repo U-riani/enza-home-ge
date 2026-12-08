@@ -1,3 +1,5 @@
+> Integration handover notes. Statements about deployed credentials, switch state and tests are historical; verify current settings in the authorized environment. Use a separate sandbox for tests.
+
 # Card payment — Bank of Georgia
 
 What exists, how it behaves, and how to test it in BoG's sandbox.

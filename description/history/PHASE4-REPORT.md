@@ -1,3 +1,5 @@
+> Historical record from the original implementation; not a current deployment or readiness statement.
+
 # PHASE 4 — CONFLICT RESOLUTION & SOURCE AUTHORITY
 ENZA HOME GEORGIA · read-only · 2026-09-22
 No publish, no deploy, no production price/inventory/catalogue change. Nothing deleted.

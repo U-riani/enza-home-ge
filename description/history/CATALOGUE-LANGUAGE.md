@@ -1,3 +1,5 @@
+> Historical record from the original implementation; not a current deployment or readiness statement.
+
 # თარგმანის ნარჩენები კატალოგში
 
 ნაპოვნია **47 პროდუქტზე** (48 ველი), შემოწმდა 2254 ხილული პროდუქტი.

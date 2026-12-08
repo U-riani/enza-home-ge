@@ -1,3 +1,5 @@
+> Authorization handover notes. Verify current permissions in code and the target database; recovery SQL or migration commands require a separate approved maintenance procedure.
+
 # WHO MAY DO WHAT IN THE ADMIN PANEL
 ENZA HOME GEORGIA · established migration `0020`, narrowed on the owner's instruction 2026-11-13
 

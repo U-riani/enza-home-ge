@@ -2,7 +2,7 @@ import type { NextConfig } from "next";
 
 /**
  * Search engines are kept out while the Enza Home brand assets on this
- * prototype are still awaiting written authorisation (see ASSETS.md).
+ * prototype are still awaiting written authorisation (see description/ASSETS.md).
  * Set ALLOW_INDEXING=true in the Vercel project's env vars to lift it — and
  * NEXT_PUBLIC_SITE_URL with it, or the header stays on. The rule is written
  * out here rather than imported because `next.config.ts` is loaded before the

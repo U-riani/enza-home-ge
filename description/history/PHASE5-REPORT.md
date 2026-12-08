@@ -1,3 +1,5 @@
+> Historical record from the original implementation; not a current deployment or readiness statement.
+
 # PHASE 5 — GEORGIAN TRANSLATION & CUSTOMER-FACING CONTENT
 ENZA HOME GEORGIA · read-only · 2026-09-23
 Nothing published or deployed. No production price, inventory or catalogue changed. No product deleted.

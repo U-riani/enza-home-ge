@@ -7,7 +7,7 @@
  * used the Vercel host. On 2026-10-21 `enzahome.ge` had **no DNS at all**
  * (SERVFAIL), so every page served was telling a crawler "my real address is
  * somewhere that does not exist". Nothing broke, only because `robots.ts`
- * still disallows everything (see ASSETS.md) — but the day `ALLOW_INDEXING`
+ * still disallows everything (see description/ASSETS.md) — but the day `ALLOW_INDEXING`
  * is switched on, a canonical to a dead host would quietly cost the whole
  * catalogue its place in search.
  *

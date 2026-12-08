@@ -1,3 +1,5 @@
+> Historical record from the original implementation; not a current deployment or readiness statement.
+
 # Data sources
 
 > The owner manages all of this from **/admin** — upload, preview, confirm.

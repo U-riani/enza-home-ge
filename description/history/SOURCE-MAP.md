@@ -1,3 +1,5 @@
+> Historical record from the original implementation; not a current deployment or readiness statement.
+
 # PHASE 1 — FULL SOURCE INVENTORY
 ENZA HOME GEORGIA · master catalogue migration · read-only audit
 Date: 2026-09-22 · Nothing was modified, imported, published or deployed.

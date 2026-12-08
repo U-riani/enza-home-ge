@@ -1,3 +1,5 @@
+> Historical record from the original implementation; not a current deployment or readiness statement.
+
 # PHASE 2 + PHASE 3 — UNIFIED PRODUCT MASTER & IDENTIFIER MATCHING
 ENZA HOME GEORGIA · read-only · 2026-09-22
 Nothing published, deployed, imported or deleted. No production price, inventory or product was modified.

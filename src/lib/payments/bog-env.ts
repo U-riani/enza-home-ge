@@ -4,7 +4,7 @@
  * 🔴 WHY THIS FILE EXISTS, AND WHAT IT COST TO LEARN. This integration was
  * written believing BoG's sandbox was the SAME host as live, distinguished
  * only by which credentials you hold — `bog.ts` said so in a comment and
- * `PAYMENTS.md` repeated it. It is not true. BoG runs a parallel set of hosts,
+ * `description/PAYMENTS.md` repeated it. It is not true. BoG runs a parallel set of hosts,
  * and sandbox credentials sent to the live OAuth server come back as
  *
  *     401 {"error":"unauthorized_client",

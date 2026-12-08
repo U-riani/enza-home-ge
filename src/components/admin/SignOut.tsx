@@ -6,18 +6,26 @@ import { useRouter } from "next/navigation";
 export function SignOut({ label }: { label: string }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(false);
   return (
     <button
       onClick={async () => {
         setBusy(true);
-        await fetch("/api/admin/session", { method: "DELETE" }).catch(() => {});
-        setBusy(false);
-        router.refresh();
+        setError(false);
+        try {
+          const res = await fetch("/api/admin/session", { method: "DELETE" });
+          if (!res.ok) throw new Error("logout failed");
+          router.refresh();
+        } catch {
+          setError(true);
+        } finally {
+          setBusy(false);
+        }
       }}
       disabled={busy}
       className="text-black/55 underline hover:text-enza-blue-deep"
     >
-      {busy ? "…" : label}
+      {busy ? "…" : error ? "სცადეთ თავიდან" : label}
     </button>
   );
 }

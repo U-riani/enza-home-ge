@@ -12,7 +12,6 @@ These names are used in the reviewed code; this is not a copy of the production 
 | --- | --- |
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase project and public client key |
 | `SUPABASE_SERVICE_ROLE_KEY` | Privileged server-only database operations |
-| `ADMIN_USER`, `ADMIN_PASSWORD` | HTTP Basic admin perimeter |
 | `NEXT_PUBLIC_SITE_URL`, `ALLOW_INDEXING` | Canonical site URL and indexing gate |
 | `BLOB_READ_WRITE_TOKEN` | Server-side Vercel Blob operations |
 | `CRON_SECRET` | Scheduled request authentication |
@@ -22,6 +21,26 @@ These names are used in the reviewed code; this is not a copy of the production 
 | `BOG_ENVIRONMENT`, `BOG_PUBLIC_KEY`, `BOG_SECRET_KEY` | Bank of Georgia gateway |
 
 Keep indexing disabled and use sandbox or disabled external services in development. Do not share production database, ERP, payment or notification credentials with preview deployments. Keep card payments disabled unless a controlled sandbox test is planned.
+
+## Admin account setup
+
+Before switching to the new login, apply migration 0042 on the intended
+development database and provision an OWNER. The old `ADMIN_USER` and
+`ADMIN_PASSWORD` variables are no longer used by the website. The bootstrap
+command uses the server-only Supabase credentials in the local environment
+or ignored `.env.local`; set the following operator inputs only locally:
+
+- `ADMIN_BOOTSTRAP_USERNAME`: the owner's email (login username)
+- `ADMIN_BOOTSTRAP_PASSWORD`: initial password, at least eight characters
+- `ADMIN_BOOTSTRAP_NAME`: optional display name
+
+Run `npm run admin:bootstrap` to print the target without changing data.
+Verify the hostname is the intended project, then run
+`npm run admin:bootstrap -- --apply`. This creates an active OWNER or
+resets/reactivates an existing OWNER with the same email; it does not
+automatically promote an existing customer or non-owner. Clear the temporary
+password from the environment afterwards. Use a unique strong password for
+production. See [Roles](ROLES.md) for recovery if Auth and staff rows differ.
 
 ## Testing and release
 

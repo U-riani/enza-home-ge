@@ -25,11 +25,10 @@ export type StaffView = {
  * changes is a form where one wrong row goes unnoticed.
  */
 export function StaffPanel({
-  staff, meEmail, enforced,
+  staff, meEmail,
 }: {
   staff: StaffView[];
   meEmail: string | null;
-  enforced: boolean;
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -66,17 +65,6 @@ export function StaffPanel({
 
   return (
     <div className="space-y-5">
-      {!enforced && (
-        <div className="border border-[#cfe0f5] bg-[#eff5fd] p-4 text-[12px] font-light leading-5 text-[#13406e]">
-          <p className="font-medium">პანელი ჯერ საერთო პაროლით მუშაობს.</p>
-          <p className="mt-1">
-            შექმენით პირველი ანგარიში როლით „მფლობელი". ამის შემდეგ პანელში შესვლა
-            ანგარიშით გახდება სავალდებულო, ხოლო ისტორიაში „admin"-ის ნაცვლად ადამიანის
-            ელფოსტა დაიწერება. HTTP Basic პაროლი უცვლელად რჩება — ის პერიმეტრია.
-          </p>
-        </div>
-      )}
-
       <div className="flex flex-wrap items-center gap-3">
         <button
           onClick={() => setOpen((v) => !v)}
@@ -109,7 +97,7 @@ export function StaffPanel({
               className="h-9 w-full border border-line-strong px-2 text-[12px] outline-none focus:border-black" />
           </label>
           <label className="block">
-            <span className="mb-1 block text-[11px] font-medium">ელფოსტა</span>
+            <span className="mb-1 block text-[11px] font-medium">მომხმარებელი (ელფოსტა)</span>
             <input name="email" type="email" required autoComplete="off"
               className="h-9 w-full border border-line-strong px-2 text-[12px] outline-none focus:border-black" />
           </label>

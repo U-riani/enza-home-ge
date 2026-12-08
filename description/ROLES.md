@@ -3,38 +3,31 @@
 # WHO MAY DO WHAT IN THE ADMIN PANEL
 ENZA HOME GEORGIA · established migration `0020`, narrowed on the owner's instruction 2026-11-13
 
-## Two layers, and neither replaces the other
+## Single sign-in
 
-| Layer | What it is | Where | What happens when it is missing |
-|---|---|---|---|
-| 1. The perimeter | HTTP Basic — one shared user and password on everything under `/admin` and `/api/admin` | `src/middleware.ts`, `ADMIN_USER` / `ADMIN_PASSWORD` | the whole section is **closed**, not open: a deployment without the two variables refuses every request |
-| 2. The person | A named staff account with a role | `public.staff` + `src/lib/admin-roles.ts` | see the bootstrap rule below |
+The admin form accepts a username (the staff email) and password. Supabase
+verifies credentials, and a server-only read of `public.staff` requires an
+active staff row before any permission is granted. No shared-password mode
+exists, even when the staff table is empty or unreadable. Staff and customer
+sessions use separate cookies; storefront registration does not confer admin
+access. Only OWNER may create and manage staff via `staff.manage`.
 
-Role separation is **not** done in the middleware and must not be moved there.
-The middleware runs before anything can know which role is asking: the role
-lives in `public.staff`, a table with RLS and no policies that only the service
-role may read — deliberately, so that a session cannot read the table that
-decides what the session may do. A path list in the middleware would be a
-second copy of the rule that cannot see the role it is deciding about.
+## Provisioning and recovery
 
-## The bootstrap rule
+Apply migration `0042_staff_auth_hardening.sql` on the intended database before
+deploying the single-login code. It restricts staff management RPCs to the
+service role. Provision an active OWNER before deployment using the operator
+command in [Development](DEVELOPMENT.md).
 
-* **No active row in `public.staff`** → whoever passed the Basic gate is the
-  shared `admin` and may do everything. This is how the panel worked before
-  accounts existed, and every change is recorded as `admin`.
-* **One active row exists** → a staff sign-in is required and permissions are
-  enforced. Every change is recorded against that person's e-mail.
-
-`staffEnforced()` **fails closed**: if the database cannot be read, the panel
-assumes accounts are in force and locks rather than handing out OWNER rights.
-
-**Recovery, for the day nobody can sign in.** In the Supabase SQL editor:
-
-```sql
-update public.staff set is_active = false;
-```
-
-The panel returns to shared-password mode immediately.
+To recover an existing owner, an authorized Supabase operator can run the
+same command, which resets that owner's password and activates its staff row
+if needed. Never disable every staff account as a recovery shortcut.
+If the intended email already has an Auth account but no staff row, verify
+the identity and reset the password via Authentication → Users, then use
+the SQL editor to explicitly register the verified Auth UUID as OWNER with
+`public.add_staff(uuid, email, name, 'OWNER', 'operator-bootstrap')`.
+Do not link an unverified customer account or reuse a customer's password.
+This is a privileged, deliberate maintenance operation.
 
 ## The four roles
 
@@ -76,13 +69,13 @@ customer.
    refuses itself. The filtered navigation is a courtesy; a hidden link that
    still works is not a permission.
 3. Every `src/app/api/admin/**/route.ts` — `requirePermission(…)` before it
-   writes anything.
+   reads or writes protected data.
 
 | Test | What it proves |
 |---|---|
 | `tests/admin-roles.test.ts` | the matrix says what it is meant to say |
 | `tests/role-reach.test.ts` | read off the screen files: the six screens above are **exactly** the ones `SALES` and `VIEWER` can open, and no menu entry asks for a different permission than its screen |
-| `tests/admin-guards.sh` | no screen and no route relies on the shared password alone |
+| `tests/admin-guards.sh` | each protected screen and route handler checks a permission or staff identity |
 
 ## The consultant on an order — the owner's instruction, 2026-11-13
 
@@ -101,9 +94,7 @@ is with a customer, and the sale still belongs to the consultant.
   browser, so the column cannot fill with three spellings of one person.
 * **A status move must name a consultant** — enforced in the database
   (`set_order_status`, migration `0032`), not only in the screen.
-* …**unless no active staff exists**, which is the bootstrap state: there is
-  nobody to choose, so the panel keeps working exactly as it did before
-  accounts. `tests/order-consultant.test.ts` guards that clause specifically —
+* …**unless no active staff exists**, which is a legacy database rule: there is nobody to choose. The admin application itself now requires an active account. `tests/order-consultant.test.ts` guards that clause specifically —
   if it is ever dropped, every status change on a shop that has not created its
   first account is refused.
 * `/admin/history` shows both columns: „ვინ შეცვალა" (the account) and

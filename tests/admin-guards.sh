@@ -1,14 +1,6 @@
 #!/bin/bash
-# The admin panel's two structural promises.
-#
-# MEASURED in the panel audit (2026-10-30): four API routes had no
-# `requirePermission` and two screens had no `can()` — HTTP Basic was the only
-# thing in front of them. That is invisible today, with one shared password,
-# and becomes a real hole the moment staff accounts are switched on: a VIEWER
-# could read every customer's phone number from /admin/requests.
-#
-# `/api/admin/session` is the one route that must NOT require a permission —
-# it is the sign-in itself.
+# Every admin surface must check its own permission, not just a middleware session.
+# /api/admin/session is the sign-in and sign-out endpoint.
 cd "$(dirname "$0")/.." || exit 1
 
 misses=0
@@ -34,8 +26,19 @@ while IFS= read -r route; do
   # imports, and each one is gated by the permission of the import it
   # describes; `tests/import-templates.test.ts` asserts every entry of that
   # map against the route that actually consumes the file.
-  grep -qE 'requirePermission\(("[a-z.]+"|permissionForImageKey\(|spec\.permission\)|TEMPLATE_PERMISSION\[kind\])' "$route" \
-    || { echo "  no permission check: $route"; misses=$((misses+1)); }
+  # Check every exported method, rather than allowing a guarded POST to hide an unguarded GET.
+  awk '
+    /^export async function (GET|POST|PUT|PATCH|DELETE)\(/ {
+      if (method && !guard) { print "  no permission check: " FILENAME " " method; bad=1 }
+      method=$4; guard=0
+    }
+    /requirePermission\(("[a-z.]+"|permissionForImageKey\(|spec\.permission\)|TEMPLATE_PERMISSION\[kind\])/ && method { guard=1 }
+    END {
+      if (method && !guard) { print "  no permission check: " FILENAME " " method; bad=1 }
+      if (!method) bad=1
+      exit bad
+    }
+  ' "$route" || misses=$((misses+1))
 done < <(find src/app/api/admin -name "route.ts")
 
 while IFS= read -r page; do
@@ -44,7 +47,7 @@ while IFS= read -r page; do
 done < <(find src/app/admin -name "page.tsx")
 
 if [ "$misses" -gt 0 ]; then
-  echo "  $misses admin surface(s) rely on the shared password alone"
+  echo "  $misses admin surface(s) lack a permission check"
   exit 1
 fi
 echo "  every admin screen and route checks its own permission"

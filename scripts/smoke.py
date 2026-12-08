@@ -92,9 +92,13 @@ else:
 print("\nwhat must NOT be open")
 for path in ("/admin", "/admin/stock", "/admin/orders", "/admin/staff",
              "/admin/coverage", "/admin/media", "/admin/products",
-             "/admin/products/variants", "/api/admin/coverage"):
-    status, _ = get(path)
-    (ok if status == 401 else bad)(f"{path} is refused", f"HTTP {status}")
+             "/admin/products/variants"):
+    status, html = get(path)
+    login = status == 200 and 'name="username"' in html and 'name="password"' in html
+    (ok if login else bad)(f"{path} shows only the staff login", f"HTTP {status}")
+
+status, _ = get("/api/admin/[dataset]/publish".replace("[dataset]", "pricing"))
+(ok if status == 401 else bad)("pricing read is refused anonymously", f"HTTP {status}")
 
 for path in ("/api/cron/stock-sync", "/api/cron/stock-health",
              "/api/cron/erp-content"):

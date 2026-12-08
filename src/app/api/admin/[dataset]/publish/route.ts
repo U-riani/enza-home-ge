@@ -117,6 +117,8 @@ export async function GET(
   req: Request,
   ctx: { params: Promise<{ dataset: string }> },
 ) {
+  const gate = await requirePermission("pricing.view");
+  if (!gate.ok) return NextResponse.json({ error: gate.error }, { status: gate.status });
   const { dataset } = await ctx.params;
   if (!isDataset(dataset)) {
     return NextResponse.json({ error: "უცნობი მონაცემთა ნაკრები." }, { status: 400 });

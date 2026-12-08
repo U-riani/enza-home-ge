@@ -34,16 +34,22 @@ export const metadata: Metadata = {
  * and photograph grids, and the extra room is the point. It is set here rather
  * than by widening `.eh-container`, which the whole storefront reads.
  *
- * Access is gated in `src/middleware.ts` (HTTP Basic, fail-closed when the
- * credentials env vars are absent). Nothing here is reachable from the public
- * navigation or the sitemap.
+ * Access requires an active staff account. The storefront never links here.
  */
 const SHELL = "mx-auto w-full max-w-[1760px] px-4 lg:px-8";
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
-  // §31.17: who this is, and therefore which modules exist for them. While no
-  // account has been created the answer is "the shared password, everything",
-  // which is how the panel worked before accounts existed.
   const who = await identity();
+  if (who.mode === "locked") {
+    return (
+      <html lang={HTML_LANG[DEFAULT_LOCALE]} className={FONT_VARIABLES}>
+        <body style={{ fontFamily: BODY_FONT }}>
+          <main id="main" className="min-h-screen bg-surface flex items-center justify-center p-4">
+            <SignIn />
+          </main>
+        </body>
+      </html>
+    );
+  }
   const groups = NAV
     .map((group) => ({
       label: group.label,
@@ -100,20 +106,12 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           that is wrong is worse than no warning. It now names the one part that
           is still true: the Excel uploads write to the retired Blob store. */}
       <p className="border-b border-[#e8c98a] bg-[#fdf6e6] px-4 py-2 text-center text-[12px] font-light text-[#7a5a12]">
-        ⚠︎ შიდა ინსტრუმენტი — დაცულია HTTP Basic ავტორიზაციით. შეკვეთის მოთხოვნები
+        ⚠︎ შიდა ინსტრუმენტი — დაცულია თანამშრომლის ანგარიშით. შეკვეთის მოთხოვნები
         და პროდუქტები ინახება Supabase-ში; მარაგი და MTS/MTO APEX-ის ინტეგრაციას ელოდება.
       </p>
 
-      {who.mode === "shared" && (
-        <p className="border-b border-[#cfe0f5] bg-[#eff5fd] px-4 py-2 text-center text-[12px] font-light text-[#13406e]">
-          ანგარიშები ჯერ არ არის — პანელი საერთო პაროლით მუშაობს და ყველა ცვლილება
-          „admin"-ზე იწერება. პირველი ანგარიშის შექმნის შემდეგ შესვლა სავალდებულო გახდება:{" "}
-          <Link href="/admin/staff" className="underline">თანამშრომლები</Link>
-        </p>
-      )}
-
       <main id="main" className={`${SHELL} py-8`}>
-        {who.mode === "locked" ? <SignIn /> : children}
+        {children}
       </main>
     </div>
     </body>

@@ -4,8 +4,8 @@ import "server-only";
  * Supabase access for the admin screens.
  *
  * The service role bypasses row level security, so this module exists only
- * behind `middleware.ts`'s admin password and is never imported by anything a
- * visitor can reach. When the key is missing every call reports that plainly
+ * on the server; protected callers must check active staff permissions before
+ * reading or writing. When the key is missing every call reports that plainly
  * rather than returning an empty result that reads like "nothing there".
  */
 

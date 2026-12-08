@@ -1,6 +1,7 @@
 import "server-only";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import { ADMIN_COOKIE } from "./admin-cookie";
 
 /**
  * Supabase client that carries the signed-in customer's session.
@@ -11,12 +12,13 @@ import { cookies } from "next/headers";
  * storefront into a per-request render. Only the account pages and the auth
  * routes use it.
  */
-export async function supabaseServer() {
+export async function supabaseServer(admin = false) {
   const store = await cookies();
   return createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     {
+      ...(admin ? { cookieOptions: { name: ADMIN_COOKIE, httpOnly: true, sameSite: "lax" as const } } : {}),
       cookies: {
         getAll: () => store.getAll(),
         setAll: (list) => {

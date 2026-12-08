@@ -1,6 +1,6 @@
 # Database
 
-The website uses PostgreSQL through Supabase. The SQL migrations in `supabase/migrations/` are the authoritative schema definition. At the reviewed baseline, the sequence runs from `0001_catalogue_foundation.sql` through `0041_order_size_at_purchase.sql`. Migration presence does not prove application in any particular environment.
+The website uses PostgreSQL through Supabase. The SQL migrations in `supabase/migrations/` are the authoritative schema definition. At the reviewed baseline, the sequence runs from `0001_catalogue_foundation.sql` through `0042_staff_auth_hardening.sql`. Migration presence does not prove application in any particular environment.
 
 ## Domains
 

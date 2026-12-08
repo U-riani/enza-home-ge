@@ -1,22 +1,11 @@
 import "server-only";
 import { cache } from "react";
 import { createClient } from "@supabase/supabase-js";
-import { ADMIN_DB_READY, countAdmin, rpcAdmin, selectAdmin } from "@/lib/admin-db";
-import { currentUser } from "@/lib/auth/server";
+import { ADMIN_DB_READY, rpcAdmin, selectAdmin } from "@/lib/admin-db";
+import { supabaseServer } from "@/lib/auth/server";
 import { can, type Permission, type Role } from "@/lib/admin-roles";
 
-/**
- * Who is using the admin panel, and what they may do (§31.17).
- *
- * THE BOOTSTRAP RULE. While no active staff row exists, whoever passed the
- * Basic gate is the shared "admin" with every permission — which is exactly
- * how the panel has always worked. As soon as one active staff row exists,
- * a staff session is required and permissions are enforced. That ordering is
- * what lets this ship without a window in which nobody can get in.
- *
- * Every answer here is per-request cached, because the layout, the page and
- * sometimes a route all ask the same question while serving one screen.
- */
+/** Named staff sessions are mandatory, including on an empty database. */
 
 export type Staff = {
   id: string;
@@ -35,72 +24,40 @@ export type StaffListRow = Staff & {
 };
 
 export type Identity =
-  /** no accounts yet: the shared Basic password is the identity */
-  | { mode: "shared"; by: string; role: Role; staff: null }
-  /** signed in as a named person */
   | { mode: "staff"; by: string; role: Role; staff: Staff }
-  /** accounts exist, but this request has no staff session */
   | { mode: "locked"; by: null; role: null; staff: null };
 
-/**
- * Whether named accounts govern this panel — and what to assume when the
- * question cannot be answered.
- *
- * 🔴 THIS USED TO FAIL OPEN. A failed count was turned into `0` and therefore
- * into "no accounts exist", which hands the caller `mode: "shared"` with the
- * OWNER role. So a database that merely stopped answering — a rotated key, a
- * network blip — would have UPGRADED every visitor past the shared password
- * to full ownership, on a panel where named accounts were in force. Found in
- * the honesty sweep of the admin's silent fallbacks.
- *
- * The two cases are different and are now kept apart:
- *
- *   · NO KEY AT ALL — a fresh deployment that has never had accounts. Shared
- *     mode is the documented, intended state;
- *   · KEY PRESENT, READ FAILED — the panel cannot know, so it assumes the
- *     stricter answer: accounts ARE enforced, and a request without a staff
- *     session is locked out until the database answers again.
- */
-export const staffEnforced = cache(async (): Promise<boolean> => {
-  if (!ADMIN_DB_READY) return false;
-  try {
-    const n = await countAdmin("staff?select=id&is_active=eq.true");
-    return (n ?? 0) > 0;
-  } catch {
-    return true; // fail closed
-  }
-});
-
-/**
- * The staff row for the signed-in auth user.
- *
- * Read with the service role on purpose: a session must not be able to read
- * the table that decides what that session may do, so `staff` has RLS with no
- * policies and this is the only path to it.
- */
-export const currentStaff = cache(async (): Promise<Staff | null> => {
-  if (!ADMIN_DB_READY) return null;
-  const user = await currentUser();
-  if (!user) return null;
-  // honest-read-ok: an unreadable staff row means „not signed in", and with
-  // `staffEnforced` failing closed that locks the panel rather than opening it
+/** Only a verified auth user with an active staff row may access the panel. */
+export async function activeStaffById(id: string): Promise<Staff | null> {
+  if (!ADMIN_DB_READY || !/^[0-9a-f-]{36}$/i.test(id)) return null;
+  // honest-read-ok: failure denies access.
   const rows = await selectAdmin<Staff[]>(
-    `staff?id=eq.${user.id}&select=id,email,full_name,role,is_active&limit=1`,
+    `staff?id=eq.${id}&select=id,email,full_name,role,is_active&limit=1`,
   ).catch(() => []);
   const staff = rows[0];
-  return staff && staff.is_active ? staff : null;
+  return staff?.is_active ? staff : null;
+}
+
+export const currentStaff = cache(async (): Promise<Staff | null> => {
+  if (!ADMIN_DB_READY) return null;
+  try {
+    const supabase = await supabaseServer(true);
+    const { data, error } = await supabase.auth.getUser();
+    return error || !data.user ? null : await activeStaffById(data.user.id);
+  } catch {
+    return null;
+  }
 });
 
 export const identity = cache(async (): Promise<Identity> => {
   const staff = await currentStaff();
-  if (staff) return { mode: "staff", by: staff.email, role: staff.role, staff };
-  const enforced = await staffEnforced();
-  if (!enforced) return { mode: "shared", by: "admin", role: "OWNER", staff: null };
-  return { mode: "locked", by: null, role: null, staff: null };
+  return staff
+    ? { mode: "staff", by: staff.email, role: staff.role, staff }
+    : { mode: "locked", by: null, role: null, staff: null };
 });
 
 export type Gate =
-  | { ok: true; by: string; role: Role; mode: "shared" | "staff" }
+  | { ok: true; by: string; role: Role; mode: "staff" }
   | { ok: false; status: 401 | 403; error: string };
 
 /**
@@ -200,17 +157,8 @@ export async function createStaff(
     user_metadata: { full_name: name, staff: true },
   });
   if (error || !data.user) {
-    // an existing customer account with this address is a legitimate case:
-    // link the staff row to it rather than refusing
-    const found = await auth.listUsers({ page: 1, perPage: 200 });
-    const match = found.data?.users.find(
-      (u) => u.email?.toLowerCase() === email.toLowerCase(),
-    );
-    if (!match) return { ok: false, error: error?.message ?? "ანგარიში ვერ შეიქმნა." };
-    await rpcAdmin("add_staff", {
-      p_id: match.id, p_email: email, p_name: name, p_role: role, p_by: by,
-    });
-    return { ok: true };
+    // Never silently grant staff access to an existing storefront account.
+    return { ok: false, error: "ანგარიში ვერ შეიქმნა — შესაძლოა ელფოსტა უკვე გამოიყენება." };
   }
 
   await rpcAdmin("add_staff", {

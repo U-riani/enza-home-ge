@@ -3,13 +3,6 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
-/**
- * Staff sign-in, shown inside the panel (§31.17).
- *
- * Deliberately not a replacement for the Basic gate: whoever reaches this
- * form has already passed it. What signing in changes is the name written
- * into the audit trail and the set of things the panel will do.
- */
 export function SignIn() {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -25,11 +18,11 @@ export function SignIn() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          email: String(data.get("email") || ""),
+          username: String(data.get("username") || ""),
           password: String(data.get("password") || ""),
         }),
       });
-      const json = (await res.json()) as { ok?: boolean; error?: string };
+      const json = await res.json() as { ok?: boolean; error?: string };
       if (!res.ok || !json.ok) {
         setError(json.error ?? "შესვლა ვერ მოხერხდა.");
         return;
@@ -43,49 +36,25 @@ export function SignIn() {
   };
 
   return (
-    <form onSubmit={submit} className="mx-auto max-w-sm border border-line bg-white p-6">
-      <p className="text-[15px] font-semibold">შესვლა</p>
-      <p className="mt-1 text-[12px] font-light leading-5 text-black/60">
-        ადმინ-პანელს ანგარიშები აქვს. შედით თქვენი ელფოსტითა და პაროლით — ყველა
-        ცვლილება თქვენს სახელზე ჩაიწერება.
-      </p>
-
+    <form onSubmit={submit} className="w-full max-w-sm rounded-xl border border-line bg-white p-8 shadow-sm">
+      <p className="text-center text-[12px] font-semibold uppercase tracking-[0.12em]">ENZA HOME</p>
+      <h1 className="mt-3 text-center text-xl font-semibold">ადმინ-პანელი</h1>
+      <p className="mt-2 text-center text-[13px] text-black/60">შედით თქვენი ანგარიშით</p>
+      <label className="mt-6 block">
+        <span className="mb-1 block text-[12px] font-medium">მომხმარებელი</span>
+        <input name="username" type="text" inputMode="email" autoComplete="username"
+          autoCapitalize="none" spellCheck={false} maxLength={254} required
+          className="h-11 w-full rounded-md border border-line-strong px-3 text-[14px] outline-none focus:border-black" />
+      </label>
       <label className="mt-4 block">
-        <span className="mb-1 block text-[11px] font-medium">ელფოსტა</span>
-        <input
-          name="email"
-          type="email"
-          autoComplete="username"
-          required
-          className="h-9 w-full border border-line-strong px-2 text-[13px] outline-none focus:border-black"
-        />
+        <span className="mb-1 block text-[12px] font-medium">პაროლი</span>
+        <input name="password" type="password" autoComplete="current-password" required
+          className="h-11 w-full rounded-md border border-line-strong px-3 text-[14px] outline-none focus:border-black" />
       </label>
-      <label className="mt-3 block">
-        <span className="mb-1 block text-[11px] font-medium">პაროლი</span>
-        <input
-          name="password"
-          type="password"
-          autoComplete="current-password"
-          required
-          className="h-9 w-full border border-line-strong px-2 text-[13px] outline-none focus:border-black"
-        />
-      </label>
-
-      <button type="submit" disabled={busy} className="eh-btn eh-btn--filled mt-4 w-full">
+      {error && <p role="alert" className="mt-3 text-[12px] text-sale">{error}</p>}
+      <button type="submit" disabled={busy} className="eh-btn eh-btn--filled mt-6 w-full">
         {busy ? "მოწმდება…" : "შესვლა"}
       </button>
-
-      {error && <p className="mt-3 text-[12px] text-sale">{error}</p>}
-
-      {/* The recovery procedure has to be HERE. On the staff page it would be
-          behind the one screen a locked-out owner cannot reach — and everyone
-          who sees this form has already passed the Basic gate. */}
-      <p className="mt-5 border-t border-line pt-3 text-[11px] font-light leading-5 text-black/55">
-        თუ ვერავინ შემოდის: Supabase → SQL Editor →{" "}
-        <code className="bg-surface px-1">update public.staff set is_active = false;</code>{" "}
-        — პანელი დაბრუნდება საერთო-პაროლის რეჟიმში. პაროლის შეცვლა Authentication →
-        Users-შიც შეიძლება.
-      </p>
     </form>
   );
 }

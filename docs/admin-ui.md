@@ -91,3 +91,10 @@ No schema migrations or mutation API changes. Validate in staging:
 create/edit campaign with each discount type, date windows, placements,
 settings and history; paired media upload, preview, original restoration,
 storage failure, spreadsheet photo preview/apply and errors.
+
+### Media category navigation refinement
+
+Replaced banner/slider accordions with a horizontal category menu. The first
+registry group (main slider) is selected initially. Only the selected category
+is visible; mounted panels retain in-progress uploads and preview state. The
+primary media tabs, permanent slot keys and mutation handlers are unchanged.

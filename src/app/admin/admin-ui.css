@@ -158,3 +158,10 @@
 .admin-ui .ad-media-full { display:block;max-height:65vh;width:100%;object-fit:contain;background:#f5f7fa;border-radius:8px; }
 .admin-ui .ad-media-card .ad-actions { margin-top:auto; }
 @media(max-width:640px){.admin-ui .ad-media-pair{grid-template-columns:1fr}.admin-ui .ad-media-groups{padding:10px}}
+
+/* Media category navigation: only the selected group is visible.
+   Keep the panels mounted to preserve uploads and previews when switching. */
+.admin-ui .ad-media-navigation > div > .ad-tabs { gap:8px; padding:3px 3px 12px; border-bottom:1px solid var(--ad-border); }
+.admin-ui .ad-media-navigation > div > .ad-tabs > .ad-tab { padding:9px 14px; min-height:40px; flex-shrink:0; border:1px solid var(--ad-border); border-radius:8px; background:#f5f7fa; cursor:pointer; }
+.admin-ui .ad-media-navigation > div > .ad-tabs > .ad-tab[aria-selected="true"] { background:var(--ad-primary); border-color:var(--ad-primary); color:white; }
+.admin-ui .ad-media-navigation .ad-media-groups { padding:0; }

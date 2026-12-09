@@ -46,10 +46,19 @@ export default async function AdminMedia() {
         {!store.ok&&<AdminAlert tone="danger">საცავი ვერ წაიკითხა — ნაჩვენებია საწყისი ფოტოები. ცვლილებები დროებით შეზღუდულია. {store.error}</AdminAlert>}
         {!BLOB_CONFIGURED&&<AdminAlert tone="warning">ატვირთვა არ არის კონფიგურირებული. დაამატეთ BLOB_READ_WRITE_TOKEN Vercel-ში.</AdminAlert>}
         <AdminAlert>დიდი ეკრანისა და ტელეფონის ფოტოები დამოუკიდებლად იცვლება. საწყისი ფოტო არ იშლება.</AdminAlert>
-        {[...grouped.entries()].map(([group,rows])=><details key={group} className="ad-group" open>
-          <summary className="ad-group-summary"><strong>{group}</strong><span className="ad-hint">{rows.length} ფოტო{store.ok?` · ${rows.filter(r=>r.replaced).length} შეცვლილი`:""}</span></summary>
-          <div className="ad-media-groups">{groupMediaPairs(rows).map(pair=><ul key={pair[0].key} className={`ad-media-pair${pair.length===1?" ad-media-single":""}`}>{pair.map(s=><MediaRow key={s.key} slotKey={s.key} label={s.label} where={s.where} url={s.url} defaultUrl={s.defaultUrl} replaced={s.replaced} stateKnown={store.ok} disabled={!canUpload}/>)}</ul>)}</div>
-        </details>)}
+        <div className="ad-media-navigation">
+          <AdminTabs label="ფოტოების კატეგორიები" tabs={[...grouped.entries()].map(([group,rows])=>({
+            id:group,
+            label:group,
+            content:<div className="grid gap-3">
+              <div className="ad-toolbar">
+                <h2 className="ad-card-title">{group}</h2>
+                <span className="ad-hint">{rows.length} ფოტო{store.ok?` · ${rows.filter(r=>r.replaced).length} შეცვლილი`:""}</span>
+              </div>
+              <div className="ad-media-groups">{groupMediaPairs(rows).map(pair=><ul key={pair[0].key} className={`ad-media-pair${pair.length===1?" ad-media-single":""}`}>{pair.map(s=><MediaRow key={s.key} slotKey={s.key} label={s.label} where={s.where} url={s.url} defaultUrl={s.defaultUrl} replaced={s.replaced} stateKnown={store.ok} disabled={!canUpload}/>)}</ul>)}</div>
+            </div>,
+          }))}/>
+        </div>
       </div>},
       ...(can(who.role,"catalogue.edit")?[{id:"product-photos",label:"პროდუქტების ფოტოები",content:<div className="grid gap-4"><TemplateDownload kind="photos" modern/><ProductPhotoImport/></div>}]:[]),
     ]}/></AdminCard>

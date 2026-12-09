@@ -98,3 +98,14 @@ Replaced banner/slider accordions with a horizontal category menu. The first
 registry group (main slider) is selected initially. Only the selected category
 is visible; mounted panels retain in-progress uploads and preview state. The
 primary media tabs, permanent slot keys and mutation handlers are unchanged.
+
+### Variant management refinement
+
+Three top-level tabs replace the permanent automatic grouping card. Existing
+groups and suggestions each use a searchable, scrollable list and one selected
+detail panel; existing groups can be filtered by the current duplicate/price
+warnings. Selection is retained across refreshes when the group remains
+visible; otherwise the first matching group is selected. Detach and suggestion
+confirmation use dialogs. Automatic grouping retains its dry-run and
+confirmation actions. API payloads, permission checks, warning thresholds and
+storefront grouping logic are unchanged.

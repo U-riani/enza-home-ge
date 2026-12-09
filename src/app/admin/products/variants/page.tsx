@@ -63,11 +63,11 @@ export default async function AdminVariants() {
       {label:"არსებული ჯგუფები",value:groupsError?"—":groups.length},
       {label:"შემოთავაზებები",value:error?"—":open.length},
     ]}/>
-    <AutogroupButton grouped={inGroups}/>
-    <AdminCard>
-      <AdminTabs tabs={[
-        {id:"groups",label:`არსებული ჯგუფები (${groups.length})`,content:<VariantGroups groups={groups}/>},
-        {id:"suggestions",label:`შემოთავაზებები (${open.length})`,content:<VariantSuggestions families={open}/>},
+    <AdminCard className="ad-variant-navigation">
+      <AdminTabs label="ზომების ჯგუფების სექციები" tabs={[
+        {id:"groups",label:`არსებული ჯგუფები (${groupsError?"—":groups.length})`,content:groupsError?<ReadFailure what="არსებული ჯგუფები" error={groupsError}/>:<VariantGroups groups={groups}/>},
+        {id:"suggestions",label:`შემოთავაზებები (${error?"—":open.length})`,content:error?<ReadFailure what="შემოთავაზებები" error={error}/>:<VariantSuggestions families={open}/>},
+        {id:"auto",label:"ავტომატური დაჯგუფება",content:groupsError?<ReadFailure what="არსებული ჯგუფები" error={groupsError}/>:<AutogroupButton grouped={inGroups}/>},
       ]}/>
     </AdminCard>
   </div>;

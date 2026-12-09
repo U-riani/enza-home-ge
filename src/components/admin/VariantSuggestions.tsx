@@ -1,114 +1,70 @@
 "use client";
 
-import { AdminSearch, AdminEmpty } from "./ui/primitives";
-import { useState } from "react";
+import { AdminSearch, AdminEmpty, AdminButton, AdminAlert, AdminStatus, AdminTable, AdminIcon } from "./ui/primitives";
+import { AdminDialog } from "./ui/interactive";
+import { VariantList } from "./ui/VariantList";
+import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { matchesVariantSearch, resolveVariantSelection } from "@/lib/variant-workspace";
 
 export type SuggestedFamily = {
   group: string;
   members: { sku: string; name: string; size: string }[];
-  /** the group keys its members already carry, if any */
   existing: string[];
 };
 
-/**
- * The size families worth confirming in one click (owner's item 5).
- *
- * Measured, not guessed: product names give 70 families over 262 products, and
- * only 31 of them have one product per size. The other 39 hold several colours
- * at the same size — six „essentials ხელის პირსახოცი" all 50x90 — so they are
- * not offered at all. Automation proposes; a person decides.
- */
 export function VariantSuggestions({ families }: { families: SuggestedFamily[] }) {
-  const router = useRouter();
-  const [query,setQuery] = useState("");
-  const [done, setDone] = useState<Record<string, string>>({});
-  const [busy, setBusy] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const router=useRouter();
+  const [refreshing,startRefresh]=useTransition();
+  const [query,setQuery]=useState("");
+  const [selected,setSelected]=useState<string|null>(null);
+  const [busy,setBusy]=useState(false);
+  const [error,setError]=useState<string|null>(null);
+  const [message,setMessage]=useState<string|null>(null);
+  const [confirming,setConfirming]=useState<string|null>(null);
+  const locked=busy||refreshing;
+  const rows=families.filter(f=>matchesVariantSearch(f.group,f.members,query)).map(f=>({...f,key:f.group}));
+  const active=resolveVariantSelection(rows,selected);
+  const pending=families.find(f=>f.group===confirming);
 
-  const confirm = async (f: SuggestedFamily) => {
-    setBusy(f.group);
-    setError(null);
-    try {
-      const res = await fetch("/api/admin/products/variants", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ group: f.group, skus: f.members.map((m) => m.sku) }),
-      });
-      const data = (await res.json()) as { ok?: boolean; written?: number; error?: string };
-      if (!res.ok || !data.ok) { setError(data.error ?? "ვერ შეინახა."); return; }
-      // Refresh the other tab and summary counts after confirmation.
-      setDone((d) => ({ ...d, [f.group]: `${data.written ?? f.members.length} პროდუქტი` }));
-      router.refresh();
-    } catch {
-      setError("კავშირი ვერ შედგა — სცადეთ თავიდან.");
-    } finally {
-      setBusy(null);
-    }
+  const confirm=async(f:SuggestedFamily)=>{
+    if(locked)return;
+    setBusy(true);setError(null);setMessage(null);
+    try{
+      const res=await fetch("/api/admin/products/variants",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({group:f.group,skus:f.members.map(m=>m.sku)})});
+      const data=await res.json() as {ok?:boolean;written?:number;error?:string};
+      if(!res.ok||!data.ok){setError(data.error??"ვერ შეინახა.");return;}
+      const count=`${data.written??f.members.length} პროდუქტი`;
+      setMessage(`დადასტურდა — ${f.group} · ${count}`);setConfirming(null);
+      startRefresh(()=>router.refresh());
+    }catch{setError("კავშირი ვერ შედგა — სცადეთ თავიდან.");}
+    finally{setBusy(false);}
   };
-
-  if (families.length === 0) {
-    return (
-      <p className="border border-line p-4 text-[12px] font-light text-black/55">
-        შემოთავაზება არ არის — ან ყველა უკვე დადასტურებულია, ან პროდუქტების
-        სახელები ზომებით არ იყოფა.
-      </p>
-    );
-  }
-
-  return (
-    <div className="space-y-3">
-      {error && <p className="text-[12px] text-sale">{error}</p>}
-      <AdminSearch value={query} onChange={e=>setQuery(e.target.value)} placeholder="ოჯახი, პროდუქტი ან SKU" label="შემოთავაზებების ძიება"/>
-      {!families.some(f=>[f.group,...f.members.flatMap(m=>[m.sku,m.name,m.size])].some(v=>v.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()))) && <AdminEmpty title="შემოთავაზება ვერ მოიძებნა"/>}
-      {families.filter(f=>[f.group,...f.members.flatMap(m=>[m.sku,m.name,m.size])].some(v=>v.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()))).map((f) => {
-        const written = done[f.group];
-        const grouped = f.existing.length > 0;
-        return (
-          <section key={f.group} className="ad-card">
-            <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <p className="text-[13px] font-semibold">{f.group}</p>
-              {written ? (
-                <span className="text-[11px] font-medium text-[#1f6b3a]">
-                  ✓ დადასტურდა — {written}
-                </span>
-              ) : (
-                <button
-                  onClick={() => void confirm(f)}
-                  disabled={busy !== null}
-                  className="ad-button ad-button-primary"
-                >
-                  {busy === f.group ? "ინახება…" : `დადასტურება (${f.members.length})`}
-                </button>
-              )}
-            </div>
-
-            {grouped && !written && (
-              <p className="mt-2 text-[11px] font-light leading-4 text-[#7a5a12]">
-                ⚠︎ ნაწილი უკვე სხვა ჯგუფშია: {f.existing.join(", ")} — დადასტურება
-                მათ ამ გასაღებზე გადაიტანს.
-              </p>
-            )}
-
-            <ul className="mt-2 space-y-1">
-              {f.members.map((m) => (
-                <li key={m.sku} className="flex flex-wrap items-center gap-3 text-[12px]">
-                  <span className="w-20 shrink-0 font-light text-black/55">{m.sku}</span>
-                  <span className="min-w-0 flex-1 truncate">{m.name}</span>
-                  <span className="font-medium">{m.size}</span>
-                  <Link
-                    href={`/admin/products/${encodeURIComponent(m.sku)}`}
-                    className="text-[11px] font-light underline underline-offset-2 text-black/60"
-                  >
-                    გახსნა
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </section>
-        );
-      })}
-    </div>
-  );
+  return <div className="grid gap-3">
+    {message&&<AdminAlert tone="success">{message}</AdminAlert>}
+    {error&&!confirming&&<AdminAlert tone="danger">{error}</AdminAlert>}
+    {refreshing&&<p role="status" className="ad-hint">მონაცემები ახლდება…</p>}
+    {families.length===0?<AdminEmpty title="შემოთავაზებები არ არის" description="ყველა შემოთავაზება დადასტურებულია ან პროდუქტების სახელები ზომებით არ იყოფა."/>:
+      <div className="ad-variant-layout">
+        <aside className="ad-variant-sidebar" aria-label="შემოთავაზებები">
+          <h2 className="ad-card-title">შემოთავაზებები</h2>
+          <AdminSearch value={query} disabled={locked} onChange={e=>{setQuery(e.target.value);setError(null);}} placeholder="ოჯახი, პროდუქტი ან SKU" label="შემოთავაზებების ძიება"/>
+          <p className="ad-hint">{rows.length} შემოთავაზება</p>
+          <VariantList items={rows.map(f=>({key:f.group,label:f.group,count:f.members.length,warning:f.existing.length?"უკვე დაჯგუფებული წევრები":undefined}))} selected={active?.group} disabled={locked} onSelect={key=>{setSelected(key);setError(null);}} emptyTitle="შემოთავაზება ვერ მოიძებნა"/>
+        </aside>
+        <section className="ad-variant-detail" aria-label="შემოთავაზების დეტალები">
+          {!active?<AdminEmpty title="შემოთავაზება ვერ მოიძებნა"/>:<>
+            <div className="ad-toolbar"><div className="min-w-0"><h2 className="ad-card-title break-words">{active.group}</h2><p className="ad-hint">{active.members.length} პროდუქტი · განსხვავებული ზომები</p></div><AdminStatus tone="info">შემოთავაზება</AdminStatus></div>
+            {active.existing.length>0&&<AdminAlert tone="warning">ნაწილი უკვე სხვა ჯგუფშია: {active.existing.join(", ")}. დადასტურება მათ ამ გასაღებზე გადაიტანს.</AdminAlert>}
+            <AdminTable label="შემოთავაზებული პროდუქტები" className="min-w-[450px]"><thead><tr><th>პროდუქტი / SKU</th><th>ზომა</th><th>ქმედება</th></tr></thead><tbody>{active.members.map(m=><tr key={m.sku}><td><strong>{m.name}</strong><div className="ad-hint">{m.sku}</div></td><td>{m.size}</td><td><Link href={`/admin/products/${encodeURIComponent(m.sku)}`} className="ad-button ad-button-secondary ad-button-icon" aria-label={`პროდუქტის გახსნა: ${m.sku}`} title="პროდუქტის გახსნა"><AdminIcon name="edit"/></Link></td></tr>)}</tbody></AdminTable>
+            <div className="ad-actions"><AdminButton variant="primary" icon="check" disabled={locked} onClick={()=>{setError(null);setConfirming(active.group);}}>დადასტურება ({active.members.length})</AdminButton></div>
+          </>}
+        </section>
+      </div>}
+    <AdminDialog open={confirming!==null} title="შემოთავაზების დადასტურება" onDismiss={()=>{setConfirming(null);setError(null);}} dismissDisabled={locked}
+      footer={<><AdminButton disabled={locked} onClick={()=>{setConfirming(null);setError(null);}}>გაუქმება</AdminButton><AdminButton variant="primary" disabled={locked||!pending} onClick={()=>{if(pending)void confirm(pending);}}>{busy?"ინახება…":"დადასტურება"}</AdminButton></>}>
+      {pending&&<div className="grid gap-3"><p><strong>{pending.group}</strong> · {pending.members.length} პროდუქტი</p>{pending.existing.length>0?<AdminAlert tone="warning">უკვე დაჯგუფებული წევრები გადაინაცვლებენ ამ ჯგუფში: {pending.existing.join(", ")}</AdminAlert>:<AdminAlert>შეიქმნება ან განახლდება ზომების ჯგუფი. პროდუქტების მონაცემები უცვლელი დარჩება.</AdminAlert>}{error&&<AdminAlert tone="danger">{error}</AdminAlert>}</div>}
+    </AdminDialog>
+  </div>;
 }

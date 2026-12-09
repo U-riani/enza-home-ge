@@ -46,3 +46,20 @@ assert.equal(campaignState({is_active:false,starts_at:null,ends_at:null},now),"d
 assert.equal(campaignState({is_active:true,starts_at:"2026-12-10T00:00:00Z",ends_at:null},now),"scheduled");
 assert.equal(campaignState({is_active:true,starts_at:null,ends_at:"2026-12-08T00:00:00Z"},now),"ended");
 assert.equal(campaignState({is_active:true,starts_at:null,ends_at:null},now),"enabled");
+
+import { matchesVariantSearch, hasVariantWarnings, resolveVariantSelection } from "../src/lib/variant-workspace";
+import { VariantList } from "../src/components/admin/ui/VariantList";
+const variantRows = [{key:"ENRIC"},{key:"DORIAN"}];
+assert.equal(resolveVariantSelection(variantRows,"DORIAN")?.key,"DORIAN");
+assert.equal(resolveVariantSelection(variantRows,"missing")?.key,"ENRIC");
+assert.equal(resolveVariantSelection([],null),undefined);
+const variantMembers = [{sku:"001234",name:"ENRIC sofa",size:"160x200",colour:"Blue"}];
+for(const q of ["enric","001234","160x200","blue","  "])assert.equal(matchesVariantSearch("family",variantMembers,q),true);
+assert.equal(matchesVariantSearch("family",variantMembers,"red"),false);
+assert.equal(hasVariantWarnings({twins:[],priceSpread:1.24}),false);
+assert.equal(hasVariantWarnings({twins:[],priceSpread:1.25}),true);
+assert.equal(hasVariantWarnings({twins:["001234"],priceSpread:1}),true);
+const variantListMarkup=renderToStaticMarkup(<VariantList items={[{key:"a",label:"A",count:2},{key:"b",label:"B",count:3,warning:"Review"}]} selected="b" onSelect={()=>{}}/>);
+assert.match(variantListMarkup,/aria-pressed="true"/);
+assert.match(variantListMarkup,/aria-pressed="false"/);
+assert.match(variantListMarkup,/Review/);

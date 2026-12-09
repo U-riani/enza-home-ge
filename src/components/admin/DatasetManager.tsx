@@ -283,7 +283,7 @@ export function DatasetManager({ dataset, modern = false, canPublish = true }: {
             {catalogueError ? "ატვირთვა დროებით შეუძლებელია" : busy ? "მუშავდება…" : "აირჩიეთ Excel ფაილი"}
           </span>
           <span className="mt-1 text-[11px] font-light text-black/55">.xlsx, .xls ან .csv</span>
-        }</label>
+        </label>}
 
       {catalogueError && (
         <div className="border border-sale bg-[#fdf1f1] p-4 text-[12px] font-light leading-5">

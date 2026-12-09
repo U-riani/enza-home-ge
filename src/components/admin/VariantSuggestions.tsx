@@ -1,6 +1,8 @@
 "use client";
 
+import { AdminSearch, AdminEmpty } from "./ui/primitives";
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 
 export type SuggestedFamily = {
@@ -19,6 +21,8 @@ export type SuggestedFamily = {
  * not offered at all. Automation proposes; a person decides.
  */
 export function VariantSuggestions({ families }: { families: SuggestedFamily[] }) {
+  const router = useRouter();
+  const [query,setQuery] = useState("");
   const [done, setDone] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -34,10 +38,9 @@ export function VariantSuggestions({ families }: { families: SuggestedFamily[] }
       });
       const data = (await res.json()) as { ok?: boolean; written?: number; error?: string };
       if (!res.ok || !data.ok) { setError(data.error ?? "ვერ შეინახა."); return; }
-      // the row is marked in place rather than refreshing the whole screen:
-      // the list is rebuilt from 3,200 products and an admin confirming ten
-      // families should not wait for that ten times
+      // Refresh the other tab and summary counts after confirmation.
       setDone((d) => ({ ...d, [f.group]: `${data.written ?? f.members.length} პროდუქტი` }));
+      router.refresh();
     } catch {
       setError("კავშირი ვერ შედგა — სცადეთ თავიდან.");
     } finally {
@@ -57,11 +60,13 @@ export function VariantSuggestions({ families }: { families: SuggestedFamily[] }
   return (
     <div className="space-y-3">
       {error && <p className="text-[12px] text-sale">{error}</p>}
-      {families.map((f) => {
+      <AdminSearch value={query} onChange={e=>setQuery(e.target.value)} placeholder="ოჯახი, პროდუქტი ან SKU" label="შემოთავაზებების ძიება"/>
+      {!families.some(f=>[f.group,...f.members.flatMap(m=>[m.sku,m.name,m.size])].some(v=>v.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()))) && <AdminEmpty title="შემოთავაზება ვერ მოიძებნა"/>}
+      {families.filter(f=>[f.group,...f.members.flatMap(m=>[m.sku,m.name,m.size])].some(v=>v.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()))).map((f) => {
         const written = done[f.group];
         const grouped = f.existing.length > 0;
         return (
-          <section key={f.group} className="border border-line p-4">
+          <section key={f.group} className="ad-card">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <p className="text-[13px] font-semibold">{f.group}</p>
               {written ? (
@@ -72,7 +77,7 @@ export function VariantSuggestions({ families }: { families: SuggestedFamily[] }
                 <button
                   onClick={() => void confirm(f)}
                   disabled={busy !== null}
-                  className="eh-btn eh-btn--outlined !h-8 !px-3 !text-[11px]"
+                  className="ad-button ad-button-primary"
                 >
                   {busy === f.group ? "ინახება…" : `დადასტურება (${f.members.length})`}
                 </button>

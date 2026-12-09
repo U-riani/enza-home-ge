@@ -1,3 +1,4 @@
+import { AdminPageHeader } from "@/components/admin/ui/primitives";
 import { NoPermission } from "@/components/admin/screen";
 import { can } from "@/lib/admin-roles";
 import { read } from "@/lib/admin-read";
@@ -49,14 +50,8 @@ export default async function AdminCategories({
   const unlinked = num(extras);
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-[20px] font-semibold">კატეგორიები</h1>
-        <p className="mt-1 text-[13px] font-light leading-5 text-black/60">
-          აქ შეცვლილი სახელი მაშინვე ჩანს საიტის მენიუში, გვერდის სათაურში და
-          ნავიგაციაში. ახალი კატეგორია მენიუში თავისით ემატება.
-        </p>
-      </div>
+    <div className="ad-page">
+      <AdminPageHeader title="კატეგორიები" description="საიტის კატეგორიების, ქვეკატეგორიების და თარგმანების მართვა."/>
 
       {error && <ReadFailure what="კატეგორიები" error={error} />}
 

@@ -1,7 +1,8 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { AdminButton, AdminCard, AdminSearch, AdminSelect } from "./ui/primitives";
 import { finderIsEmpty, parseFinderFilter, type FinderFacets } from "@/lib/product-finder";
 
 /**
@@ -30,6 +31,7 @@ export function ProductFilters({
   const params = useSearchParams();
   const filter = parseFinderFilter(new URLSearchParams(params.toString()));
   const [q, setQ] = useState(filter.q);
+  useEffect(() => setQ(filter.q), [filter.q]);
 
   /**
    * One navigation per change. `page` is always dropped: staying on page 4 of
@@ -56,149 +58,39 @@ export function ProductFilters({
       }
     });
 
-  const chip = (active: boolean) =>
-    `border px-2 py-1 text-[11px] leading-4 ${
-      active ? "border-black bg-black text-white" : "border-line-strong font-light text-black/75"
-    }`;
-
+  const [advanced, setAdvanced] = useState(filter.sizes.length > 0 || filter.colours.length > 0);
+  const chip = (active: boolean) => "ad-chip" + (active ? " ad-chip-active" : "");
   return (
-    <div className="space-y-3 border border-line bg-white p-4">
-      <form
-        onSubmit={(e) => { e.preventDefault(); set("q", q); }}
-        className="flex flex-wrap items-end gap-2"
-      >
-        <label className="block">
-          <span className="mb-1 block text-[11px] font-medium">პროდუქტი</span>
-          <input
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder="სახელი · აღწერა · SKU"
-            className="h-9 w-72 border border-line-strong px-2 text-[12px] outline-none focus:border-black"
-          />
-        </label>
-        <button type="submit" className="eh-btn eh-btn--outlined !h-9 !px-4 !text-[11px]">
-          ძებნა
-        </button>
-
-        <label className="block">
-          <span className="mb-1 block text-[11px] font-medium">კატეგორია</span>
-          <select
-            value={filter.category}
-            // changing the category drops the subcategory with it: a sofa
-            // subcategory under „საძინებელი" finds nothing and looks broken
-            onChange={(e) => go((p) => {
-              p.delete("sub");
-              if (e.target.value) p.set("cat", e.target.value); else p.delete("cat");
-            })}
-            className="h-9 min-w-[180px] border border-line-strong bg-white px-2 text-[12px] outline-none focus:border-black"
-          >
-            <option value="">ყველა კატეგორია</option>
-            {facets.categories.map((c) => (
-              <option key={c.value} value={c.value}>{c.label} ({c.count})</option>
-            ))}
-          </select>
-        </label>
-
-        <label className="block">
-          <span className="mb-1 block text-[11px] font-medium">ქვე-კატეგორია</span>
-          <select
-            value={filter.sub}
-            onChange={(e) => set("sub", e.target.value)}
-            disabled={facets.subs.length === 0}
-            className="h-9 min-w-[180px] border border-line-strong bg-white px-2 text-[12px] outline-none focus:border-black disabled:bg-surface disabled:text-black/55"
-          >
-            <option value="">
-              {facets.subs.length === 0 ? "ქვე-კატეგორია არ არის" : "ყველა ქვე-კატეგორია"}
-            </option>
-            {facets.subs.map((s) => (
-              <option key={s.value} value={s.value}>{s.label} ({s.count})</option>
-            ))}
-          </select>
-        </label>
-
-        <span className="ml-auto text-[12px] font-light text-black/60">
-          ნაპოვნია <strong className="font-medium text-black">{total}</strong>
-          {shown < total && <> · ნაჩვენებია {shown}</>}
-        </span>
+    <AdminCard>
+      <form onSubmit={e => { e.preventDefault(); set("q",q); }} className="ad-toolbar">
+        <AdminSearch value={q} onChange={e => setQ(e.target.value)} placeholder="სახელი · აღწერა · SKU" label="პროდუქტის ძიება"/>
+        <AdminButton type="submit" variant="primary" icon="search">ძიება</AdminButton>
+        <AdminButton icon="filter" aria-expanded={advanced} onClick={() => setAdvanced(v=>!v)}>დამატებითი ფილტრები{filter.sizes.length+filter.colours.length > 0 ? ` (${filter.sizes.length+filter.colours.length})` : ""}</AdminButton>
+        {!finderIsEmpty(filter) && <AdminButton variant="ghost" onClick={() => {setQ("");router.push("/admin/products");}}>გასუფთავება</AdminButton>}
       </form>
-
-      {/* 4.4 — several sizes at once. Every size the filtered catalogue
-          actually has, scrollable rather than cut off at an arbitrary number:
-          a size that is not offered is a product that cannot be found. */}
-      {facets.sizes.length > 0 && (
-        <div>
-          <p className="mb-1 text-[11px] font-medium">
-            ზომები
-            {filter.sizes.length > 0 && (
-              <button
-                type="button"
-                onClick={() => go((p) => p.delete("size"))}
-                className="ml-2 font-light underline underline-offset-2 text-black/60"
-              >
-                მოხსნა ({filter.sizes.length})
-              </button>
-            )}
-          </p>
-          <div className="flex max-h-28 flex-wrap gap-1 overflow-y-auto">
-            {facets.sizes.map((s) => (
-              <button
-                key={s.value}
-                type="button"
-                onClick={() => toggle("size", s.value)}
-                className={chip(filter.sizes.includes(s.value))}
-              >
-                {s.label} <span className="font-light opacity-70">{s.count}</span>
-              </button>
-            ))}
-          </div>
+      <div className="ad-filter-grid mt-4">
+        <AdminSelect id="finder-cat" label="კატეგორია" value={filter.category} onChange={e=>go(p=>{p.delete("sub");if(e.target.value)p.set("cat",e.target.value);else p.delete("cat");})}>
+          <option value="">ყველა კატეგორია</option>{filter.category && !facets.categories.some(c=>c.value===filter.category) && <option value={filter.category}>{filter.category} (0)</option>}{facets.categories.map(c=><option key={c.value} value={c.value}>{c.label} ({c.count})</option>)}
+        </AdminSelect>
+        <AdminSelect id="finder-sub" label="ქვეკატეგორია" value={filter.sub} disabled={!facets.subs.length && !filter.sub} onChange={e=>set("sub",e.target.value)}>
+          <option value="">ყველა ქვეკატეგორია</option>{filter.sub && !facets.subs.some(c=>c.value===filter.sub) && <option value={filter.sub}>{filter.sub} (0)</option>}{facets.subs.map(c=><option key={c.value} value={c.value}>{c.label} ({c.count})</option>)}
+        </AdminSelect>
+        <AdminSelect id="finder-visibility" label="ხილვადობა" value={filter.visibility ?? ""} onChange={e=>set("visibility",e.target.value)}>
+          <option value="">ყველა</option><option value="visible">ხილული</option><option value="hidden">დამალული / არააქტიური</option>
+        </AdminSelect>
+        <AdminSelect id="finder-correction" label="შესწორება" value={filter.correction ?? ""} onChange={e=>set("correction",e.target.value)}>
+          <option value="">ყველა</option><option value="corrected">ტექსტურად შესწორებული</option><option value="original">შესწორების გარეშე</option>
+        </AdminSelect>
+      </div>
+      {advanced && <div className="mt-4 grid gap-4 border-t border-line pt-4">
+        <div><div className="ad-toolbar"><strong className="text-[13px]">ზომები</strong>{filter.sizes.length>0 && <AdminButton variant="ghost" onClick={()=>go(p=>p.delete("size"))}>მოხსნა ({filter.sizes.length})</AdminButton>}</div>
+          <div className="ad-chips">{facets.sizes.map(s=><button type="button" key={s.value} className={chip(filter.sizes.includes(s.value))} aria-pressed={filter.sizes.includes(s.value)} onClick={()=>toggle("size",s.value)}>{s.label} ({s.count})</button>)}{filter.sizes.filter(s=>!facets.sizes.some(f=>f.value===s)).map(s=><button type="button" key={s} className={chip(true)} aria-pressed onClick={()=>toggle("size",s)}>{s} (0)</button>)}</div>
         </div>
-      )}
-
-      {/* 4.5 — colours, by family, exactly as the storefront filter groups
-          them, so the panel finds what a customer would find. */}
-      {facets.colours.length > 0 && (
-        <div>
-          <p className="mb-1 text-[11px] font-medium">
-            ფერები
-            {filter.colours.length > 0 && (
-              <button
-                type="button"
-                onClick={() => go((p) => p.delete("colour"))}
-                className="ml-2 font-light underline underline-offset-2 text-black/60"
-              >
-                მოხსნა ({filter.colours.length})
-              </button>
-            )}
-          </p>
-          <div className="flex flex-wrap gap-1">
-            {facets.colours.map((c) => (
-              <button
-                key={c.value}
-                type="button"
-                onClick={() => toggle("colour", c.value)}
-                className={`${chip(filter.colours.includes(c.value))} inline-flex items-center gap-1.5`}
-              >
-                <span
-                  aria-hidden
-                  className="inline-block h-3 w-3 border border-black/15"
-                  style={{ background: c.hex }}
-                />
-                {c.label} <span className="font-light opacity-70">{c.count}</span>
-              </button>
-            ))}
-          </div>
+        <div><div className="ad-toolbar"><strong className="text-[13px]">ფერები</strong>{filter.colours.length>0 && <AdminButton variant="ghost" onClick={()=>go(p=>p.delete("colour"))}>მოხსნა ({filter.colours.length})</AdminButton>}</div>
+          <div className="ad-chips">{facets.colours.map(c=><button type="button" key={c.value} className={chip(filter.colours.includes(c.value))} aria-pressed={filter.colours.includes(c.value)} onClick={()=>toggle("colour",c.value)}><span className="ad-swatch" style={{background:c.hex}} aria-hidden/>{c.label} ({c.count})</button>)}{filter.colours.filter(c=>!facets.colours.some(f=>f.value===c)).map(c=><button type="button" key={c} className={chip(true)} aria-pressed onClick={()=>toggle("colour",c)}>{c} (0)</button>)}</div>
         </div>
-      )}
-
-      {!finderIsEmpty(filter) && (
-        <button
-          type="button"
-          onClick={() => { setQ(""); router.push("/admin/products"); }}
-          className="text-[11px] font-light underline underline-offset-2 text-black/60"
-        >
-          ყველა ფილტრის მოხსნა
-        </button>
-      )}
-    </div>
+      </div>}
+      <p className="ad-hint mt-4">ნაპოვნია {total.toLocaleString("ka-GE")} · ნაჩვენებია {shown}</p>
+    </AdminCard>
   );
 }

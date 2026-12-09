@@ -1,6 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { AdminButton, AdminCard, AdminInput, AdminSearch, AdminSelect, AdminStatus, AdminAlert, AdminEmpty, AdminIcon } from "./ui/primitives";
+import { AdminDialog } from "./ui/interactive";
 import {
   categoryDeleteEffect, categoryHolds, categoryTreeOrder, type CategoryRow,
 } from "@/lib/category-shape";
@@ -115,275 +117,81 @@ export function CategoryManager({ rows }: { rows: CategoryRow[] }) {
     return null;
   };
 
-  return (
-    <div className="space-y-6">
-      {error && <p className="text-[12px] text-sale">{error}</p>}
-
-      <section className="border border-line">
-        <div className="grid grid-cols-[1fr_auto] gap-3 border-b border-line bg-surface px-4 py-2 text-[11px] font-medium">
-          <span>კატეგორია</span>
-          <span>ქმედება</span>
-        </div>
-
-        <ul className="divide-y divide-line">
-          {ordered.map((c) => {
-            const sub = c.parent_id !== null;
-            const stop = blocker(c);
-            const value = draft[c.id] ?? c.label_ka;
-            const valueEn = draftEn[c.id] ?? c.label_en ?? "";
-            return (
-              <li key={c.id} className={`px-4 py-3 ${sub ? "bg-surface-2" : ""}`}>
-                <div className="flex flex-wrap items-center gap-3">
-                  <span className={sub ? "pl-6 text-[12px]" : "text-[12px] font-medium"}>
-                    <input
-                      value={value}
-                      onChange={(e) => setDraft((d) => ({ ...d, [c.id]: e.target.value }))}
-                      className="h-8 w-[200px] border border-line-strong px-2 text-[12px] outline-none focus:border-black"
-                    />
-                  </span>
-
-                  <span className={sub ? "text-[12px]" : "text-[12px]"}>
-                    <input
-                      value={valueEn}
-                      onChange={(e) => setDraftEn((d) => ({ ...d, [c.id]: e.target.value }))}
-                      placeholder="English"
-                      aria-label={`${c.label_ka} — English`}
-                      className="h-8 w-[170px] border border-line-strong px-2 text-[12px] font-light outline-none placeholder:text-black/55 focus:border-black"
-                    />
-                  </span>
-
-                  <code className="bg-surface px-1.5 py-0.5 text-[11px] font-light text-black/60">
-                    /{sub ? `${c.parent_slug}/` : ""}{c.slug}
-                  </code>
-
-                  <span className="text-[11px] font-light text-black/60">
-                    {categoryHolds(c)} პროდუქტი
-                    {sub === false && c.import_count !== c.product_count && (
-                      <span title="იმპორტის მიხედვით — სხვაობა ხელით გადატანილი პროდუქტებია">
-                        {" "}(იმპორტით {c.import_count})
-                      </span>
-                    )}
-                  </span>
-
-                  {!c.is_active && (
-                    <span className="bg-[#fdf6e6] px-2 py-[2px] text-[10px] font-light text-[#7a5a12]">
-                      დამალულია
-                    </span>
-                  )}
-
-                  <span className="ml-auto flex flex-wrap items-center gap-3">
-                    <button
-                      onClick={() => void send({ action: "rename", id: c.id, label: value }, c.id)}
-                      disabled={busy !== null || value.trim() === c.label_ka || value.trim().length < 2}
-                      className="eh-btn eh-btn--outlined !h-8 !px-3 !text-[11px]"
-                    >
-                      სახელის შენახვა
-                    </button>
-                    <button
-                      onClick={() => void send(
-                        { action: "english", id: c.id, label: valueEn }, c.id,
-                      )}
-                      disabled={busy !== null || valueEn.trim() === (c.label_en ?? "")}
-                      className="eh-btn eh-btn--outlined !h-8 !px-3 !text-[11px]"
-                      title="ინგლისური სახელი /en მენიუსთვის; ცარიელი = ქართული ჩანს"
-                    >
-                      English
-                    </button>
-                    <button
-                      onClick={() => void send(
-                        { action: c.is_active ? "hide" : "show", id: c.id }, c.id,
-                      )}
-                      disabled={busy !== null}
-                      className="text-[11px] font-light underline underline-offset-2 text-black/60"
-                    >
-                      {c.is_active ? "დამალვა" : "გამოჩენა"}
-                    </button>
-
-                    {confirming === c.id ? (
-                      <span className="flex flex-wrap items-center gap-2 text-[11px]">
-                        {/* what it will do, BEFORE the click — see
-                            `categoryDeleteEffect` for why the sentence
-                            differs between the two levels */}
-                        <span className="text-sale">
-                          წავშალო? {categoryDeleteEffect(c)}
-                        </span>
-                        <button
-                          onClick={() => void send({ action: "delete", id: c.id }, c.id)}
-                          disabled={busy !== null}
-                          className="font-medium text-sale underline underline-offset-2"
-                        >
-                          დიახ
-                        </button>
-                        <button
-                          onClick={() => setConfirming(null)}
-                          className="font-light text-black/60 underline underline-offset-2"
-                        >
-                          არა
-                        </button>
-                      </span>
-                    ) : (
-                      <button
-                        onClick={() => setConfirming(c.id)}
-                        disabled={busy !== null || stop !== null}
-                        title={stop ?? undefined}
-                        className="text-[11px] font-light underline underline-offset-2 text-black/60 disabled:no-underline disabled:opacity-45"
-                      >
-                        წაშლა
-                      </button>
-                    )}
-                  </span>
-                </div>
-
-                {/* Owner's request, 2026-11-14: where this category sits,
-                    changed from the row itself with the same selector the
-                    create form uses. */}
-                {(() => {
-                  const now = c.parent_id ?? "";
-                  const picked = parent[c.id] ?? now;
-                  const locked = c.parent_id === null && c.child_count > 0;
-                  const travellers = categoryHolds(c);
-                  const target = picked
-                    ? `„${rows.find((r) => r.id === picked)?.label_ka ?? "?"}"-ის ქვეშ`
-                    : "ზედა დონეზე";
-                  return (
-                    <div className="mt-2 flex flex-wrap items-center gap-2 pl-6 text-[11px]">
-                      <span className="font-medium text-black/70">სად მდებარეობს:</span>
-                      <select
-                        value={picked}
-                        onChange={(e) => {
-                          setParent((m) => ({ ...m, [c.id]: e.target.value }));
-                          setMovingConfirm(null);
-                        }}
-                        disabled={busy !== null || locked}
-                        className="h-8 min-w-[190px] border border-line-strong bg-white px-2 text-[11px] outline-none focus:border-black disabled:bg-surface disabled:text-black/55"
-                      >
-                        <option value="">ზედა დონე (მენიუში)</option>
-                        {tops
-                          .filter((t) => t.id !== c.id)
-                          .map((t) => (
-                            <option key={t.id} value={t.id}>{t.label_ka}-ის ქვეშ</option>
-                          ))}
-                      </select>
-
-                      {locked ? (
-                        <span className="font-light text-black/55">
-                          ქვეკატეგორიები აქვს — ზედა დონეზე უნდა დარჩეს
-                        </span>
-                      ) : movingConfirm === c.id ? (
-                        <span className="flex flex-wrap items-center gap-2">
-                          <span className="text-black/75">
-                            {travellers > 0
-                              ? `${travellers} პროდუქტი ${target} გადაინაცვლებს. გადავიტანო?`
-                              : `გადავიტანო ${target}?`}
-                          </span>
-                          <button
-                            onClick={() => void send(
-                              { action: "move", id: c.id, parentId: picked }, c.id,
-                            )}
-                            disabled={busy !== null}
-                            className="font-medium underline underline-offset-2"
-                          >
-                            დიახ
-                          </button>
-                          <button
-                            onClick={() => setMovingConfirm(null)}
-                            className="font-light text-black/60 underline underline-offset-2"
-                          >
-                            არა
-                          </button>
-                        </span>
-                      ) : (
-                        <button
-                          onClick={() => setMovingConfirm(c.id)}
-                          disabled={busy !== null || picked === now}
-                          className="eh-btn eh-btn--outlined !h-8 !px-3 !text-[11px] disabled:opacity-45"
-                        >
-                          გადატანა
-                        </button>
-                      )}
-
-                      {/* said before the save, not after: these products stop
-                          following the spreadsheet for good */}
-                      {movingConfirm === c.id && travellers > 0 && (
-                        <span className="w-full font-light text-black/55">
-                          პროდუქტები ხელით გადატანილად ჩაიწერება — მომდევნო Excel-იმპორტი
-                          მათ უკან ვერ დააბრუნებს.
-                        </span>
-                      )}
-                    </div>
-                  );
-                })()}
-
-                {stop && (
-                  <p className="mt-1 text-[11px] font-light text-black/55">
-                    {c.is_system
-                      ? "ეს კატეგორია არ იშლება — სწორედ აქ გადმოდის წაშლილი კატეგორიების პროდუქტები. დამალვა და სახელის შეცვლა მუშაობს."
-                      : `წაშლა შეუძლებელია — შიგნით ${stop}. ჯერ წაშალეთ ან გადაიტანეთ ისინი. დამალვა მუშაობს ყოველთვის.`}
-                  </p>
-                )}
-              </li>
-            );
+  const [selected, setSelected] = useState(rows[0]?.id ?? "");
+  const [collapsed, setCollapsed] = useState<string[]>([]);
+  const [query,setQuery] = useState("");
+  const [creating,setCreating] = useState(false);
+  useEffect(()=>{
+    const id = new URLSearchParams(window.location.search).get("selected");
+    if (id && rows.some(r=>r.id===id)) setSelected(id);
+  },[rows]);
+  const select = (id:string) => {
+    setSelected(id);setConfirming(null);setMovingConfirm(null);setError(null);
+    const url=new URL(window.location.href);url.searchParams.set("selected",id);window.history.replaceState(null,"",url);
+  };
+  const c = rows.find(r=>r.id===selected) ?? rows[0];
+  const matches = (r:CategoryRow) => [r.label_ka,r.label_en??"",r.slug].some(v=>v.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()));
+  const selectedStop = c ? blocker(c) : null;
+  const picked = c ? parent[c.id] ?? c.parent_id ?? "" : "";
+  const value = c ? draft[c.id] ?? c.label_ka : "";
+  const valueEn = c ? draftEn[c.id] ?? c.label_en ?? "" : "";
+  return <div className="grid gap-4">
+    <div className="ad-toolbar"><span className="ad-hint">{rows.length} კატეგორია</span><AdminButton variant="primary" icon="plus" disabled={busy!==null} onClick={()=>{setError(null);setCreating(true);}}>ახალი კატეგორია</AdminButton></div>
+    {error && !creating && <AdminAlert tone="danger">{error}</AdminAlert>}
+    <div className="ad-category-layout">
+      <AdminCard>
+        <AdminSearch value={query} onChange={e=>setQuery(e.target.value)} placeholder="კატეგორიის ძიება" label="კატეგორიის ძიება"/>
+        <div className="ad-tree mt-4">
+          {ordered.filter(r=>r.parent_id===null).map(top=>{
+            const children = ordered.filter(r=>r.parent_id===top.id);
+            const visibleChildren = query.trim() && !matches(top) ? children.filter(matches) : children;
+            if(query.trim() && !matches(top) && !visibleChildren.length) return null;
+            const expanded = !!query.trim() || !collapsed.includes(top.id);
+            return <div key={top.id}>
+              <div className="ad-tree-row">
+                <AdminButton variant="ghost" icon={expanded?"down":"right"} iconOnly aria-label={`${top.label_ka}: ${expanded?"დახურვა":"გაშლა"}`} aria-expanded={expanded} disabled={!children.length || !!query.trim()} onClick={()=>setCollapsed(old=>old.includes(top.id)?old.filter(id=>id!==top.id):[...old,top.id])}/>
+                <button type="button" className={`ad-tree-item${c?.id===top.id?" ad-tree-selected":""}`} aria-pressed={c?.id===top.id} onClick={()=>select(top.id)}><AdminIcon name="package"/><span>{top.label_ka}</span><span className="ad-hint">{categoryHolds(top)}</span></button>
+              </div>
+              {expanded && visibleChildren.map(child=><button type="button" key={child.id} className={`ad-tree-item ad-tree-child${c?.id===child.id?" ad-tree-selected":""}`} aria-pressed={c?.id===child.id} onClick={()=>select(child.id)}><span>{child.label_ka}</span><span className="ad-hint">{categoryHolds(child)}</span></button>)}
+            </div>;
           })}
-        </ul>
-      </section>
-
-      <section className="border border-line p-4">
-        <p className="text-[13px] font-semibold">ახალი კატეგორია</p>
-        <p className="mt-1 text-[11px] font-light leading-4 text-black/55">
-          მისამართი მხოლოდ შექმნისას ირჩევა და შემდეგ აღარ იცვლება — ის არის
-          გვერდის ბმული (მაგ. <code>/products/new-sofas</code>), რომელიც
-          საიტმეპშიც ხვდება და მომხმარებელთანაც რჩება. სახელი ნებისმიერ დროს
-          იცვლება.
-        </p>
-
-        <div className="mt-3 flex flex-wrap items-end gap-2">
-          <label className="block">
-            <span className="mb-1 block text-[11px] font-medium">სად</span>
-            <select
-              value={newParent}
-              onChange={(e) => setNewParent(e.target.value)}
-              className="h-8 min-w-[200px] border border-line-strong bg-white px-2 text-[12px] outline-none focus:border-black"
-            >
-              <option value="">ზედა დონე (მენიუში)</option>
-              {tops.map((c) => (
-                <option key={c.id} value={c.id}>{c.label_ka}-ის ქვეშ</option>
-              ))}
-            </select>
-          </label>
-          <label className="block">
-            <span className="mb-1 block text-[11px] font-medium">სახელი</span>
-            <input
-              value={newLabel}
-              onChange={(e) => setNewLabel(e.target.value)}
-              placeholder="მაგ. ბაღის ავეჯი"
-              className="h-8 w-[200px] border border-line-strong px-2 text-[12px] outline-none focus:border-black"
-            />
-          </label>
-          <label className="block">
-            <span className="mb-1 block text-[11px] font-medium">მისამართი</span>
-            <input
-              value={newSlug}
-              onChange={(e) => setNewSlug(e.target.value.toLowerCase())}
-              placeholder="garden"
-              className="h-8 w-[160px] border border-line-strong px-2 text-[12px] outline-none focus:border-black"
-            />
-          </label>
-          <button
-            onClick={() => void send(
-              { action: "create", parentId: newParent, slug: newSlug, label: newLabel },
-              "new",
-            )}
-            disabled={
-              busy !== null
-              || newLabel.trim().length < 2
-              || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(newSlug)
-            }
-            className="eh-btn eh-btn--outlined !h-8 !px-3 !text-[11px]"
-          >
-            შექმნა
-          </button>
+          {!ordered.some(matches) && <p className="ad-hint p-3">კატეგორია ვერ მოიძებნა.</p>}
         </div>
-      </section>
+      </AdminCard>
+      {c ? <AdminCard>
+        <div className="ad-toolbar mb-4"><h2 className="ad-card-title !mb-0">{c.label_ka}</h2><AdminStatus tone={c.is_active?"success":"neutral"}>{c.is_active?"ხილული":"დამალული"}</AdminStatus></div>
+        <p className="ad-hint break-all">/{c.parent_slug ? c.parent_slug+"/" : ""}{c.slug} · {categoryHolds(c)} პროდუქტი {c.parent_id===null && c.import_count!==c.product_count ? `(იმპორტით ${c.import_count})` : ""}</p>
+        <div className="grid gap-4 mt-4">
+          <div className="grid gap-2"><AdminInput id="category-ka" label="დასახელება (KA)" value={value} disabled={busy!==null} onChange={e=>setDraft(d=>({...d,[c.id]:e.target.value}))}/><div className="ad-actions"><AdminButton variant="primary" disabled={busy!==null || value.trim()===c.label_ka || value.trim().length<2} onClick={()=>void send({action:"rename",id:c.id,label:value},c.id)}>სახელის შენახვა</AdminButton></div></div>
+          <div className="grid gap-2"><AdminInput id="category-en" label="დასახელება (EN)" value={valueEn} hint="ცარიელი = ქართული სახელი ინგლისურ მენიუშიც" disabled={busy!==null} onChange={e=>setDraftEn(d=>({...d,[c.id]:e.target.value}))}/><div className="ad-actions"><AdminButton disabled={busy!==null || valueEn.trim()===(c.label_en??"")} onClick={()=>void send({action:"english",id:c.id,label:valueEn},c.id)}>თარგმანის შენახვა</AdminButton></div></div>
+          <div className="border-t border-line pt-4 grid gap-2">
+            <AdminSelect id="category-parent" label="მდებარეობა" value={picked} disabled={busy!==null || (c.parent_id===null && c.child_count>0)} onChange={e=>{setParent(p=>({...p,[c.id]:e.target.value}));setMovingConfirm(null);}}>
+              <option value="">ზედა დონე (მენიუში)</option>{tops.filter(t=>t.id!==c.id).map(t=><option key={t.id} value={t.id}>{t.label_ka}-ის ქვეშ</option>)}
+            </AdminSelect>
+            {c.parent_id===null && c.child_count>0 && <p className="ad-hint">ქვეკატეგორიები აქვს — ზედა დონეზე უნდა დარჩეს.</p>}
+            <div className="ad-actions"><AdminButton disabled={busy!==null || picked===(c.parent_id??"") || (c.parent_id===null && c.child_count>0)} onClick={()=>setMovingConfirm(c.id)}>გადატანა</AdminButton></div>
+          </div>
+          <div className="ad-actions border-t border-line pt-4">
+            <AdminButton disabled={busy!==null} onClick={()=>void send({action:c.is_active?"hide":"show",id:c.id},c.id)}>{c.is_active?"დამალვა":"გამოჩენა"}</AdminButton>
+            <AdminButton variant="danger" icon="trash" disabled={busy!==null || selectedStop!==null} onClick={()=>setConfirming(c.id)}>წაშლა</AdminButton>
+          </div>
+          {selectedStop && <p className="ad-hint">{c.is_system?"სისტემური კატეგორია არ იშლება — აქ გადმოდის წაშლილი კატეგორიების პროდუქტები.":`წაშლა შეუძლებელია — შიგნით ${selectedStop}. ჯერ წაშალეთ ან გადაიტანეთ ისინი.`}</p>}
+        </div>
+        <AdminDialog open={confirming===c.id} title="კატეგორიის წაშლა" onDismiss={()=>setConfirming(null)} dismissDisabled={busy!==null} footer={<><AdminButton disabled={busy!==null} onClick={()=>setConfirming(null)}>გაუქმება</AdminButton><AdminButton variant="danger" disabled={busy!==null || selectedStop!==null} onClick={()=>void send({action:"delete",id:c.id},c.id)}>წაშლა</AdminButton></>}>
+          <AdminAlert tone="warning">{categoryDeleteEffect(c)}</AdminAlert>{error && <AdminAlert tone="danger">{error}</AdminAlert>}
+        </AdminDialog>
+        <AdminDialog open={movingConfirm===c.id} title="კატეგორიის გადატანა" onDismiss={()=>setMovingConfirm(null)} dismissDisabled={busy!==null} footer={<><AdminButton disabled={busy!==null} onClick={()=>setMovingConfirm(null)}>გაუქმება</AdminButton><AdminButton variant="primary" disabled={busy!==null} onClick={()=>void send({action:"move",id:c.id,parentId:picked},c.id)}>გადატანა</AdminButton></>}>
+          <p>{categoryHolds(c)} პროდუქტი გადაინაცვლებს: {picked?rows.find(r=>r.id===picked)?.label_ka:"ზედა დონე"}. </p><p className="ad-hint mt-2">პროდუქტები ხელით გადატანილად ჩაიწერება — შემდეგი Excel-იმპორტი მათ უკან ვერ დააბრუნებს.</p>{error && <AdminAlert tone="danger">{error}</AdminAlert>}
+        </AdminDialog>
+      </AdminCard> : <AdminEmpty title="კატეგორია არ არის"/>}
     </div>
-  );
+    <AdminDialog open={creating} title="ახალი კატეგორია" onDismiss={()=>setCreating(false)} dismissDisabled={busy!==null} footer={<><AdminButton disabled={busy!==null} onClick={()=>setCreating(false)}>გაუქმება</AdminButton><AdminButton variant="primary" disabled={busy!==null || newLabel.trim().length<2 || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(newSlug)} onClick={()=>void send({action:"create",parentId:newParent,slug:newSlug,label:newLabel},"new")}>შექმნა</AdminButton></>}>
+      <div className="grid gap-4">
+        <AdminSelect id="new-category-parent" label="მდებარეობა" value={newParent} onChange={e=>setNewParent(e.target.value)}><option value="">ზედა დონე (მენიუში)</option>{tops.map(t=><option key={t.id} value={t.id}>{t.label_ka}-ის ქვეშ</option>)}</AdminSelect>
+        <AdminInput id="new-category-name" label="სახელი" value={newLabel} onChange={e=>setNewLabel(e.target.value)}/>
+        <AdminInput id="new-category-slug" label="მისამართი (Slug)" value={newSlug} hint="მისამართი შექმნის შემდეგ არ იცვლება." onChange={e=>setNewSlug(e.target.value.toLowerCase())}/>
+        {error && <AdminAlert tone="danger">{error}</AdminAlert>}
+      </div>
+    </AdminDialog>
+  </div>;
 }

@@ -59,7 +59,7 @@ export function ProductSizeGroup({
   const sized = siblings.filter((m) => (m.size ?? "").trim());
 
   return (
-    <section className="border border-line p-4">
+    <section className="ad-editor-section">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <p className="text-[13px] font-semibold">ზომების ჯგუფი</p>
         <Link
@@ -96,7 +96,7 @@ export function ProductSizeGroup({
         <button
           onClick={() => void send({ action: "group.set", group: draft })}
           disabled={busy || draft.trim().length < 2 || draft.trim() === (group ?? "")}
-          className="eh-btn eh-btn--outlined !h-8 !px-3 !text-[11px]"
+          className="ad-button ad-button-secondary"
         >
           შენახვა
         </button>

@@ -110,7 +110,7 @@ export function ProductExtras({
 
   return (
     <div className="grid gap-6 lg:grid-cols-2">
-      <section className="border border-line p-4">
+      <section className="ad-editor-section">
         <p className="text-[13px] font-semibold">ფერები</p>
         <p className="mt-1 text-[11px] font-light leading-4 text-black/55">
           ERP-ს ფერები არ აქვს — 3 685 პროდუქტზე ერთადერთი ჩანაწერია. ანუ ფერი
@@ -162,14 +162,14 @@ export function ProductExtras({
           <button
             onClick={() => void send({ action: "colour.add", name, hex })}
             disabled={busy || name.trim().length < 2}
-            className="eh-btn eh-btn--outlined !h-8 !px-3 !text-[11px]"
+            className="ad-button ad-button-secondary"
           >
             დამატება
           </button>
         </div>
       </section>
 
-      <section className="border border-line p-4">
+      <section className="ad-editor-section">
         <p className="text-[13px] font-semibold">მთავარი კატეგორია</p>
         <p className="mt-1 text-[11px] font-light leading-4 text-black/55">
           პროდუქტის „სახლი" — მენიუ, breadcrumb და SEO ერთ პასუხს მოითხოვს.
@@ -214,7 +214,7 @@ export function ProductExtras({
           <button
             onClick={() => void send({ action: "home.set", categoryId: home, subSlugs: subs })}
             disabled={busy || !home || !changed}
-            className="eh-btn eh-btn--outlined !h-8 !px-3 !text-[11px]"
+            className="ad-button ad-button-secondary"
           >
             გადატანა
           </button>
@@ -255,7 +255,7 @@ export function ProductExtras({
         )}
       </section>
 
-      <section className="border border-line p-4">
+      <section className="ad-editor-section">
         <p className="text-[13px] font-semibold">დამატებითი კატეგორიები</p>
         <p className="mt-1 text-[11px] font-light leading-4 text-black/55">
           პროდუქტი მთავარის გარდა სხვა კატეგორიებშიც გამოჩნდება. ქვეკატეგორიის
@@ -303,7 +303,7 @@ export function ProductExtras({
           <button
             onClick={() => void send({ action: "category.add", categoryId: pick })}
             disabled={busy || !pick}
-            className="eh-btn eh-btn--outlined !h-8 !px-3 !text-[11px]"
+            className="ad-button ad-button-secondary"
           >
             დამატება
           </button>

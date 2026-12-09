@@ -81,7 +81,7 @@ export function ProductEnglish({
   };
 
   return (
-    <section className="border border-line p-4">
+    <section className="ad-editor-section">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <p className="text-[13px] font-semibold">
           ინგლისური ტექსტი

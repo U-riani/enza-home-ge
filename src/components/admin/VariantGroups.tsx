@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminButton, AdminSearch, AdminCard, AdminEmpty, AdminAlert } from "./ui/primitives";
 import { useState } from "react";
 import Link from "next/link";
 import type { VariantGroupView } from "@/lib/products-admin";
@@ -28,6 +29,7 @@ import { formatMoney } from "@/lib/format";
 export function VariantGroups({ groups }: { groups: VariantGroupView[] }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [query,setQuery] = useState("");
   const [sku, setSku] = useState<Record<string, string>>({});
 
   const send = async (body: Record<string, unknown>, key: string) => {
@@ -64,12 +66,14 @@ export function VariantGroups({ groups }: { groups: VariantGroupView[] }) {
     <div className="space-y-3">
       {error && <p className="text-[12px] text-sale">{error}</p>}
 
-      {groups.map((g) => {
+      <AdminSearch value={query} onChange={e=>setQuery(e.target.value)} placeholder="ჯგუფი, პროდუქტი ან SKU" label="ჯგუფების ძიება"/>
+      {!groups.some(g=>[g.key,...g.members.flatMap(m=>[m.sku,m.name,m.size,m.colour])].some(v=>v.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()))) && <AdminEmpty title="ჯგუფი ვერ მოიძებნა"/>}
+      {groups.filter(g=>[g.key,...g.members.flatMap(m=>[m.sku,m.name,m.size,m.colour])].some(v=>v.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()))).map((g) => {
         const twins = new Set(g.twins);
         const spread = g.priceSpread >= 1.25;
         return (
-          <section key={g.key} className="border border-line">
-            <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 border-b border-line bg-surface px-4 py-2">
+          <details key={g.key} className="ad-group">
+            <summary className="ad-group-summary">
               <p className="text-[12px] font-semibold">{g.key}</p>
               <span className="text-[11px] font-light text-black/60">
                 {g.members.length} პროდუქტი
@@ -90,7 +94,7 @@ export function VariantGroups({ groups }: { groups: VariantGroupView[] }) {
                   ფასები {g.priceSpread.toFixed(1)}×
                 </span>
               )}
-            </div>
+            </summary>
 
             <ul className="divide-y divide-line">
               {g.members.map((m) => (
@@ -135,14 +139,14 @@ export function VariantGroups({ groups }: { groups: VariantGroupView[] }) {
                 value={sku[g.key] ?? ""}
                 onChange={(e) => setSku((s) => ({ ...s, [g.key]: e.target.value }))}
                 placeholder="SKU"
-                className="h-8 w-40 border border-line-strong px-2 text-[12px] outline-none focus:border-black"
+                className="ad-control !w-40" aria-label="ჯგუფში დასამატებელი SKU"
               />
               <button
                 onClick={() => void send(
                   { action: "attach", sku: (sku[g.key] ?? "").trim(), group: g.key }, g.key,
                 )}
                 disabled={busy !== null || (sku[g.key] ?? "").trim().length < 2}
-                className="eh-btn eh-btn--outlined !h-8 !px-3 !text-[11px]"
+                className="ad-button ad-button-secondary"
               >
                 მიბმა
               </button>
@@ -150,7 +154,7 @@ export function VariantGroups({ groups }: { groups: VariantGroupView[] }) {
                 SKU-ს „პროდუქტის შესწორების" გვერდზე ნახავთ.
               </span>
             </div>
-          </section>
+          </details>
         );
       })}
     </div>
@@ -167,6 +171,7 @@ export function VariantGroups({ groups }: { groups: VariantGroupView[] }) {
  */
 export function AutogroupButton({ grouped }: { grouped: number }) {
   const [state, setState] = useState<string | null>(null);
+  const [confirming,setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const run = async (dry: boolean) => {
@@ -197,7 +202,7 @@ export function AutogroupButton({ grouped }: { grouped: number }) {
   };
 
   return (
-    <div className="border border-line bg-white p-4">
+    <AdminCard>
       <p className="text-[13px] font-semibold">ავტომატური დაჯგუფება</p>
       <p className="mt-1 max-w-[760px] text-[11px] font-light leading-5 text-black/60">
         ერთნაირი სახელის მქონე პროდუქტებს აჯგუფებს მხოლოდ მაშინ, როცა ისინი ერთ
@@ -215,9 +220,9 @@ export function AutogroupButton({ grouped }: { grouped: number }) {
           შემოწმება
         </button>
         <button
-          onClick={() => void run(false)}
+          onClick={() => setConfirming(true)}
           disabled={busy}
-          className="eh-btn eh-btn--filled !h-8 !px-3 !text-[11px]"
+          className="ad-button ad-button-primary"
         >
           გაშვება
         </button>
@@ -226,6 +231,7 @@ export function AutogroupButton({ grouped }: { grouped: number }) {
         </span>
         {state && <span className="text-[11px] font-light text-black/70">{state}</span>}
       </div>
-    </div>
+      {confirming && <div className="mt-3 grid gap-2"><AdminAlert tone="warning">ავტომატური დაჯგუფება შეცვლის კატალოგს. არსებული ხელით შექმნილი ჯგუფები არ შეიცვლება. გავაგრძელოთ?</AdminAlert><div className="ad-actions"><AdminButton variant="primary" disabled={busy} onClick={()=>{setConfirming(false);void run(false);}}>დადასტურება</AdminButton><AdminButton disabled={busy} onClick={()=>setConfirming(false)}>გაუქმება</AdminButton></div></div>}
+    </AdminCard>
   );
 }

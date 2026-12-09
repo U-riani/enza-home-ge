@@ -1,4 +1,8 @@
 import Link from "next/link";
+import { AdminPageHeader, AdminStatus, AdminIcon, AdminCard, AdminAlert } from "@/components/admin/ui/primitives";
+import { AdminTabs } from "@/components/admin/ui/interactive";
+import { ProductThumbnail } from "@/components/admin/ui/ProductThumbnail";
+import { finderParams, parseFinderFilter } from "@/lib/product-finder";
 import { notFound } from "next/navigation";
 import { NoPermission } from "@/components/admin/screen";
 import { can } from "@/lib/admin-roles";
@@ -27,9 +31,10 @@ export const dynamic = "force-dynamic";
  * the owner asked not to have.
  */
 export default async function AdminProduct({
-  params,
+  params, searchParams,
 }: {
   params: Promise<{ sku: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const who = await identity();
   if (!can(who.role, "catalogue.edit")) return <NoPermission />;
@@ -77,71 +82,37 @@ export default async function AdminProduct({
     };
   });
 
+  const backParams = new URLSearchParams();
+  for (const [k,v] of Object.entries(await searchParams)) {
+    if (typeof v === "string") backParams.append(k,v);
+    else if (Array.isArray(v)) v.forEach(x=>backParams.append(k,x));
+  }
+  const back = "/admin/products" + finderParams(parseFinderFilter(backParams));
+  const photos = photoList(edit.product.admin_image_urls, edit.product.admin_image_url);
   return (
-    <div className="space-y-6">
-      <div>
-        <p className="text-[11px] font-light text-black/55">
-          <Link href="/admin/products" className="underline">პროდუქტის შესწორება</Link>
-          {" · "}
-          <Link href={`/p/${edit.product.slug}`} className="underline" target="_blank">
-            საიტზე ნახვა
-          </Link>
-        </p>
-        <h1 className="mt-1 text-[20px] font-semibold">{edit.product.name_ka}</h1>
-        <p className="mt-1 text-[13px] font-light text-black/60">
-          {edit.product.sku}
-          {!edit.product.is_visible && " · დამალული"}
-          {!edit.product.is_active && " · არააქტიური"}
-          {edit.drift.length > 0 && (
-            <span className="ml-2 text-[#7a5a12]">
-              ⚠︎ {edit.drift.length} ველი იმპორტში შეიცვალა
-            </span>
-          )}
-        </p>
-      </div>
-
-      {edit.extrasError && (
-        <ReadFailure what="ფერები და კატეგორიები" error={edit.extrasError} />
-      )}
-
-      <ProductVisibility
-        sku={edit.product.sku}
-        isVisible={edit.product.is_visible}
-        isActive={edit.product.is_active}
-      />
-
-      <ProductEditor sku={edit.product.sku} fields={fields} />
-
-      <ProductEnglish
-        sku={edit.product.sku}
-        slug={edit.product.slug}
-        fields={english}
-      />
-
-      <ProductSizeGroup
-        sku={edit.product.sku}
-        group={edit.product.variant_group}
-        size={edit.overrides.size?.value ?? edit.product.size ?? null}
-        members={edit.members}
-      />
-
-      <ProductPhoto
-        sku={edit.product.sku}
-        adminUrls={photoList(edit.product.admin_image_urls, edit.product.admin_image_url)}
-        catalogueUrl={edit.catalogueImage}
-      />
-
-      <ProductExtras
-        sku={edit.product.sku}
-        colours={edit.colours}
-        categories={edit.categories}
-        extra={edit.extra}
-        // what the site shows: the hand decision when there is one
-        homeCategoryId={edit.product.admin_category_id ?? edit.product.category_id}
-        importCategoryId={edit.product.category_id}
-        subSlugs={edit.product.admin_subcategory_slugs ?? edit.product.subcategory_slugs ?? []}
-        movedByHand={edit.product.admin_category_id !== null}
-      />
+    <div className="ad-page">
+      <Link href={back} className="ad-back"><AdminIcon name="left"/> პროდუქტების სიაში დაბრუნება</Link>
+      <AdminCard>
+        <div className="flex flex-wrap items-center gap-4">
+          <ProductThumbnail src={photos[0] ?? edit.catalogueImage} large/>
+          <div className="min-w-0 flex-1">
+            <AdminPageHeader title={edit.overrides.name_ka?.value ?? edit.product.name_ka ?? edit.product.sku}
+              description={<>SKU: {edit.product.sku} <span className="ml-2"><AdminStatus tone={edit.product.is_visible && edit.product.is_active ? "success" : "neutral"}>{!edit.product.is_active ? "არააქტიური" : edit.product.is_visible ? "ხილული" : "დამალული"}</AdminStatus></span></>}
+              actions={<Link href={`/p/${edit.product.slug}`} className="ad-button ad-button-secondary" target="_blank" rel="noreferrer">საიტზე ნახვა ↗</Link>}/>
+          </div>
+        </div>
+      </AdminCard>
+      {edit.drift.length > 0 && <AdminAlert tone="warning">{edit.drift.length} ველი იმპორტში შეიცვალა. ხელით შესწორებული მნიშვნელობები კვლავ ძალაშია.</AdminAlert>}
+      {edit.extrasError && <ReadFailure what="ფერები, კატეგორიები და დამატებითი მონაცემები" error={edit.extrasError}/>}
+      <AdminCard>
+        <AdminTabs tabs={[
+          {id:"info",label:"ძირითადი ინფორმაცია",content:<div className="grid gap-4"><ProductVisibility sku={edit.product.sku} isVisible={edit.product.is_visible} isActive={edit.product.is_active}/><ProductEditor sku={edit.product.sku} fields={fields}/></div>},
+          {id:"photos",label:"ფოტოები",content:<ProductPhoto sku={edit.product.sku} adminUrls={photos} catalogueUrl={edit.catalogueImage}/>},
+          {id:"categories",label:"კატეგორიები და ფერები",content:<ProductExtras sku={edit.product.sku} colours={edit.colours} categories={edit.categories} extra={edit.extra} homeCategoryId={edit.product.admin_category_id ?? edit.product.category_id} importCategoryId={edit.product.category_id} subSlugs={edit.product.admin_subcategory_slugs ?? edit.product.subcategory_slugs ?? []} movedByHand={edit.product.admin_category_id !== null}/>},
+          {id:"sizes",label:"ზომები",content:<ProductSizeGroup sku={edit.product.sku} group={edit.product.variant_group} size={edit.overrides.size?.value ?? edit.product.size ?? null} members={edit.members}/>},
+          {id:"english",label:"თარგმანი",content:<ProductEnglish sku={edit.product.sku} slug={edit.product.slug} fields={english}/>},
+        ]}/>
+      </AdminCard>
     </div>
   );
 }

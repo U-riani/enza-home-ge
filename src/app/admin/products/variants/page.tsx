@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { AdminPageHeader, AdminStats, AdminCard, AdminIcon } from "@/components/admin/ui/primitives";
+import { AdminTabs } from "@/components/admin/ui/interactive";
 import { NoPermission } from "@/components/admin/screen";
 import { can } from "@/lib/admin-roles";
 import { read } from "@/lib/admin-read";
@@ -50,52 +52,23 @@ export default async function AdminVariants() {
   const open = families.filter((f) => !settled.includes(f));
   const grouped = products.filter((p) => p.group).length;
 
-  return (
-    <div className="space-y-6">
-      {error && <ReadFailure what="პროდუქტები" error={error} />}
-      {groupsError && <ReadFailure what="არსებული ჯგუფები" error={groupsError} />}
-
-      <div>
-        <p className="text-[11px] font-light text-black/55">
-          <Link href="/admin/products" className="underline">პროდუქტის შესწორება</Link>
-        </p>
-        <h1 className="mt-1 text-[20px] font-semibold">ზომების ჯგუფები</h1>
-        <p className="mt-1 max-w-[760px] text-[12px] font-light leading-5 text-black/60">
-          ერთი ნივთის სხვადასხვა ზომა ცალკე პროდუქტია, ამიტომ „ზომის არჩევანი"
-          პროდუქტების დაკავშირებას მოითხოვს. ქვემოთ მხოლოდ ის ოჯახებია, სადაც
-          ყველა პროდუქტს სხვადასხვა ზომა აქვს — სადაც ზომა მეორდება, გამყოფი
-          ფერია და არა ზომა, ამიტომ ავტომატურად არ შემოგთავაზდებათ.
-        </p>
-        <p className="mt-2 text-[12px] font-light text-black/60">
-          ზომიანი პროდუქტი: <span className="font-medium text-black">{products.length}</span>
-          {" · "}უკვე დაჯგუფებული: <span className="font-medium text-black">{grouped}</span>
-          {" · "}შემოთავაზება: <span className="font-medium text-black">{open.length}</span>
-          {settled.length > 0 && <> {" · "}დადასტურებული ოჯახი: {settled.length}</>}
-        </p>
-      </div>
-
-      <AutogroupButton grouped={inGroups} />
-
-      <section>
-        <h2 className="text-[15px] font-semibold">არსებული ჯგუფები</h2>
-        <p className="mt-1 max-w-[760px] text-[12px] font-light leading-5 text-black/60">
-          კატალოგში ერთი ჯგუფი ერთი ბარათია, პროდუქტის გვერდზე კი ზომისა და
-          ფერის არჩევანი. ახალი ზომა ჯგუფს აქედან მიებმება — SKU და „მიბმა".
-        </p>
-        <div className="mt-3">
-          <VariantGroups groups={groups} />
-        </div>
-      </section>
-
-      <section>
-        <h2 className="text-[15px] font-semibold">შემოთავაზებული ოჯახები</h2>
-        <p className="mt-1 text-[12px] font-light text-black/60">
-          ზომებით გაყოფილი ოჯახები, რომლებიც ერთი დაწკაპუნებით დასტურდება.
-        </p>
-        <div className="mt-3">
-          <VariantSuggestions families={open} />
-        </div>
-      </section>
-    </div>
-  );
+  return <div className="ad-page">
+    <Link href="/admin/products" className="ad-back"><AdminIcon name="left"/>პროდუქტის შესწორება</Link>
+    <AdminPageHeader title="ზომების ჯგუფები" description="ერთი პროდუქტის ზომებისა და ფერების ვარიანტების მართვა."/>
+    {error && <ReadFailure what="პროდუქტები" error={error}/>}
+    {groupsError && <ReadFailure what="არსებული ჯგუფები" error={groupsError}/>}
+    <AdminStats items={[
+      {label:"ზომიანი პროდუქტები",value:error?"—":products.length},
+      {label:"დაჯგუფებული ზომიანი პროდუქტები",value:error?"—":grouped},
+      {label:"არსებული ჯგუფები",value:groupsError?"—":groups.length},
+      {label:"შემოთავაზებები",value:error?"—":open.length},
+    ]}/>
+    <AutogroupButton grouped={inGroups}/>
+    <AdminCard>
+      <AdminTabs tabs={[
+        {id:"groups",label:`არსებული ჯგუფები (${groups.length})`,content:<VariantGroups groups={groups}/>},
+        {id:"suggestions",label:`შემოთავაზებები (${open.length})`,content:<VariantSuggestions families={open}/>},
+      ]}/>
+    </AdminCard>
+  </div>;
 }

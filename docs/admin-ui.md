@@ -34,3 +34,24 @@ Open /admin/products as an authorized staff account. Test search, existing
 filters, pagination, Excel export, empty and failed-read cases, sticky menu
 and narrow viewport. Check the public storefront remains visually unchanged.
 Native overlay/tab keyboard behavior requires browser testing when adopted.
+
+## Phase II — Core catalogue management
+
+- Product finder: cover images for the current page only, existing URL-based
+  filters plus visibility and text-override filters, summary counts, and
+  back links preserving filter and page state. Hidden includes inactive;
+  the table distinguishes them. Read failures remain explicit.
+- Product editor: five tabs, persistent mounted forms, imported value
+  disclosure, per-field save/restore, existing visibility, photo, colour,
+  category, size and translation operations.
+- Categories: searchable two-level tree, selected detail panel, modal create,
+  move and delete confirmation. The existing API and restrictions remain.
+- Variant groups: searchable collapsible groups, separate suggestions tab,
+  confirmation before autogroup execution.
+
+Run `npm run test:admin-ui`, `npx tsx --tsconfig tsconfig.json tests/product-finder.test.ts`,
+`npx tsc --noEmit`, then test the four routes as an authorized user.
+Verify manual covers and imported fallback, filters/back navigation, saving
+and restoring fields, switching tabs with drafts, moving/deleting categories,
+attaching/detaching variant members, and automatic grouping preview/confirm.
+Test mutations using disposable or staging data.

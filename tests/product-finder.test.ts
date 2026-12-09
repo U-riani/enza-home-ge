@@ -201,3 +201,10 @@ check("an empty result is still one page", finderPages(0), 1);
 
 console.log(`\n  ${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);
+
+if (JSON.stringify(skus(applyFinderFilter(ROWS, f({visibility:"hidden"})))) !== JSON.stringify(["1005"])) throw new Error("visibility filter");
+if (JSON.stringify(skus(applyFinderFilter(ROWS, f({correction:"corrected"})))) !== JSON.stringify(["1003"])) throw new Error("correction filter");
+const statusFilter = f({visibility:"visible", correction:"original",page:2});
+const roundTrip = parseFinderFilter(new URLSearchParams(finderParams(statusFilter)));
+if (roundTrip.visibility!=="visible" || roundTrip.correction!=="original" || roundTrip.page!==2 || finderIsEmpty(statusFilter)) throw new Error("status filter roundtrip");
+if (parseFinderFilter(new URLSearchParams("visibility=invalid")).visibility) throw new Error("invalid status");

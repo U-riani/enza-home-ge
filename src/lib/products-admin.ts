@@ -697,6 +697,8 @@ export async function finderCatalogue(query = ""): Promise<FinderData> {
     const curated = colours.get(p.id) ?? [];
     return {
       sku: p.sku,
+      productId: p.id,
+      active: p.is_active,
       name,
       size: foldSize(merged.size),
       colours: own ? [...curated, own] : curated,
@@ -825,4 +827,26 @@ export async function currentAdminImages(skus: string[]): Promise<Map<string, st
     `products?select=sku,admin_image_url&sku=in.(${list})`,
   );
   return new Map(rows.map((r) => [r.sku, r.admin_image_url]));
+}
+
+/** Fetch covers only for the visible page. Manual cover wins over imported photos. */
+export async function finderCovers(rows: FinderRow[]): Promise<Map<string,string>> {
+  const ids = rows.map(r => r.productId).filter((id): id is string => !!id && /^[a-f0-9-]{36}$/i.test(id));
+  if (!ids.length) return new Map();
+  const list = ids.join(",");
+  const [manual, images] = await Promise.all([
+    selectAllAdmin<{ id: string; admin_image_url: string | null; admin_image_urls: string[] | null }>(
+      `products?id=in.(${list})&select=id,admin_image_url,admin_image_urls`, "id"),
+    selectAllAdmin<{ id: string; product_id: string; url: string; is_primary: boolean; sort_order: number }>(
+      `product_images?product_id=in.(${list})&select=id,product_id,url,is_primary,sort_order`, "id"),
+  ]);
+  const covers = new Map<string,string>();
+  for (const image of images.sort((a,b) => Number(b.is_primary)-Number(a.is_primary) || a.sort_order-b.sort_order || String(a.id).localeCompare(String(b.id)))) {
+    if (image.url && !covers.has(image.product_id)) covers.set(image.product_id,image.url);
+  }
+  for (const p of manual) {
+    const cover = photoList(p.admin_image_urls,p.admin_image_url)[0];
+    if (cover) covers.set(p.id,cover);
+  }
+  return covers;
 }

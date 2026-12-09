@@ -3,7 +3,7 @@ import type { ButtonHTMLAttributes, InputHTMLAttributes, SelectHTMLAttributes, T
 
 export const cx = (...values: (string | false | null | undefined)[]) => values.filter(Boolean).join(" ");
 export type AdminTone = "neutral" | "success" | "warning" | "danger" | "info";
-export type AdminIconName = "search" | "plus" | "download" | "upload" | "edit" | "trash" | "close" | "left" | "right" | "refresh" | "filter" | "package" | "check" | "alert";
+export type AdminIconName = "search" | "plus" | "download" | "upload" | "edit" | "trash" | "close" | "left" | "right" | "down" | "refresh" | "filter" | "package" | "check" | "alert";
 const paths: Record<AdminIconName, ReactNode> = {
   search: <><circle cx="11" cy="11" r="7"/><path d="m16 16 4 4"/></>,
   plus: <path d="M12 5v14M5 12h14"/>,
@@ -14,6 +14,7 @@ const paths: Record<AdminIconName, ReactNode> = {
   close: <path d="m6 6 12 12M6 18 18 6"/>,
   left: <path d="m15 6-6 6 6 6"/>,
   right: <path d="m9 6 6 6-6 6"/>,
+  down: <path d="m6 9 6 6 6-6"/>,
   refresh: <path d="M20 11a8 8 0 1 0-2 6M20 4v7h-7"/>,
   filter: <path d="M4 6h16M7 12h10m-7 6h4"/>,
   package: <><path d="m3 7 9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4m-9 4v10"/></>,

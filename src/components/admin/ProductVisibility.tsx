@@ -62,7 +62,7 @@ export function ProductVisibility({
   const dot = state === "live" ? "bg-[#1a7f37]" : "bg-black/35";
 
   return (
-    <section className="rounded border border-line bg-white p-4">
+    <section className="ad-editor-section">
       <h2 className="text-[13px] font-semibold">საიტზე გამოჩენა</h2>
 
       <p className="mt-2 flex items-center gap-2 text-[13px]">
@@ -82,14 +82,14 @@ export function ProductVisibility({
               <button
                 onClick={() => void save(false)}
                 disabled={busy}
-                className="eh-btn eh-btn--filled !h-8 !px-3 !text-[11px]"
+                className="ad-button ad-button-primary"
               >
                 {busy ? "ინახება…" : "დიახ, დამალე"}
               </button>
               <button
                 onClick={() => setConfirming(false)}
                 disabled={busy}
-                className="eh-btn eh-btn--outlined !h-8 !px-3 !text-[11px]"
+                className="ad-button ad-button-secondary"
               >
                 გაუქმება
               </button>
@@ -98,7 +98,7 @@ export function ProductVisibility({
         ) : (
           <button
             onClick={() => setConfirming(true)}
-            className="eh-btn eh-btn--outlined mt-3 !h-8 !px-3 !text-[11px]"
+            className="ad-button ad-button-secondary"
           >
             საიტზე დამალვა
           </button>
@@ -108,7 +108,7 @@ export function ProductVisibility({
           <button
             onClick={() => void save(true)}
             disabled={busy}
-            className="eh-btn eh-btn--filled !h-8 !px-3 !text-[11px]"
+            className="ad-button ad-button-primary"
           >
             {busy ? "ინახება…" : "საიტზე გამოჩენა"}
           </button>

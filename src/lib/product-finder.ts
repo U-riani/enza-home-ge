@@ -34,6 +34,8 @@ import { COLOUR_FAMILIES, colourFamily } from "@/lib/colour-names";
 
 export type FinderRow = {
   sku: string;
+  productId?: string;
+  active?: boolean;
   /** with corrections applied */
   name: string;
   /** with corrections applied; "" when the product has no size */
@@ -74,6 +76,8 @@ export type FinderFilter = {
   sizes: string[];
   /** 4.5 — several at once, by family */
   colours: string[];
+  visibility?: "visible" | "hidden";
+  correction?: "corrected" | "original";
   page: number;
 };
 
@@ -99,7 +103,9 @@ export function foldSize(raw: string | null | undefined): string {
 const fold = (s: string) => s.toLocaleLowerCase("ka-GE");
 
 export function parseFinderFilter(params: URLSearchParams): FinderFilter {
-  const page = Number(params.get("page")) || 1;
+  const page = Math.floor(Number(params.get("page"))) || 1;
+  const visibility = params.get("visibility");
+  const correction = params.get("correction");
   return {
     q: (params.get("q") ?? "").replace(/\s+/g, " ").trim().slice(0, 80),
     category: (params.get("cat") ?? "").trim().slice(0, 60),
@@ -108,6 +114,8 @@ export function parseFinderFilter(params: URLSearchParams): FinderFilter {
     // that breaks on the first size containing a comma
     sizes: params.getAll("size").map(foldSize).filter(Boolean).slice(0, 25),
     colours: params.getAll("colour").map((c) => c.trim()).filter(Boolean).slice(0, 15),
+    ...(visibility === "visible" || visibility === "hidden" ? { visibility } : {}),
+    ...(correction === "corrected" || correction === "original" ? { correction } : {}),
     page: Math.max(1, Math.min(page, 500)),
   };
 }
@@ -120,6 +128,8 @@ export function finderParams(f: FinderFilter): string {
   if (f.sub) p.set("sub", f.sub);
   for (const s of f.sizes) p.append("size", s);
   for (const c of f.colours) p.append("colour", c);
+  if (f.visibility) p.set("visibility", f.visibility);
+  if (f.correction) p.set("correction", f.correction);
   if (f.page > 1) p.set("page", String(f.page));
   const s = p.toString();
   return s ? `?${s}` : "";
@@ -138,7 +148,7 @@ export function wantsDescriptionSearch(q: string): boolean {
 }
 
 export function finderIsEmpty(f: FinderFilter): boolean {
-  return !f.q && !f.category && !f.sub && f.sizes.length === 0 && f.colours.length === 0;
+  return !f.q && !f.category && !f.sub && f.sizes.length === 0 && f.colours.length === 0 && !f.visibility && !f.correction;
 }
 
 /** The colour families a product belongs to, from every name it carries. */
@@ -156,6 +166,8 @@ export function familiesOf(row: Pick<FinderRow, "colours">): string[] {
  * EXCEPT their own and still be the same rule the list uses.
  */
 const MATCH = {
+  visibility: (r: FinderRow, f: FinderFilter) => !f.visibility || r.visible === (f.visibility === "visible"),
+  correction: (r: FinderRow, f: FinderFilter) => !f.correction || r.corrected === (f.correction === "corrected"),
   q: (r: FinderRow, f: FinderFilter) =>
     !f.q || r.textHit || r.haystack.includes(fold(f.q)),
   category: (r: FinderRow, f: FinderFilter) => !f.category || r.category === f.category,

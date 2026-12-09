@@ -159,7 +159,7 @@ export function ProductPhoto({
   };
 
   return (
-    <section className="border border-line p-4">
+    <section className="ad-editor-section">
       <p className="text-[13px] font-semibold">ფოტო</p>
       <p className="mt-1 text-[11px] font-light leading-4 text-black/55">
         ხელით დამატებული ფოტოები პირველი ჩანს — საიტზე, სიაში და ბარათზე.
@@ -311,7 +311,7 @@ export function ProductPhoto({
           type="button"
           onClick={() => addUrl(url)}
           disabled={busy !== null || photoProblem(url) !== null}
-          className="eh-btn eh-btn--outlined !h-8 !px-3 !text-[11px]"
+          className="ad-button ad-button-secondary"
         >
           დამატება
         </button>
@@ -323,7 +323,7 @@ export function ProductPhoto({
           type="button"
           onClick={() => void publish()}
           disabled={busy !== null || !dirty}
-          className="eh-btn eh-btn--filled !h-9 !px-5 !text-[12px]"
+          className="ad-button ad-button-primary"
         >
           გამოქვეყნება
         </button>

@@ -1,5 +1,7 @@
 "use client";
 
+import { AdminButton, AdminInput, AdminTextarea, AdminStatus, AdminAlert } from "./ui/primitives";
+import { useAdminToast } from "./ui/interactive";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { OVERRIDABLE_FIELDS, type OverridableField } from "@/lib/overrides";
@@ -37,6 +39,7 @@ export type FieldState = {
  */
 export function ProductEditor({ sku, fields }: { sku: string; fields: FieldState[] }) {
   const router = useRouter();
+  const notify = useAdminToast();
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [draft, setDraft] = useState<Partial<Record<OverridableField, string>>>({});
@@ -52,7 +55,8 @@ export function ProductEditor({ sku, fields }: { sku: string; fields: FieldState
       });
       const data = (await res.json()) as { ok?: boolean; error?: string };
       if (!res.ok || !data.ok) { setError(data.error ?? "ვერ შეინახა."); return; }
-      setDraft({});
+      setDraft(old => { const next = {...old}; delete next[mark as OverridableField]; return next; });
+      notify("მონაცემი შენახულია", "success");
       router.refresh();
     } catch {
       setError("კავშირი ვერ შედგა — სცადეთ თავიდან.");
@@ -61,97 +65,28 @@ export function ProductEditor({ sku, fields }: { sku: string; fields: FieldState
     }
   };
 
-  return (
-    <div>
-      {error && <p className="mb-3 text-[12px] text-sale">{error}</p>}
-
-      <div className="grid grid-cols-[150px_1fr_1fr] gap-px bg-line text-[12px]">
-        <div className="bg-surface px-3 py-2 font-medium">ველი</div>
-        <div className="bg-surface px-3 py-2 font-medium">ERP / იმპორტის მნიშვნელობა</div>
-        <div className="bg-surface px-3 py-2 font-medium">ხელით შეცვლილი</div>
-
-        {OVERRIDABLE_FIELDS.map((field) => {
-          const state = fields.find((f) => f.field === field)!;
-          const value = draft[field] ?? state.override ?? "";
-          const changed = value.trim() !== (state.override ?? "");
-          return (
-            <FieldRow
-              key={field}
-              label={FIELD_LABEL[field]}
-              state={state}
-              value={value}
-              changed={changed}
-              busy={busy === field}
-              disabled={busy !== null}
-              onChange={(v) => setDraft((d) => ({ ...d, [field]: v }))}
-              onSave={() => void send({ action: "override", field, value }, field)}
-              onRestore={() => void send({ action: "restore", field }, field)}
-            />
-          );
-        })}
-      </div>
+  return <div className="grid gap-4">
+    <div><h2 className="ad-card-title">პროდუქტის ინფორმაცია</h2><p className="ad-hint">შენახული შესწორება იმპორტის მნიშვნელობას გადაფარავს. თითოეული ველი ცალკე ინახება.</p></div>
+    {error && <AdminAlert tone="danger">{error}</AdminAlert>}
+    <div className="ad-editor-grid">
+      {OVERRIDABLE_FIELDS.map(field => {
+        const state = fields.find(f=>f.field===field);
+        if (!state) return null;
+        const current = state.override ?? state.base ?? "";
+        const value = draft[field] ?? current;
+        const long = ["description_ka","seo_description"].includes(field);
+        const props = {id:"product-"+field,label:FIELD_LABEL[field],value,disabled:busy!==null,onChange:(e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>)=>setDraft(d=>({...d,[field]:e.target.value}))};
+        return <section key={field} className={`ad-field-card${long ? " ad-field-wide" : ""}`}>
+          {long ? <AdminTextarea {...props} rows={4}/> : <AdminInput {...props}/>}
+          <div className="ad-toolbar"><AdminStatus tone={state.override!==null?"info":"neutral"}>{state.override!==null?"ხელით შესწორებული":"იმპორტირებული"}</AdminStatus>{busy===field && <span className="ad-hint">ინახება…</span>}</div>
+          <details className="ad-import-value"><summary>ERP / იმპორტის მნიშვნელობა</summary><p>{state.base ?? "—"}</p></details>
+          {state.drift && <AdminAlert tone="warning">იმპორტში შეიცვალა: „{state.drift.was ?? "—"}“ → „{state.drift.now ?? "—"}“. თქვენი ვერსია ისევ ძალაშია.</AdminAlert>}
+          <div className="ad-actions">
+            <AdminButton variant="primary" disabled={busy!==null || !value.trim() || (state.override!==null ? value.trim()===state.override.trim() : draft[field]===undefined)} onClick={()=>void send({action:"override",field,value},field)}>შენახვა</AdminButton>
+            {state.override!==null && <AdminButton variant="ghost" disabled={busy!==null} onClick={()=>void send({action:"restore",field},field)}>იმპორტის დაბრუნება</AdminButton>}
+          </div>
+        </section>;
+      })}
     </div>
-  );
-}
-
-function FieldRow({
-  label, state, value, changed, busy, disabled, onChange, onSave, onRestore,
-}: {
-  label: string;
-  state: FieldState;
-  value: string;
-  changed: boolean;
-  busy: boolean;
-  disabled: boolean;
-  onChange: (v: string) => void;
-  onSave: () => void;
-  onRestore: () => void;
-}) {
-  return (
-    <>
-      <div className="bg-white px-3 py-3 font-medium">{label}</div>
-
-      <div className="bg-white px-3 py-3 font-light leading-5 text-black/70">
-        {state.base ?? <span className="text-black/55">—</span>}
-        {/* the owner asked not to have a black box: when the imports move a
-            value underneath a correction, the screen says so and the
-            correction keeps winning until they decide otherwise */}
-        {state.drift && (
-          <p className="mt-2 border border-[#e8c98a] bg-[#fdf6e6] p-2 text-[11px] leading-4 text-[#7a5a12]">
-            ⚠︎ იმპორტში შეიცვალა: „{state.drift.was ?? "—"}" → „{state.drift.now ?? "—"}".
-            თქვენი ვერსია ისევ ძალაშია.
-          </p>
-        )}
-      </div>
-
-      <div className="bg-white px-3 py-3">
-        <textarea
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          rows={value.length > 60 ? 3 : 1}
-          placeholder="—"
-          className="w-full border border-line-strong px-2 py-1 text-[12px] outline-none focus:border-black"
-        />
-        <div className="mt-2 flex flex-wrap items-center gap-3">
-          <button
-            onClick={onSave}
-            disabled={disabled || !changed || !value.trim()}
-            className="eh-btn eh-btn--outlined !h-7 !px-3 !text-[11px]"
-          >
-            შენახვა
-          </button>
-          {state.override && (
-            <button
-              onClick={onRestore}
-              disabled={disabled}
-              className="text-[11px] font-light underline underline-offset-2 text-black/60"
-            >
-              იმპორტის მნიშვნელობის დაბრუნება
-            </button>
-          )}
-          {busy && <span className="text-[11px] font-light text-black/55">ინახება…</span>}
-        </div>
-      </div>
-    </>
-  );
+  </div>;
 }

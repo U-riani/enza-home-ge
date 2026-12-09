@@ -1,4 +1,5 @@
-import { AdminPageHeader, AdminEmpty, AdminPagination } from "@/components/admin/ui/primitives";
+import { AdminPageHeader, AdminEmpty, AdminPagination, AdminStats, AdminTable, AdminStatus, AdminIcon } from "@/components/admin/ui/primitives";
+import { ProductThumbnail } from "@/components/admin/ui/ProductThumbnail";
 import { ExportButton } from "@/components/admin/ExportButton";
 import Link from "next/link";
 import { NoPermission } from "@/components/admin/screen";
@@ -7,7 +8,7 @@ import { read } from "@/lib/admin-read";
 import { ReadFailure } from "@/components/admin/ReadFailure";
 import { identity } from "@/lib/staff-admin";
 import { ADMIN_DB_READY } from "@/lib/admin-db";
-import { finderCatalogue, type FinderData } from "@/lib/products-admin";
+import { finderCatalogue, finderCovers, type FinderData } from "@/lib/products-admin";
 import {
   applyFinderFilter, finderFacets, finderPage, finderPages, finderParams,
   parseFinderFilter,
@@ -86,7 +87,11 @@ export default async function AdminProducts({
    */
   const current = Math.min(filter.page, pages);
   const page = finderPage(found, current);
-  const hidden = found.filter((r) => !r.visible).length;
+  const { value: covers, error: coverError } = await read(finderCovers(page), new Map<string,string>());
+  const countBase = applyFinderFilter(data.rows, { ...filter, visibility: undefined, correction: undefined });
+  const visible = countBase.filter(r => r.visible).length;
+  const corrected = countBase.filter(r => r.corrected).length;
+  const count = (n: number) => error || data.textError || data.coloursError ? "—" : n.toLocaleString("ka-GE");
 
   return (
     <div className="ad-page">
@@ -101,6 +106,13 @@ export default async function AdminProducts({
         actions={<ExportButton table="products" modern />}
       />
 
+      {coverError && <ReadFailure what="პროდუქტების ფოტოები" error={coverError}/>}
+      <AdminStats items={[
+        {label:"სულ (ფილტრების მიხედვით)", value:count(countBase.length), icon:"package"},
+        {label:"ხილული", value:count(visible), icon:"check"},
+        {label:"დამალული / არააქტიური", value:count(countBase.length-visible)},
+        {label:"ტექსტურად შესწორებული", value:count(corrected), icon:"edit"},
+      ]}/>
       <ProductFilters facets={facets} total={found.length} shown={page.length} />
 
       {found.length === 0 ? (
@@ -109,45 +121,23 @@ export default async function AdminProducts({
         />
       ) : (
         <>
-          {hidden > 0 && (
-            <p className="text-[12px] font-light text-black/60">
-              მათ შორის დამალული: <strong className="font-medium">{hidden}</strong>
-            </p>
-          )}
+          <AdminTable label="პროდუქტები" className="ad-products-table">
+            <thead><tr><th scope="col">პროდუქტი</th><th scope="col">კატეგორია</th><th scope="col">ზომა</th><th scope="col">ხილვადობა</th><th scope="col">შესწორება</th><th scope="col">ქმედება</th></tr></thead>
+            <tbody>{page.map(p => {
+              const href = `/admin/products/${encodeURIComponent(p.sku)}${finderParams({...filter,page:current})}`;
+              return <tr key={p.sku}>
+                <td><Link href={href} className="ad-product-cell"><ProductThumbnail src={p.productId ? covers.get(p.productId) : null}/><span className="min-w-0"><strong className="block break-words">{p.name}</strong><span className="ad-hint">{p.sku}</span></span></Link></td>
+                <td>{data.categories.get(p.category) ?? (p.category || "—")}<div className="ad-hint">{p.subs.map(sub => data.subs.get(sub)?.label ?? sub).join(" · ")}</div></td>
+                <td>{p.size || "—"}</td>
+                <td><AdminStatus tone={p.visible ? "success" : "neutral"}>{p.active===false ? "არააქტიური" : p.visible ? "ხილული" : "დამალული"}</AdminStatus></td>
+                <td>{p.corrected ? <AdminStatus tone="info">შესწორებული</AdminStatus> : <span className="ad-hint">—</span>}</td>
+                <td><Link href={href} className="ad-button ad-button-secondary ad-button-icon" aria-label={`შესწორება: ${p.sku}`} title="შესწორება"><AdminIcon name="edit"/></Link></td>
+              </tr>;
+            })}</tbody>
+          </AdminTable>
 
-          <ul className="divide-y divide-line border border-line">
-            {page.map((p) => (
-              <li key={p.sku} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 text-[13px]">
-                <span className="w-28 shrink-0 font-medium">{p.sku}</span>
-                <span className="min-w-0 flex-1 truncate font-light">{p.name}</span>
-                {p.size && (
-                  <span className="shrink-0 text-[11px] font-light text-black/60">{p.size}</span>
-                )}
-                {p.corrected && (
-                  <span
-                    title="ხელით შესწორებული ველი აქვს"
-                    className="shrink-0 bg-surface px-2 py-[2px] text-[10px] font-light text-black/60"
-                  >
-                    შესწორებული
-                  </span>
-                )}
-                {!p.visible && (
-                  <span className="shrink-0 bg-surface px-2 py-[2px] text-[10px] font-light text-black/60">
-                    დამალული
-                  </span>
-                )}
-                <Link
-                  href={`/admin/products/${encodeURIComponent(p.sku)}`}
-                  className="shrink-0 text-[12px] font-medium underline underline-offset-2"
-                >
-                  შესწორება
-                </Link>
-              </li>
-            ))}
-          </ul>
-
-          {pages > 1 && (
-            <AdminPagination page={current} pages={pages}
+          {found.length > 0 && (
+            <AdminPagination page={current} pages={pages} summary={`${(current-1)*60+1}–${(current-1)*60+page.length} / ${found.length}`}
               previousHref={current > 1 ? `/admin/products${finderParams({ ...filter, page: current - 1 })}` : undefined}
               nextHref={current < pages ? `/admin/products${finderParams({ ...filter, page: current + 1 })}` : undefined}
             />

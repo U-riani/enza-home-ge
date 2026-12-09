@@ -1,5 +1,8 @@
 "use client";
+/* eslint-disable @next/next/no-img-element -- existing source URLs are intentional for admin previews */
 
+import { AdminButton, AdminAlert, AdminStatus, AdminIcon } from "./ui/primitives";
+import { AdminDialog } from "./ui/interactive";
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { upload } from "@vercel/blob/client";
@@ -19,16 +22,23 @@ export function MediaRow({
   label,
   where,
   url,
-  replaced,
+  replaced, defaultUrl, stateKnown = true, disabled = false,
 }: {
   slotKey: string;
   label: string;
   where: string;
   url: string;
   replaced: boolean;
+  defaultUrl?: string;
+  stateKnown?: boolean;
+  disabled?: boolean;
 }) {
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
+  const [preview,setPreview]=useState(false);
+  const [restoreConfirm,setRestoreConfirm]=useState(false);
+  const [failedImage,setFailedImage]=useState<string|null>(null);
+  const [saved,setSaved]=useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -39,6 +49,7 @@ export function MediaRow({
       const data = (await res.json()) as { ok?: boolean; error?: string };
       if (!res.ok || !data.ok) { setError(data.error ?? "ვერ შეინახა."); return; }
       if (input.current) input.current.value = "";
+      setSaved(true);setRestoreConfirm(false);
       router.refresh();
     } catch {
       setError("კავშირი ვერ შედგა — სცადეთ თავიდან.");
@@ -68,9 +79,11 @@ export function MediaRow({
    * the owner is told that is what happened rather than left guessing.
    */
   const sendUpload = async (chosen: File) => {
-    setError(null);
+    if(disabled||busy)return;
+    setSaved(false);setError(null);
     setBusy("მზადდება…");
-    const prepared = await prepareImage(chosen);
+    let prepared:Awaited<ReturnType<typeof prepareImage>>;
+    try{prepared=await prepareImage(chosen);}catch(e){setError(e instanceof Error?e.message:"ფოტო ვერ დამუშავდა.");setBusy(null);return;}
     // the budget is a promise to every visitor, so when a picture cannot be
     // brought under it the owner is told rather than left wondering why the
     // page is slow later
@@ -116,57 +129,43 @@ export function MediaRow({
   };
 
   const restore = async () => {
-    setBusy("ბრუნდება…");
+    if(disabled||busy)return;
+    setSaved(false);setBusy("ბრუნდება…");
     const body = new FormData();
     body.set("key", slotKey);
     body.set("restore", "1");
     await send(body);
   };
 
-  return (
-    <li className="flex flex-wrap items-start gap-4 px-4 py-4">
-      {/* eslint-disable-next-line @next/next/no-img-element -- admin preview of
-          an arbitrary URL; the storefront's loader is for catalogue hosts */}
-      <img
-        src={url}
-        alt={label}
-        className="h-[72px] w-[128px] shrink-0 border border-line bg-surface object-cover"
-      />
-      <div className="min-w-0 flex-1">
-        <p className="text-[13px] font-medium">
-          {label}
-          {replaced && (
-            <span className="ml-2 bg-surface px-2 py-[2px] text-[10px] font-light text-black/60">
-              შეცვლილია
-            </span>
-          )}
-        </p>
-        <p className="text-[11px] font-light text-black/55">{where} · {slotKey}</p>
-        <div className="mt-2 flex flex-wrap items-center gap-3">
-          <input
-            ref={input}
-            type="file"
-            accept="image/jpeg,image/png,image/webp,image/avif"
-            disabled={busy !== null}
-            onChange={(e) => {
-              const f = e.target.files?.[0];
-              if (f) void sendUpload(f);
-            }}
-            className="text-[12px]"
-          />
-          {replaced && (
-            <button
-              onClick={() => void restore()}
-              disabled={busy !== null}
-              className="text-[12px] font-light underline underline-offset-2 text-black/60"
-            >
-              საწყისის დაბრუნება
-            </button>
-          )}
-          {busy && <span className="text-[12px] font-light text-black/60">{busy}</span>}
-          {error && <span className="text-[12px] text-sale">{error}</span>}
-        </div>
-      </div>
-    </li>
-  );
+  const mobile=slotKey.endsWith(".mobile");
+  const desktop=slotKey.endsWith(".desktop");
+  return <li className="ad-media-card">
+    <div className="ad-toolbar">
+      <strong>{mobile?"ტელეფონი":desktop?"დიდი ეკრანი":label}</strong>
+      <AdminStatus tone={!stateKnown?"warning":replaced?"info":"neutral"}>{!stateKnown?"უცნობია":replaced?"შეცვლილი":"საწყისი"}</AdminStatus>
+    </div>
+    <button type="button" className={`ad-media-preview${mobile?" ad-media-mobile":""}`} onClick={()=>setPreview(true)} aria-label={`ფოტოს ნახვა: ${label}`}>
+      {url&&failedImage!==url?<img src={url} alt={label} loading="lazy" decoding="async" onError={()=>setFailedImage(url)}/>:<AdminIcon name="package" width={32} height={32}/>}
+    </button>
+    <p className="text-[13px] font-medium">{label}</p>
+    <p className="ad-hint break-all">{where} · {slotKey}</p>
+    <div className="ad-actions">
+      <input ref={input} type="file" accept="image/jpeg,image/png,image/webp,image/avif" className="hidden" disabled={disabled||busy!==null} onChange={e=>{const f=e.target.files?.[0];e.target.value="";if(f)void sendUpload(f);}}/>
+      <AdminButton icon="upload" variant="primary" disabled={disabled||busy!==null} onClick={()=>input.current?.click()}>ჩანაცვლება</AdminButton>
+      <AdminButton disabled={busy!==null} onClick={()=>setPreview(true)}>ნახვა</AdminButton>
+      {replaced&&<AdminButton variant="ghost" icon="refresh" disabled={disabled||busy!==null} onClick={()=>{setError(null);setRestoreConfirm(true);}}>საწყისის დაბრუნება</AdminButton>}
+    </div>
+    {busy&&<p role="status" className="ad-hint">{busy}</p>}
+    {error&&<AdminAlert tone="danger">{error}</AdminAlert>}
+    {saved&&!busy&&!error&&<AdminAlert tone="success">შენახულია.</AdminAlert>}
+    <AdminDialog open={preview} title={label} onDismiss={()=>setPreview(false)}>
+      {preview&&<div className="grid gap-3"><img src={url} alt={label} className="ad-media-full"/>
+      {replaced&&defaultUrl&&<details><summary className="cursor-pointer text-[13px] font-medium">საწყისი ფოტო</summary><img src={defaultUrl} alt="საწყისი ფოტო" loading="lazy" className="ad-media-full mt-2"/></details>}</div>}
+    </AdminDialog>
+    <AdminDialog open={restoreConfirm} title="საწყისი ფოტოს დაბრუნება" onDismiss={()=>setRestoreConfirm(false)} dismissDisabled={busy!==null} footer={<><AdminButton disabled={busy!==null} onClick={()=>setRestoreConfirm(false)}>გაუქმება</AdminButton><AdminButton variant="danger" disabled={disabled||busy!==null} onClick={()=>void restore()}>დაბრუნება</AdminButton></>}>
+      <AdminAlert tone="warning">საიტზე დაბრუნდება საწყისი ფოტო: {label}. სხვა ფოტოები უცვლელი დარჩება.</AdminAlert>
+      {restoreConfirm&&defaultUrl&&<img src={defaultUrl} alt="საწყისი ფოტო" loading="lazy" className="ad-media-full mt-3"/>}
+      {error&&<AdminAlert tone="danger">{error}</AdminAlert>}
+    </AdminDialog>
+  </li>;
 }

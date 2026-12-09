@@ -37,3 +37,12 @@ const dropzone = renderToStaticMarkup(<ImportDropzone onFile={()=>{}} disabled f
 assert.match(dropzone,/prices\.xlsx/);
 assert.match(dropzone,/accept="\.xlsx,\.xls,\.csv"/);
 assert.match(dropzone,/disabled=""/);
+
+import { groupMediaPairs, campaignState } from "../src/lib/admin-content-ui";
+const slots=[{key:"home.hero.a.mobile"},{key:"home.hero.a.desktop"},{key:"home.banner.b"},{key:"home.hero.c.desktop"}];
+assert.deepEqual(groupMediaPairs(slots).map(g=>g.map(x=>x.key)),[["home.hero.a.desktop","home.hero.a.mobile"],["home.banner.b"],["home.hero.c.desktop"]]);
+const now=Date.parse("2026-12-09T12:00:00Z");
+assert.equal(campaignState({is_active:false,starts_at:null,ends_at:null},now),"disabled");
+assert.equal(campaignState({is_active:true,starts_at:"2026-12-10T00:00:00Z",ends_at:null},now),"scheduled");
+assert.equal(campaignState({is_active:true,starts_at:null,ends_at:"2026-12-08T00:00:00Z"},now),"ended");
+assert.equal(campaignState({is_active:true,starts_at:null,ends_at:null},now),"enabled");

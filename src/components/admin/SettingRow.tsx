@@ -14,11 +14,13 @@ import { isSwitchSetting, isTextSetting, TEXT_SETTING_MAX } from "@/lib/settings
 export function SettingRow({
   settingKey,
   value,
-  note,
+  note, modern = false, readOnly = false,
 }: {
   settingKey: string;
   value: string | number;
   note: string | null;
+  modern?: boolean;
+  readOnly?: boolean;
 }) {
   const router = useRouter();
   const [draft, setDraft] = useState(String(value));
@@ -38,6 +40,7 @@ export function SettingRow({
   const [error, setError] = useState<string | null>(null);
 
   const save = async () => {
+    if(readOnly||busy)return;
     setBusy(true);
     setError(null);
     try {
@@ -49,45 +52,48 @@ export function SettingRow({
       const data = (await res.json()) as { ok?: boolean; error?: string };
       if (!res.ok || !data.ok) { setError(data.error ?? "ვერ შეინახა."); return; }
       router.refresh();
-    } finally {
+    } catch(e){setError(e instanceof Error?e.message:"კავშირი ვერ შედგა.");} finally {
       setBusy(false);
     }
   };
 
   return (
-    <li className="flex flex-wrap items-center gap-3 px-4 py-3 text-[12px]">
+    <li className={modern?"ad-card flex flex-wrap items-center gap-3":"flex flex-wrap items-center gap-3 px-4 py-3 text-[12px]"}>
       <span className="w-48 shrink-0 font-medium">{settingKey}</span>
       {toggle ? (
         <select
+          disabled={readOnly||busy} aria-label={settingKey}
           value={draft === "1" ? "1" : "0"}
           onChange={(e) => setDraft(e.target.value)}
-          className="h-8 w-40 border border-line-strong px-2 text-[12px] outline-none focus:border-black"
+          className={modern?"ad-control !w-40":"h-8 w-40 border border-line-strong px-2 text-[12px] outline-none focus:border-black"}
         >
           <option value="0">გამორთულია</option>
           <option value="1">ჩართულია</option>
         </select>
       ) : text ? (
         <input
+          disabled={readOnly||busy} aria-label={settingKey}
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           maxLength={TEXT_SETTING_MAX}
-          className="h-8 min-w-0 flex-1 border border-line-strong px-2 text-[12px] outline-none focus:border-black"
+          className={modern?"ad-control !w-auto min-w-0 flex-1":"h-8 min-w-0 flex-1 border border-line-strong px-2 text-[12px] outline-none focus:border-black"}
         />
       ) : (
         <input
+          disabled={readOnly||busy} aria-label={settingKey}
           value={draft}
           onChange={(e) => setDraft(e.target.value.replace(/[^\d.]/g, ""))}
           inputMode="decimal"
-          className="h-8 w-28 border border-line-strong px-2 text-[12px] outline-none focus:border-black"
+          className={modern?"ad-control !w-28":"h-8 w-28 border border-line-strong px-2 text-[12px] outline-none focus:border-black"}
         />
       )}
-      <button
+      {!readOnly&&<button
         onClick={() => void save()}
         disabled={busy || draft === String(value)}
-        className="eh-btn eh-btn--outlined !h-8 !px-3 !text-[11px]"
+        className={modern?"ad-button ad-button-primary":"eh-btn eh-btn--outlined !h-8 !px-3 !text-[11px]"}
       >
         შენახვა
-      </button>
+      </button>}
       {note && <span className="font-light text-black/55">{note}</span>}
       {error && <span className="text-sale">{error}</span>}
     </li>

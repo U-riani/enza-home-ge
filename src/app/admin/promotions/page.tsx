@@ -5,7 +5,10 @@ import { identity } from "@/lib/staff-admin";
 import { read, firstError } from "@/lib/admin-read";
 import { ReadFailure } from "@/components/admin/ReadFailure";
 import { listPromotions, listSettings, promotionHistory } from "@/lib/promotions-admin";
-import { PromotionEditor } from "@/components/admin/PromotionEditor";
+import { PromotionManager } from "@/components/admin/PromotionManager";
+import { AdminPageHeader, AdminCard, AdminStats, AdminTable, AdminEmpty } from "@/components/admin/ui/primitives";
+import { AdminTabs } from "@/components/admin/ui/interactive";
+import { campaignState } from "@/lib/admin-content-ui";
 import { SettingRow } from "@/components/admin/SettingRow";
 
 export const dynamic = "force-dynamic";
@@ -38,75 +41,22 @@ export default async function AdminPromotions() {
   // one banner for three reads: the screen is unusable if any of them failed
   const failure = firstError(promotionsRead, settingsRead, historyRead);
 
-  return (
-    <div className="space-y-8">
-      {failure && <ReadFailure what="კამპანიები" error={failure} />}
-
-      <div>
-
-        <h1 className="text-[20px] font-semibold">კამპანიები და პარამეტრები</h1>
-        <p className="mt-1 text-[13px] font-light text-black/60">
-          კამპანიის ტექსტი და ციფრი საიტზე აღარ წერია — აქედან იმართება. ცვლილება
-          საიტზე 5 წუთში აისახება.
-        </p>
-      </div>
-
-      <section className="space-y-3">
-        <h2 className="text-[14px] font-semibold">აქტიური და დაგეგმილი კამპანიები</h2>
-        {promotions.map((p) => (
-          <PromotionEditor
-            key={p.id}
-            promotion={{
-              id: p.id,
-              code: p.code,
-              title_ka: p.title_ka,
-              body_ka: p.body_ka,
-              discount_percent: p.discount_percent,
-              discount_amount: p.discount_amount,
-              is_active: p.is_active,
-              starts_at: p.starts_at,
-              ends_at: p.ends_at,
-              placements: p.placements ?? [],
-            }}
-          />
-        ))}
-      </section>
-
-      <section className="space-y-3">
-        <h2 className="text-[14px] font-semibold">ახალი კამპანია</h2>
-        <PromotionEditor />
-      </section>
-
-      <section>
-        <h2 className="mb-3 text-[14px] font-semibold">საიტის პარამეტრები</h2>
-        <ul className="divide-y divide-line border border-line">
-          {settings.map((s) => (
-            <SettingRow key={s.key} settingKey={s.key} value={s.value} note={s.note} />
-          ))}
-        </ul>
-        <p className="mt-2 text-[11px] font-light leading-4 text-black/55">
-          მიწოდების ზღვარს კალათა, გაფორმება და შეკვეთის ჯამი ერთი და იმავე
-          ჩანაწერიდან კითხულობენ.
-        </p>
-      </section>
-
-      {history.length > 0 && (
-        <section>
-          <h2 className="mb-3 text-[14px] font-semibold">ცვლილებების ისტორია</h2>
-          <ul className="divide-y divide-line border border-line text-[12px]">
-            {history.map((h, i) => (
-              <li key={i} className="flex flex-wrap gap-x-4 gap-y-1 px-4 py-2">
-                <span className="text-black/55">{new Date(h.changed_at).toLocaleString("ka-GE")}</span>
-                <span className="font-medium">{h.field}</span>
-                <span className="font-light text-black/70">
-                  {h.old_value ?? "—"} → {h.new_value ?? "—"}
-                </span>
-                <span className="ml-auto text-black/55">{h.changed_by}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-    </div>
-  );
+  const now=Date.now();
+  const canEdit=can(who.role,"promotions.write");
+  const count=(state:ReturnType<typeof campaignState>)=>promotionsRead.error?"—":promotions.filter(p=>campaignState(p,now)===state).length;
+  return <div className="ad-page">
+    <AdminPageHeader title="კამპანიები" description="კამპანიის ტექსტი, ფასდაკლება, მოქმედების პერიოდი და საიტის პარამეტრები."/>
+    {failure&&<ReadFailure what="კამპანიები და პარამეტრები" error={failure}/>}
+    <AdminStats items={[
+      {label:"სულ კამპანია",value:promotionsRead.error?"—":promotions.length},
+      {label:"ჩართული",value:count("enabled"),icon:"check"},
+      {label:"დაგეგმილი",value:count("scheduled")},
+      {label:"გამორთული / დასრულებული",value:promotionsRead.error?"—":promotions.filter(p=>["disabled","ended"].includes(campaignState(p,now))).length},
+    ]}/>
+    <AdminCard><AdminTabs tabs={[
+      {id:"campaigns",label:"კამპანიები",content:promotionsRead.error?<ReadFailure what="კამპანიები" error={promotionsRead.error}/>:<PromotionManager promotions={promotions.map(p=>({...p,placements:p.placements??[]}))} canEdit={canEdit} now={now}/>},
+      {id:"settings",label:"საიტის პარამეტრები",content:settingsRead.error?<ReadFailure what="პარამეტრები" error={settingsRead.error}/>:<div className="grid gap-3">{settings.length===0?<AdminEmpty title="პარამეტრები არ არის"/>:<ul className="grid gap-3">{settings.map(s=><SettingRow key={s.key} settingKey={s.key} value={s.value} note={s.note} modern readOnly={!canEdit}/>)}</ul>}<p className="ad-hint">მიწოდების ზღვარს კალათა, გაფორმება და შეკვეთის ჯამი ერთი და იმავე ჩანაწერიდან კითხულობენ.</p></div>},
+      {id:"history",label:"ცვლილებების ისტორია",content:historyRead.error?<ReadFailure what="ცვლილებების ისტორია" error={historyRead.error}/>:history.length===0?<AdminEmpty title="ცვლილებები ჯერ არ არის"/>:<AdminTable label="ცვლილებების ისტორია" className="min-w-[760px]"><thead><tr><th>თარიღი</th><th>ჩანაწერი / ველი</th><th>წინა მნიშვნელობა</th><th>ახალი მნიშვნელობა</th><th>მომხმარებელი</th></tr></thead><tbody>{history.map((h,i)=><tr key={i}><td>{new Date(h.changed_at).toLocaleString("ka-GE")}</td><td>{h.field??"—"}<div className="ad-hint break-all">{h.entity_id}</div></td><td className="max-w-64 break-words">{h.old_value??"—"}</td><td className="max-w-64 break-words">{h.new_value??"—"}</td><td>{h.changed_by??"—"}</td></tr>)}</tbody></AdminTable>},
+    ]}/></AdminCard>
+  </div>;
 }

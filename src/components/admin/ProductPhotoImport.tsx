@@ -1,5 +1,7 @@
 "use client";
 
+import { ImportSteps, ImportDropzone } from "./ui/imports";
+import { AdminAlert, AdminButton, AdminStats, AdminStatus, AdminTable } from "./ui/primitives";
 import { useState } from "react";
 import { readWorkbook } from "@/lib/import/readWorkbook";
 import {
@@ -38,13 +40,15 @@ const EXAMPLE = [
 ];
 
 export function ProductPhotoImport() {
+  const [fileName,setFileName]=useState("");
+  const [view,setView]=useState<"all"|"ready"|"unchanged"|"errors">("all");
+  const [page,setPage]=useState(1);
   const [stage, setStage] = useState<Stage>("idle");
   const [error, setError] = useState<string | null>(null);
   const [problems, setProblems] = useState<SheetProblem[]>([]);
   const [results, setResults] = useState<Resolution[]>([]);
   const [progress, setProgress] = useState("");
   const [applied, setApplied] = useState<{ written: number; failed: number } | null>(null);
-  const [open, setOpen] = useState(false);
 
   const post = async (action: string, rows: unknown[]) => {
     const res = await fetch("/api/admin/products/photos", {
@@ -58,6 +62,8 @@ export function ProductPhotoImport() {
   };
 
   const onFile = async (file: File) => {
+    if(stage==="reading"||stage==="applying")return;
+    setFileName(file.name);setView("all");setPage(1);setProblems([]);
     setStage("reading");
     setError(null);
     setResults([]);
@@ -84,14 +90,14 @@ export function ProductPhotoImport() {
       setStage("checked");
     } catch (err) {
       setError(err instanceof Error ? err.message : "ფაილი ვერ წაიკითხა.");
-      setStage("idle");
+      setStage("idle");setResults([]);setProgress("");
     }
   };
 
   const apply = async () => {
     const ready = results.filter((r) => r.state === "ready") as
       Extract<Resolution, { state: "ready" }>[];
-    if (ready.length === 0) return;
+    if (stage!=="checked"||ready.length === 0) return;
     setStage("applying");
     setError(null);
     let written = 0;
@@ -109,9 +115,9 @@ export function ProductPhotoImport() {
       setApplied({ written, failed });
       setStage("done");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "შენახვა ვერ დასრულდა.");
+      setError((err instanceof Error ? err.message : "შენახვა ვერ დასრულდა.")+" · ნაწილი შესაძლოა უკვე შენახულია. ხელახლა შეამოწმეთ ფაილი.");
       setApplied({ written, failed });
-      setStage("checked");
+      setStage("idle");
     } finally {
       setProgress("");
     }
@@ -123,144 +129,41 @@ export function ProductPhotoImport() {
   );
   const busy = stage === "reading" || stage === "applying";
 
-  return (
-    <section className="border border-line bg-white p-5">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-[15px] font-semibold">პროდუქტების ფოტოები Excel-იდან</h2>
-        <button
-          onClick={() => setOpen((v) => !v)}
-          className="text-[11px] font-light underline underline-offset-2 text-black/60"
-        >
-          {open ? "ფაილის ფორმატი — დამალვა" : "ფაილის ფორმატი"}
-        </button>
+  const filtered=results.filter(r=>view==="all"||r.state===view||(view==="errors"&&r.state!=="ready"&&r.state!=="unchanged"));
+  const pages=Math.max(1,Math.ceil(filtered.length/50)),current=Math.min(page,pages);
+  return <section className="ad-card grid gap-4">
+    <h2 className="ad-card-title">პროდუქტების ფოტოები Excel-იდან</h2>
+    <p className="ad-hint">SKU ან უნიკალური დასახელება და ფოტოს პირდაპირი HTTPS მისამართი. შემოწმების შემდეგ მხოლოდ დადასტურებული ცვლილებები შეინახება.</p>
+    <details className="ad-card"><summary className="cursor-pointer font-medium">ფაილის ფორმატი</summary>
+      <AdminTable label="ფაილის მაგალითი"><tbody>{EXAMPLE.map((r,i)=><tr key={i}>{r.map(cell=><td key={cell}>{cell}</td>)}</tr>)}</tbody></AdminTable>
+      <p className="ad-hint">SKU სასურველია. Google Drive-ის ან Dropbox-ის გაზიარების ბმული არ გამოდგება.</p>
+    </details>
+    <ImportSteps step={stage==="done"?4:stage==="applying"?3:stage==="checked"?2:1}/>
+    <ImportDropzone onFile={onFile} disabled={busy} fileName={fileName} progress={progress}/>
+    {error&&<AdminAlert tone="danger">{error}</AdminAlert>}
+    {problems.length>0&&<AdminAlert tone="warning"><strong>ფაილის {problems.length} სტრიქონი არ წაკითხულა</strong><ul className="max-h-56 overflow-auto mt-2">{problems.map((p,i)=><li key={i}>სტრიქონი {p.row}: {p.message}</li>)}</ul></AdminAlert>}
+    {results.length>0&&<div className="grid gap-3">
+      <AdminStats items={[
+        {label:"დასაყენებელი",value:counts.ready},
+        {label:"უცვლელი",value:counts.unchanged},
+        {label:"პრობლემური",value:counts.missing+counts.ambiguous+counts.unreachable+problems.length},
+      ]}/>
+      <div className="ad-actions">{(["all","ready","unchanged","errors"] as const).map(v=><AdminButton key={v} variant={view===v?"primary":"secondary"} aria-pressed={view===v} onClick={()=>{setView(v);setPage(1);}}>{({all:"ყველა",ready:"ცვლილებები",unchanged:"უცვლელი",errors:"შეცდომები"})[v]}</AdminButton>)}</div>
+      <AdminTable label="ფოტოების იმპორტის პრევიუ" className="min-w-[760px]">
+        <thead><tr><th>სტრ.</th><th>პროდუქტი</th><th>ფოტოს მისამართი</th><th>შედეგი</th></tr></thead>
+        <tbody>{filtered.slice((current-1)*50,current*50).map((r,i)=>{
+          const state=r.state as string;
+          const who="sku" in r?`${r.sku} · ${r.name}`:r.row.sku||r.row.name;
+          const label=state==="ready"?"დაყენდება":state==="unchanged"?"უცვლელი":(r as {message?:string}).message??state;
+          return <tr key={`${r.row.row}-${i}`}><td>{r.row.row}</td><td>{who}</td><td className="max-w-72 break-all">{r.row.url}</td><td><AdminStatus tone={state==="ready"?"success":state==="unchanged"?"neutral":"danger"}>{label}</AdminStatus></td></tr>;
+        })}{filtered.length===0&&<tr><td colSpan={4}>ჩანაწერი არ არის</td></tr>}</tbody>
+      </AdminTable>
+      <div className="ad-pagination"><span>{filtered.length} ჩანაწერი · {current} / {pages}</span><div className="ad-actions"><AdminButton disabled={current<=1} onClick={()=>setPage(current-1)}>წინა</AdminButton><AdminButton disabled={current>=pages} onClick={()=>setPage(current+1)}>შემდეგი</AdminButton></div></div>
+      <div className="ad-actions"><AdminButton variant="primary" disabled={stage!=="checked"||counts.ready===0} onClick={()=>void apply()}>{counts.ready} ფოტოს დაყენება</AdminButton>
+        {(stage==="checked"||stage==="idle")&&<AdminButton onClick={()=>{setStage("idle");setResults([]);setProblems([]);setError(null);setFileName("");setApplied(null);}}>გაუქმება</AdminButton>}
       </div>
-      <p className="mt-1 max-w-3xl text-[12px] font-light leading-5 text-black/60">
-        ატვირთეთ Excel ან CSV, სადაც თითო სტრიქონში პროდუქტია (SKU ან დასახელება)
-        და ფოტოს პირდაპირი მისამართი. ჯერ შემოწმდება — რომელი პროდუქტი იპოვა,
-        რომელი ვერ, და რომელი მისამართი არ არის ნამდვილი ფოტო — და მხოლოდ
-        შემდეგ ინახება.
-      </p>
-
-      {open && (
-        <div className="mt-3 overflow-x-auto border border-line">
-          <table className="w-full text-left text-[11px]">
-            <tbody className="divide-y divide-line">
-              {EXAMPLE.map((row, i) => (
-                <tr key={i} className={i === 0 ? "bg-surface font-medium" : "font-light"}>
-                  {row.map((cell) => <td key={cell} className="px-3 py-1.5">{cell}</td>)}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <p className="border-t border-line bg-surface px-3 py-2 text-[11px] font-light leading-4 text-black/60">
-            SKU-ს სვეტი სჯობს: დასახელება ამ კატალოგში უნიკალური არ არის და თუ
-            ერთი სახელით ორი პროდუქტია, ასეთი სტრიქონი არ გამოიყენება. მისამართი
-            https-ით უნდა იწყებოდეს და პირდაპირ ფოტოს აბრუნებდეს — Google Drive-ის
-            ან Dropbox-ის გაზიარების ბმული გვერდს აბრუნებს და არ გამოდგება.
-          </p>
-        </div>
-      )}
-
-      <div className="mt-4 flex flex-wrap items-center gap-3">
-        <label className="eh-btn eh-btn--outlined !h-9 !px-4 !text-[12px] cursor-pointer">
-          ფაილის არჩევა
-          <input
-            type="file"
-            accept=".xlsx,.xls,.csv"
-            disabled={busy}
-            onChange={(e) => {
-              const f = e.target.files?.[0];
-              e.target.value = "";
-              if (f) void onFile(f);
-            }}
-            className="hidden"
-          />
-        </label>
-        {progress && <span className="text-[12px] font-light text-black/60">{progress}</span>}
-        {error && <span className="text-[12px] text-sale">{error}</span>}
-      </div>
-
-      {problems.length > 0 && (
-        <div className="mt-3 border border-[#e8c98a] bg-[#fdf6e6] p-3">
-          <p className="text-[12px] font-medium text-[#7a5a12]">
-            ფაილის {problems.length} სტრიქონი არ წაკითხულა
-          </p>
-          <ul className="mt-1 space-y-0.5 text-[11px] font-light leading-4 text-[#7a5a12]">
-            {problems.slice(0, 8).map((p) => (
-              <li key={p.row}>სტრიქონი {p.row}: {p.message}</li>
-            ))}
-            {problems.length > 8 && <li>…და კიდევ {problems.length - 8}</li>}
-          </ul>
-        </div>
-      )}
-
-      {results.length > 0 && (
-        <div className="mt-4 space-y-3">
-          <div className="flex flex-wrap gap-x-4 gap-y-1 text-[12px]">
-            <span>დასაყენებელი: <strong className="font-medium">{counts.ready}</strong></span>
-            {counts.unchanged > 0 && <span className="text-black/60">უცვლელი: {counts.unchanged}</span>}
-            {counts.unreachable > 0 && <span className="text-sale">ფოტო არ იხსნება: {counts.unreachable}</span>}
-            {counts.missing > 0 && <span className="text-sale">ვერ მოიძებნა: {counts.missing}</span>}
-            {counts.ambiguous > 0 && <span className="text-[#7a5a12]">ორაზროვანი: {counts.ambiguous}</span>}
-          </div>
-
-          <div className="max-h-72 overflow-y-auto border border-line">
-            <table className="w-full min-w-[720px] text-left text-[11px]">
-              <thead className="sticky top-0 bg-surface text-[10px] uppercase tracking-[0.04em]">
-                <tr>
-                  <th className="px-3 py-2 font-semibold">სტრ.</th>
-                  <th className="px-3 py-2 font-semibold">პროდუქტი</th>
-                  <th className="px-3 py-2 font-semibold">ფოტო</th>
-                  <th className="px-3 py-2 font-semibold">შედეგი</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-line">
-                {results.map((r) => {
-                  const state = r.state as string;
-                  const who = state === "missing" || state === "ambiguous"
-                    ? (r.row.sku || r.row.name)
-                    : `${(r as { sku: string }).sku} · ${(r as { name: string }).name}`;
-                  const tone = state === "ready" ? "text-[#1f6b3a]"
-                    : state === "unchanged" ? "text-black/55"
-                    : state === "ambiguous" ? "text-[#7a5a12]" : "text-sale";
-                  const label = state === "ready" ? "დაყენდება"
-                    : state === "unchanged" ? "უცვლელი"
-                    : (r as { message?: string }).message ?? state;
-                  return (
-                    <tr key={`${r.row.row}-${r.row.url}`}>
-                      <td className="px-3 py-1.5 align-top text-black/55">{r.row.row}</td>
-                      <td className="px-3 py-1.5 align-top">{who}</td>
-                      <td className="max-w-[220px] truncate px-3 py-1.5 align-top font-light text-black/60">
-                        {r.row.url}
-                      </td>
-                      <td className={`px-3 py-1.5 align-top font-light ${tone}`}>{label}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-3">
-            <button
-              onClick={() => void apply()}
-              disabled={busy || counts.ready === 0}
-              className="eh-btn eh-btn--filled !h-9 !px-4 !text-[12px]"
-            >
-              {counts.ready} ფოტოს დაყენება
-            </button>
-            {applied && (
-              <span className="text-[12px] font-light">
-                შენახულია <strong className="font-medium">{applied.written}</strong>
-                {applied.failed > 0 && <span className="text-sale"> · ვერ შეინახა {applied.failed}</span>}
-              </span>
-            )}
-            <span className="text-[11px] font-light text-black/55">
-              ფოტო ხელით დაყენებულად ჩაიწერება — კატალოგის იმპორტი მას ვერ გადააწერს.
-            </span>
-          </div>
-        </div>
-      )}
-    </section>
-  );
+      <p className="ad-hint">ფოტო ხელით დაყენებულად ჩაიწერება — კატალოგის იმპორტი მას ვერ გადააწერს.</p>
+      {applied&&<AdminAlert tone={stage!=="done"||applied.failed>0?"warning":"success"}>შენახულია {applied.written} · ვერ შეინახა {applied.failed}</AdminAlert>}
+    </div>}
+  </section>;
 }

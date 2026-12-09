@@ -74,3 +74,20 @@ Test mutations using disposable or staging data.
 No migration or mutation API change. Test all four pages with staging data,
 especially cancel, failed import reads, partial/full import, manual price
 correction, rollback and coverage group/export consistency.
+
+## Phase IV — Content management
+
+- Campaigns: list, search and date/enable-state filters, create/edit drawer,
+  settings and history tabs. Read-only permissions are reflected in controls.
+  Campaign state is a display calculation, not a change to the storefront rules.
+- Media: banners vs product-photo import tabs, desktop/mobile pairs based on
+  permanent slot keys, image previews, upload progress and restore confirmation.
+  Banner mutation controls are disabled when storage cannot be read/configured.
+  Product photo spreadsheet import retains its independent database workflow.
+- Product photo import: paginated validation preview, filters, cancel, result.
+  Recheck after an interrupted batch; writes are not atomic across chunks.
+
+No schema migrations or mutation API changes. Validate in staging:
+create/edit campaign with each discount type, date windows, placements,
+settings and history; paired media upload, preview, original restoration,
+storage failure, spreadsheet photo preview/apply and errors.

@@ -2,7 +2,10 @@ import { NoPermission } from "@/components/admin/screen";
 import { TemplateDownload } from "@/components/admin/TemplateDownload";
 import { can } from "@/lib/admin-roles";
 import { identity } from "@/lib/staff-admin";
-import { mediaState } from "@/lib/media";
+import { MEDIA_SLOTS } from "@/lib/media";
+import { groupMediaPairs } from "@/lib/admin-content-ui";
+import { AdminPageHeader, AdminStats, AdminCard, AdminAlert } from "@/components/admin/ui/primitives";
+import { AdminTabs } from "@/components/admin/ui/interactive";
 import { BLOB_CONFIGURED, readMediaOverridesState } from "@/lib/store/media-store";
 import { MediaRow } from "@/components/admin/MediaRow";
 import { ProductPhotoImport } from "@/components/admin/ProductPhotoImport";
@@ -24,97 +27,31 @@ export default async function AdminMedia() {
   const who = await identity();
   if (!can(who.role, "settings.write")) return <NoPermission />;
 
-  const slots = mediaState();
-  const replaced = slots.filter((s) => s.replaced).length;
-  /**
-   * The rows in the registry's own order, under their headings. A Map keeps
-   * that order — the sliders first, because they are the first thing a
-   * visitor sees and the ones that were missing from this screen until the
-   * owner asked for them.
-   */
-  const grouped = new Map<string, typeof slots>();
-  for (const slot of slots) {
-    grouped.set(slot.group, [...(grouped.get(slot.group) ?? []), slot]);
-  }
-  const groups = [...grouped.entries()];
-  // "nothing replaced yet" and "your storage is unreachable" look identical on
-  // this screen unless the difference is asked for and printed
-  const store = await readMediaOverridesState();
-
-  return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-[20px] font-semibold">საიტის ფოტოები</h1>
-        <p className="mt-1 max-w-3xl text-[13px] font-light leading-6 text-black/60">
-          მთავარი გვერდის სლაიდერები და სარედაქციო ბანერები. თითო სლაიდი ორი
-          ფაილია — დიდი ეკრანისა და ტელეფონის — და ორივე ცალკე იცვლება: მხოლოდ
-          ერთის შეცვლა ტელეფონზე ძველ ფოტოს დატოვებს. ახალი ფაილის ატვირთვა
-          საწყისს არ შლის — „საწყისის დაბრუნება" ყოველთვის მუშაობს.
-        </p>
-      </div>
-
-      {!store.ok && (
-        <div className="border border-sale bg-[#fdf1f1] p-4 text-[13px] font-light leading-6">
-          <p className="font-medium text-sale">საცავი ვერ წაიკითხა.</p>
-          <p className="mt-1 text-black/70">
-            ქვემოთ ჩამონათვალი საწყის ფოტოებს აჩვენებს, მაგრამ ეს იმას არ ნიშნავს,
-            რომ ჩანაცვლება არ მომხდარა — საცავმა პასუხი ვერ გასცა:
-            <code className="ml-1 bg-white px-1">{store.error}</code>
-          </p>
-        </div>
-      )}
-
-      {!BLOB_CONFIGURED && (
-        <div className="border border-sale bg-[#fdf1f1] p-4 text-[13px] font-light leading-6">
-          <p className="font-medium text-sale">ატვირთვა არ არის კონფიგურირებული.</p>
-          <p className="mt-1 text-black/70">
-            დაამატეთ <code className="bg-white px-1">BLOB_READ_WRITE_TOKEN</code> Vercel-ში.
-            მანამდე გვერდი საწყის ფოტოებს აჩვენებს.
-          </p>
-        </div>
-      )}
-
-      {/* Owner's request, 2026-11-14: bulk product photographs, above the
-          banners and sharing nothing with them. The banner slots below are
-          untouched — they are editorial keys with a default to fall back to,
-          while these write `products.admin_image_url` on a product. */}
-      <TemplateDownload kind="photos" />
-      <ProductPhotoImport />
-
-      <div>
-        <h2 className="text-[15px] font-semibold">ბანერები და სარედაქციო ფოტოები</h2>
-        <p className="mt-1 text-[12px] font-light text-black/55">
-          {slots.length} ფოტო · {replaced} შეცვლილი
-        </p>
-      </div>
-
-      {/* Grouped since the sliders were added (owner's request, 2026-11-14):
-          57 rows in one flat list is a list nobody can find anything in. The
-          rows themselves and their upload are unchanged. */}
-      {groups.map(([group, rows]) => (
-        <div key={group}>
-          <p className="mb-1 text-[12px] font-medium">
-            {group}{" "}
-            <span className="font-light text-black/55">
-              ({rows.length}
-              {rows.filter((r) => r.replaced).length > 0
-                && ` · ${rows.filter((r) => r.replaced).length} შეცვლილი`})
-            </span>
-          </p>
-          <ul className="divide-y divide-line border border-line">
-            {rows.map((s) => (
-              <MediaRow
-                key={s.key}
-                slotKey={s.key}
-                label={s.label}
-                where={s.where}
-                url={s.url}
-                replaced={s.replaced}
-              />
-            ))}
-          </ul>
-        </div>
-      ))}
-    </div>
-  );
+  // Render from the same explicit read used for the warning, not process-global state.
+  const store=await readMediaOverridesState();
+  const slots=MEDIA_SLOTS.map(s=>({...s,url:store.ok?(store.overrides[s.key]??s.defaultUrl):s.defaultUrl,replaced:store.ok&&Boolean(store.overrides[s.key])}));
+  const replaced=slots.filter(s=>s.replaced).length;
+  const grouped=new Map<string,typeof slots>();
+  for(const s of slots) grouped.set(s.group,[...(grouped.get(s.group)??[]),s]);
+  const canUpload=BLOB_CONFIGURED&&store.ok;
+  return <div className="ad-page">
+    <AdminPageHeader title="საიტის ფოტოები" description="სლაიდერების, ბანერებისა და პროდუქტების ფოტოების მართვა."/>
+    <AdminStats items={[
+      {label:"საიტის ფოტოები",value:slots.length},
+      {label:"შეცვლილი",value:store.ok?replaced:"—"},
+      {label:"საწყისი",value:store.ok?slots.length-replaced:"—"},
+    ]}/>
+    <AdminCard><AdminTabs tabs={[
+      {id:"banners",label:"ბანერები და სლაიდერები",content:<div className="grid gap-4">
+        {!store.ok&&<AdminAlert tone="danger">საცავი ვერ წაიკითხა — ნაჩვენებია საწყისი ფოტოები. ცვლილებები დროებით შეზღუდულია. {store.error}</AdminAlert>}
+        {!BLOB_CONFIGURED&&<AdminAlert tone="warning">ატვირთვა არ არის კონფიგურირებული. დაამატეთ BLOB_READ_WRITE_TOKEN Vercel-ში.</AdminAlert>}
+        <AdminAlert>დიდი ეკრანისა და ტელეფონის ფოტოები დამოუკიდებლად იცვლება. საწყისი ფოტო არ იშლება.</AdminAlert>
+        {[...grouped.entries()].map(([group,rows])=><details key={group} className="ad-group" open>
+          <summary className="ad-group-summary"><strong>{group}</strong><span className="ad-hint">{rows.length} ფოტო{store.ok?` · ${rows.filter(r=>r.replaced).length} შეცვლილი`:""}</span></summary>
+          <div className="ad-media-groups">{groupMediaPairs(rows).map(pair=><ul key={pair[0].key} className={`ad-media-pair${pair.length===1?" ad-media-single":""}`}>{pair.map(s=><MediaRow key={s.key} slotKey={s.key} label={s.label} where={s.where} url={s.url} defaultUrl={s.defaultUrl} replaced={s.replaced} stateKnown={store.ok} disabled={!canUpload}/>)}</ul>)}</div>
+        </details>)}
+      </div>},
+      ...(can(who.role,"catalogue.edit")?[{id:"product-photos",label:"პროდუქტების ფოტოები",content:<div className="grid gap-4"><TemplateDownload kind="photos" modern/><ProductPhotoImport/></div>}]:[]),
+    ]}/></AdminCard>
+  </div>;
 }

@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { AdminInput, AdminTextarea, AdminCheckbox, AdminButton, AdminAlert } from "./ui/primitives";
+import { useState, useId } from "react";
 import { useRouter } from "next/navigation";
 
 export type PromotionEdit = {
@@ -29,8 +30,9 @@ const PLACEMENTS: [string, string][] = [
  * tells the same customer two different things, and the database refuses it
  * as well, so this form cannot be worked around by posting directly.
  */
-export function PromotionEditor({ promotion }: { promotion?: PromotionEdit }) {
+export function PromotionEditor({ promotion, readOnly=false, onSaved, onCancel, onBusy }: { promotion?: PromotionEdit; readOnly?:boolean; onSaved?:()=>void; onCancel?:()=>void; onBusy?:(busy:boolean)=>void }) {
   const router = useRouter();
+  const prefix=useId();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
@@ -38,7 +40,8 @@ export function PromotionEditor({ promotion }: { promotion?: PromotionEdit }) {
 
   const submit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    setBusy(true);
+    if(readOnly||busy)return;
+    setBusy(true);onBusy?.(true);
     setError(null);
     setSaved(false);
     const f = new FormData(e.currentTarget);
@@ -63,95 +66,35 @@ export function PromotionEditor({ promotion }: { promotion?: PromotionEdit }) {
       if (!res.ok || !data.ok) { setError(data.error ?? "ვერ შეინახა."); return; }
       setSaved(true);
       router.refresh();
-    } finally {
-      setBusy(false);
+      onSaved?.();
+    } catch(e){setError(e instanceof Error?e.message:"კავშირი ვერ შედგა.");} finally {
+      setBusy(false);onBusy?.(false);
     }
   };
 
   const date = (v: string | null) => (v ? v.slice(0, 10) : "");
 
-  return (
-    <form onSubmit={submit} className="space-y-3 border border-line p-4">
-      <div className="grid gap-3 sm:grid-cols-2">
-        <label className="block sm:col-span-2">
-          <span className="mb-1 block text-[12px] font-medium">სათაური*</span>
-          <input name="title" defaultValue={promotion?.title_ka ?? ""} required className="eh-input" />
-        </label>
-        <label className="block sm:col-span-2">
-          <span className="mb-1 block text-[12px] font-medium">ტექსტი</span>
-          <input name="body" defaultValue={promotion?.body_ka ?? ""} className="eh-input" />
-        </label>
-        {!promotion && (
-          <label className="block">
-            <span className="mb-1 block text-[12px] font-medium">კოდი</span>
-            <input name="code" placeholder="summer-10" className="eh-input" />
-          </label>
-        )}
-        <label className="block">
-          <span className="mb-1 block text-[12px] font-medium">ფასდაკლება — პროცენტი</span>
-          <input
-            name="percent"
-            defaultValue={promotion?.discount_percent ?? ""}
-            inputMode="numeric"
-            placeholder="10"
-            className="eh-input"
-          />
-        </label>
-        <label className="block">
-          <span className="mb-1 block text-[12px] font-medium">ფასდაკლება — თანხა (₾)</span>
-          <input
-            name="amount"
-            defaultValue={promotion?.discount_amount ?? ""}
-            inputMode="numeric"
-            placeholder="100"
-            className="eh-input"
-          />
-        </label>
-        <label className="block">
-          <span className="mb-1 block text-[12px] font-medium">დაწყება</span>
-          <input name="starts" type="date" defaultValue={date(promotion?.starts_at ?? null)} className="eh-input" />
-        </label>
-        <label className="block">
-          <span className="mb-1 block text-[12px] font-medium">დასრულება</span>
-          <input name="ends" type="date" defaultValue={date(promotion?.ends_at ?? null)} className="eh-input" />
-        </label>
+  return <form onSubmit={submit} className="grid gap-4">
+    <fieldset disabled={busy||readOnly} className="grid gap-4 sm:grid-cols-2">
+      <AdminInput id={prefix+"title"} className="sm:col-span-2" label="სათაური *" name="title" defaultValue={promotion?.title_ka??""} required/>
+      <AdminTextarea id={prefix+"body"} className="sm:col-span-2" label="ტექსტი" name="body" defaultValue={promotion?.body_ka??""} rows={3}/>
+      <AdminInput id={prefix+"code"} label="კოდი" name="code" placeholder="summer-10" defaultValue={promotion?.code??""} readOnly={Boolean(promotion)}/>
+      <div className="sm:col-span-2 ad-hint">ფასდაკლება — შეავსეთ პროცენტი ან თანხა, არა ორივე ერთად.</div>
+      <AdminInput id={prefix+"percent"} label="პროცენტი (%)" name="percent" defaultValue={promotion?.discount_percent??""} inputMode="numeric" placeholder="10"/>
+      <AdminInput id={prefix+"amount"} label="თანხა (₾)" name="amount" defaultValue={promotion?.discount_amount??""} inputMode="decimal" placeholder="100"/>
+      <AdminInput id={prefix+"starts"} label="დაწყება" name="starts" type="date" defaultValue={date(promotion?.starts_at??null)}/>
+      <AdminInput id={prefix+"ends"} label="დასრულება" name="ends" type="date" defaultValue={date(promotion?.ends_at??null)}/>
+      <div className="sm:col-span-2 border-t border-line pt-3 grid gap-2">
+        <p className="ad-label">განთავსება</p>
+        {PLACEMENTS.map(([value,label])=><AdminCheckbox key={value} checked={places.includes(value)} label={label} onChange={e=>setPlaces(p=>e.target.checked?[...p,value]:p.filter(x=>x!==value))}/>)}
       </div>
-
-      <div>
-        <span className="mb-1 block text-[12px] font-medium">სად გამოჩნდეს</span>
-        <div className="flex flex-wrap gap-4">
-          {PLACEMENTS.map(([value, label]) => (
-            <label key={value} className="flex items-center gap-2 text-[12px] font-light">
-              <input
-                type="checkbox"
-                checked={places.includes(value)}
-                onChange={(e) =>
-                  setPlaces((p) => (e.target.checked ? [...p, value] : p.filter((x) => x !== value)))
-                }
-                className="h-[14px] w-[14px] accent-black"
-              />
-              {label}
-            </label>
-          ))}
-        </div>
-      </div>
-
-      <label className="flex items-center gap-2 text-[12px] font-medium">
-        <input
-          type="checkbox"
-          name="active"
-          defaultChecked={promotion?.is_active ?? false}
-          className="h-[14px] w-[14px] accent-black"
-        />
-        აქტიურია
-      </label>
-
-      {error && <p className="text-[12px] text-sale">{error}</p>}
-      {saved && <p className="text-[12px] text-[#1b7a3d]">შენახულია — საიტზე 5 წუთში აისახება.</p>}
-
-      <button type="submit" disabled={busy} className="eh-btn eh-btn--filled !h-9 !px-4 !text-[12px]">
-        {busy ? "ინახება…" : promotion ? "შენახვა" : "კამპანიის შექმნა"}
-      </button>
-    </form>
-  );
+      <div className="sm:col-span-2 border-t border-line pt-3"><AdminCheckbox name="active" defaultChecked={promotion?.is_active??false} label="კამპანია ჩართულია"/></div>
+    </fieldset>
+    {error&&<AdminAlert tone="danger">{error}</AdminAlert>}
+    {saved&&<AdminAlert tone="success">შენახულია — საიტზე 5 წუთში აისახება.</AdminAlert>}
+    <div className="ad-actions">
+      {onCancel&&<AdminButton onClick={onCancel} disabled={busy}>{readOnly?"დახურვა":"გაუქმება"}</AdminButton>}
+      {!readOnly&&<AdminButton type="submit" variant="primary" disabled={busy}>{busy?"ინახება…":promotion?"შენახვა":"კამპანიის შექმნა"}</AdminButton>}
+    </div>
+  </form>;
 }

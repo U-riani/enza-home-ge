@@ -37,4 +37,13 @@ assert.match(nav, /hidden=\{!expanded\}/);
 assert.match(nav, /addEventListener\("pointerdown", outside\)/);
 assert.match(nav, /event.key !== "Escape"/);
 assert.match(nav, /triggerRefs.current\[opened\]\?\.focus\(\)/);
-console.log("admin navigation: role filtering, active paths and disclosure wiring passed");
+// The menu and account controls share one sticky header. The notice scrolls away.
+const header = layout.match(/<header\b[\s\S]*?<\/header>/)?.[0] ?? "";
+assert.match(header, /className="sticky top-0 z-30\b/);
+assert.match(header, /<AdminNavigation groups=\{groups\}/);
+assert.match(header, /who.staff.full_name/);
+assert.match(header, /<SignOut label=/);
+assert.doesNotMatch(header, /ენზა ჰოუმი — მონაცემთა მართვა|შიდა ინსტრუმენტი — არ არის საჯარო საიტის ნაწილი/);
+assert.doesNotMatch(header, /⚠︎/);
+assert.equal((layout.match(/<AdminNavigation\b/g) ?? []).length, 1);
+console.log("admin navigation: roles, active paths, disclosure wiring and sticky header passed");

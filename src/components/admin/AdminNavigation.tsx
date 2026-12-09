@@ -44,7 +44,7 @@ export function AdminNavigation({ groups }: { groups: AdminNavGroup[] }) {
     <nav
       ref={navRef}
       aria-label="ადმინ-პანელის ნავიგაცია"
-      className="relative flex flex-wrap items-center gap-x-1 gap-y-1 py-2 sm:gap-x-2"
+      className="relative flex flex-wrap items-center gap-x-1 gap-y-1 sm:gap-x-2"
       onBlur={(event) => {
         if (event.relatedTarget instanceof Node && !event.currentTarget.contains(event.relatedTarget)) {
           setOpen(null);

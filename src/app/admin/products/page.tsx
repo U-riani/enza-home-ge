@@ -1,3 +1,4 @@
+import { AdminPageHeader, AdminEmpty, AdminPagination } from "@/components/admin/ui/primitives";
 import { ExportButton } from "@/components/admin/ExportButton";
 import Link from "next/link";
 import { NoPermission } from "@/components/admin/screen";
@@ -88,34 +89,24 @@ export default async function AdminProducts({
   const hidden = found.filter((r) => !r.visible).length;
 
   return (
-    <div className="space-y-5">
+    <div className="ad-page">
       {error && <ReadFailure what="პროდუქტების სია" error={error} />}
       {data.coloursError && <ReadFailure what="ფერები" error={data.coloursError} />}
       {data.textError && (
         <ReadFailure what="აღწერებში ძებნა" error={data.textError} />
       )}
 
-      <div>
-        <div className="flex flex-wrap items-baseline justify-between gap-3">
-          <h1 className="text-[20px] font-semibold">პროდუქტის შესწორება</h1>
-          <ExportButton table="products" />
-        </div>
-        <p className="mt-1 max-w-3xl text-[13px] font-light leading-6 text-black/60">
-          ხელით შესწორება იმპორტს არ ემორჩილება: შენახული მნიშვნელობა ცალკე
-          ინახება და მომდევნო Excel-ატვირთვა მას ვერ წაშლის. სიაში ყველა
-          პროდუქტია — დამალულების ჩათვლით, რადგან პროდუქტი ხშირად სწორედ
-          იმიტომაა დამალული, რომ რამე არასწორია.
-        </p>
-      </div>
+      <AdminPageHeader title="პროდუქტის შესწორება"
+        description="ხელით შესწორებული მონაცემები ინახება ცალკე და მომდევნო Excel-იმპორტი მათ არ წაშლის. სიაში დამალული პროდუქტებიც ჩანს."
+        actions={<ExportButton table="products" modern />}
+      />
 
       <ProductFilters facets={facets} total={found.length} shown={page.length} />
 
       {found.length === 0 ? (
-        <div className="border border-line py-16 text-center text-[13px] font-light text-black/55">
-          {data.rows.length === 0
-            ? "პროდუქტი ჯერ არ არის."
-            : "ამ პირობებით პროდუქტი ვერ მოიძებნა — მოხსენით ერთი ფილტრი."}
-        </div>
+        <AdminEmpty title={error ? "პროდუქტების სია ვერ ჩაიტვირთა" : data.rows.length === 0 ? "პროდუქტი ჯერ არ არის." : "პროდუქტი ვერ მოიძებნა"}
+          description={error ? "იხილეთ შეცდომის დეტალები ზემოთ." : data.rows.length > 0 ? "შეცვალეთ ან მოხსენით ფილტრები." : undefined}
+        />
       ) : (
         <>
           {hidden > 0 && (
@@ -156,27 +147,10 @@ export default async function AdminProducts({
           </ul>
 
           {pages > 1 && (
-            <nav className="flex flex-wrap items-center gap-2 pt-1 text-[12px]">
-              {current > 1 && (
-                <Link
-                  href={`/admin/products${finderParams({ ...filter, page: current - 1 })}`}
-                  className="border border-line-strong px-3 py-1 font-light"
-                >
-                  ← წინა
-                </Link>
-              )}
-              <span className="font-light text-black/60">
-                გვერდი {current} / {pages}
-              </span>
-              {current < pages && (
-                <Link
-                  href={`/admin/products${finderParams({ ...filter, page: current + 1 })}`}
-                  className="border border-line-strong px-3 py-1 font-light"
-                >
-                  შემდეგი →
-                </Link>
-              )}
-            </nav>
+            <AdminPagination page={current} pages={pages}
+              previousHref={current > 1 ? `/admin/products${finderParams({ ...filter, page: current - 1 })}` : undefined}
+              nextHref={current < pages ? `/admin/products${finderParams({ ...filter, page: current + 1 })}` : undefined}
+            />
           )}
         </>
       )}

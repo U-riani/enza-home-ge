@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { AdminButton } from "./ui/primitives";
 import type { ExportId } from "@/lib/export-tables";
 
 /**
@@ -19,9 +20,11 @@ import type { ExportId } from "@/lib/export-tables";
 export function ExportButton({
   table,
   label = "Excel-ში ჩამოტვირთვა",
+  modern = false,
 }: {
   table: ExportId;
   label?: string;
+  modern?: boolean;
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -56,13 +59,13 @@ export function ExportButton({
 
   return (
     <span className="inline-flex flex-wrap items-center gap-2">
-      <button
+      {modern ? <AdminButton icon="download" onClick={() => void run()} disabled={busy}>{busy ? "მზადდება…" : label}</AdminButton> : <button
         onClick={() => void run()}
         disabled={busy}
         className="eh-btn eh-btn--outlined !h-8 !px-3 !text-[11px]"
       >
         {busy ? "მზადდება…" : label}
-      </button>
+      </button>}
       {error && <span className="text-[11px] text-sale">{error}</span>}
     </span>
   );

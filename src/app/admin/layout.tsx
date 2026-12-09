@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import "../globals.css";
+import "./admin-ui.css";
+import { AdminToasts } from "@/components/admin/ui/interactive";
 import { BODY_FONT, FONT_VARIABLES } from "@/lib/fonts";
 import { DEFAULT_LOCALE, HTML_LANG } from "@/lib/locale";
 import { ROLE_LABEL } from "@/lib/admin-roles";
@@ -57,7 +59,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   return (
     <html lang={HTML_LANG[DEFAULT_LOCALE]} className={FONT_VARIABLES}>
     <body style={{ fontFamily: BODY_FONT }}>
-    <div className="min-h-screen bg-surface">
+    <div className="admin-ui ad-shell min-h-screen">
+      <AdminToasts>
       <header className="sticky top-0 z-30 border-b border-line bg-white">
         <div className={`${SHELL} flex flex-wrap items-center justify-between gap-x-6 gap-y-1 py-2`}>
           <div className="order-last w-full min-w-0 lg:order-first lg:w-auto lg:flex-1">
@@ -97,6 +100,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       <main id="main" className={`${SHELL} py-8`}>
         {children}
       </main>
+      </AdminToasts>
     </div>
     </body>
     </html>

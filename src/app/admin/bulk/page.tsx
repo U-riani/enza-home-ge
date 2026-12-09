@@ -1,3 +1,4 @@
+import { AdminPageHeader } from "@/components/admin/ui/primitives";
 import { NoPermission } from "@/components/admin/screen";
 import { TemplateDownload } from "@/components/admin/TemplateDownload";
 import { can } from "@/lib/admin-roles";
@@ -22,14 +23,8 @@ export default async function AdminBulk() {
   if (!can(who.role, "catalogue.edit")) return <NoPermission />;
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-[20px] font-semibold">სრული იმპორტი</h1>
-        <p className="mt-1 max-w-3xl text-[13px] font-light leading-6 text-black/60">
-          ერთი Excel ფაილით განაახლეთ პროდუქტის ტექსტები, ფასები და ფოტოები.
-          ჯერ ნახავთ ზუსტად რა შეიცვლება — და მხოლოდ შემდეგ ინახება.
-        </p>
-      </div>
+    <div className="ad-page">
+      <AdminPageHeader title="სრული იმპორტი" description="პროდუქტების ტექსტების, ფასებისა და ფოტოების მასობრივი განახლება. ცვლილებები დადასტურებამდე მოწმდება."/>
 
       {!ADMIN_DB_READY ? (
         <div className="border border-line bg-surface p-5 text-[13px] font-light leading-6">
@@ -40,8 +35,8 @@ export default async function AdminBulk() {
         </div>
       ) : (
         <>
-          <section className="border border-line bg-surface p-4">
-            <p className="text-[12px] font-medium">ფაილის აგება</p>
+          <details className="ad-card">
+            <summary className="cursor-pointer font-semibold">ინსტრუქცია — ფაილის აგება</summary>
             <ul className="mt-2 space-y-1 text-[11px] font-light leading-5 text-black/70">
               <li>
                 · პირველ სტრიქონში სათაურები. საჭიროა <strong className="font-medium">SKU</strong>{" "}
@@ -64,9 +59,9 @@ export default async function AdminBulk() {
                 გაზიარების ბმული არ გამოდგება და ცალკე აღინიშნება.
               </li>
             </ul>
-          </section>
+          </details>
 
-          <TemplateDownload kind="bulk" />
+          <TemplateDownload kind="bulk" modern />
 
           <BulkImport />
         </>

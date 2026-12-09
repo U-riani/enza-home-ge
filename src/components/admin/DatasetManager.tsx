@@ -1,5 +1,8 @@
 "use client";
 
+import { ImportDropzone, ImportSteps } from "./ui/imports";
+import { AdminAlert, AdminButton } from "./ui/primitives";
+import { AdminDialog } from "./ui/interactive";
 import { formatDateTime, formatNumber } from "@/lib/format";
 
 import { useEffect, useMemo, useState } from "react";
@@ -40,8 +43,11 @@ type Preview =
   | { kind: "inventory"; rows: number; records: unknown[]; warnings: string[]; errors: string[] }
   | { kind: "master"; rows: number; records: unknown[]; warnings: string[]; errors: string[] };
 
-export function DatasetManager({ dataset }: { dataset: Dataset }) {
+export function DatasetManager({ dataset, modern = false, canPublish = true }: { dataset: Dataset; modern?: boolean; canPublish?: boolean }) {
   // partial is the agreed default: a product absent from an upload keeps its price
+  const [loaded,setLoaded]=useState(false);
+  const [readError,setReadError]=useState<string|null>(null);
+  const [rollbackId,setRollbackId]=useState<string|null>(null);
   const [mode, setMode] = useState<ImportMode>("partial");
   const [file, setFile] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -101,18 +107,20 @@ export function DatasetManager({ dataset }: { dataset: Dataset }) {
   const nameList = useMemo(() => catalogue, [catalogue]);
 
   const refresh = async () => {
-    const [h, a] = await Promise.all([
-      fetch(`/api/admin/${dataset}/history`).then((r) => r.json()).catch(() => ({ history: [] })),
-      fetch(`/api/admin/${dataset}/publish?records=${dataset === "pricing" ? 1 : 0}`)
-        .then((r) => r.json()).catch(() => null),
-    ]);
-    setHistory(h.history ?? []);
-    setActive(a);
-    if (dataset === "pricing") setActivePrices((a?.records ?? []) as PriceRecord[]);
+    setLoaded(false);setReadError(null);
+    try {
+      const [hr,ar]=await Promise.all([fetch(`/api/admin/${dataset}/history`,{cache:"no-store"}),fetch(`/api/admin/${dataset}/publish?records=${dataset==="pricing"?1:0}`,{cache:"no-store"})]);
+      const [h,a]=await Promise.all([hr.json(),ar.json()]);
+      if(!hr.ok||!ar.ok||!Array.isArray(h.history)||!a||a.error||(dataset==="pricing"&&!Array.isArray(a.records)))throw new Error(a?.error??h?.error??"მოქმედი მონაცემები ვერ ჩაიტვირთა.");
+      setHistory(h.history.length===0 && Array.isArray(a.history)?a.history:h.history);setActive(a);
+      if(dataset==="pricing")setActivePrices(a.records as PriceRecord[]);
+      setLoaded(true);
+    }catch(e){setReadError(e instanceof Error?e.message:"მონაცემები ვერ ჩაიტვირთა.");}
   };
   useEffect(() => { void refresh(); /* eslint-disable-next-line */ }, [dataset]);
 
   async function onFile(f: File) {
+    if (!canPublish || busy || catalogueLoading || !loaded || readError) return;
     if (catalogueError) {
       // judging a price file against a catalogue we could not read would
       // report every row as unknown — better to refuse than to mislead
@@ -176,7 +184,7 @@ export function DatasetManager({ dataset }: { dataset: Dataset }) {
   }
 
   async function confirm() {
-    if (!preview) return;
+    if (!preview || !canPublish || busy || !loaded || readError) return;
     setBusy(true); setFatal(null);
     try {
       const records = preview.kind === "pricing" ? preview.records : preview.records;
@@ -190,7 +198,7 @@ export function DatasetManager({ dataset }: { dataset: Dataset }) {
         setFatal([json.error, ...(json.details ?? [])].filter(Boolean).join(" · "));
         return;
       }
-      setDone(`ახალი ვერსია გააქტიურდა — ${json.meta.recordCount} ჩანაწერი`);
+      setDone(`ახალი ვერსია გააქტიურდა — ${json.meta?.recordCount ?? records.length} ჩანაწერი`);
       setPreview(null);
       await refresh();
     } catch (e) {
@@ -201,6 +209,7 @@ export function DatasetManager({ dataset }: { dataset: Dataset }) {
   }
 
   async function rollback(id: string) {
+    if (!canPublish || busy || !loaded || readError) return;
     setBusy(true); setFatal(null);
     try {
       const res = await fetch(`/api/admin/${dataset}/rollback`, {
@@ -210,9 +219,9 @@ export function DatasetManager({ dataset }: { dataset: Dataset }) {
       });
       const json = await res.json();
       if (!res.ok) { setFatal(json.error ?? "დაბრუნება ვერ მოხერხდა"); return; }
-      setDone("წინა ვერსია აღდგენილია");
+      setDone("წინა ვერსია აღდგენილია");setPreview(null);setFile(null);setRollbackId(null);
       await refresh();
-    } finally {
+    } catch(e){setFatal(e instanceof Error?e.message:"დაბრუნება ვერ მოხერხდა.");} finally {
       setBusy(false);
     }
   }
@@ -224,9 +233,9 @@ export function DatasetManager({ dataset }: { dataset: Dataset }) {
 
   return (
     <div className="space-y-6">
-      <section className="border border-line bg-white p-5">
+      <section className={modern?"ad-card":"border border-line bg-white p-5"}>
         <h2 className="text-[15px] font-semibold">მიმდინარე მონაცემები</h2>
-        {active?.meta ? (
+        {readError ? <AdminAlert tone="danger">{readError}</AdminAlert> : !loaded ? <p role="status" className="ad-hint">იტვირთება…</p> : active?.meta ? (
           <p className="mt-2 text-[13px] font-light">
             ვერსია <strong>{active.meta.id}</strong> · {active.count} ჩანაწერი ·{" "}
             {formatDateTime(active.meta.publishedAt)} · ფაილი{" "}
@@ -240,8 +249,9 @@ export function DatasetManager({ dataset }: { dataset: Dataset }) {
         )}
       </section>
 
-      <section className="border border-line bg-white p-5">
+      {canPublish&&<section className={modern?"ad-card":"border border-line bg-white p-5"}>
         <h2 className="text-[15px] font-semibold">Excel-ის ატვირთვა</h2>
+        {modern&&<div className="mt-3"><ImportSteps step={done?4:busy&&preview?3:preview?2:1}/></div>}
         <div className="mt-3 border border-line bg-surface p-4 text-[12px] font-light leading-5">
           <p className="font-medium text-black">სავალდებულო სვეტები</p>
           <p>{REQUIRED[dataset]}</p>
@@ -253,8 +263,8 @@ export function DatasetManager({ dataset }: { dataset: Dataset }) {
           {(["partial", "full"] as ImportMode[]).map((m) => (
             <label key={m} className="mt-2 flex items-start gap-2 text-[12px] font-light">
               <input
-                type="radio" name="mode" checked={mode === m}
-                onChange={() => { setMode(m); setPreview(null); }}
+                type="radio" name="mode" checked={mode === m} disabled={busy}
+                onChange={() => { setMode(m); setPreview(null);setFile(null);setDone(null); }}
                 className="mt-[3px]"
               />
               <span>{MODE_LABEL[m]}</span>
@@ -262,17 +272,18 @@ export function DatasetManager({ dataset }: { dataset: Dataset }) {
           ))}
         </fieldset>
 
+        {modern?<div className="mt-4"><ImportDropzone onFile={onFile} disabled={busy||catalogueLoading||Boolean(catalogueError)||!loaded||Boolean(readError)} fileName={file} progress={busy?"მუშავდება…":null}/></div>:
         <label className="mt-4 flex cursor-pointer flex-col items-center justify-center border-2 border-dashed border-line-strong bg-white px-6 py-8 text-center transition-colors hover:border-black/40">
           <input
             type="file" accept=".xlsx,.xls,.csv" className="sr-only"
-            disabled={busy || Boolean(catalogueError)}
+            disabled={busy || catalogueLoading || !loaded || Boolean(readError) || Boolean(catalogueError)}
             onChange={(e) => { const f = e.target.files?.[0]; if (f) void onFile(f); e.target.value = ""; }}
           />
           <span className="text-[13px] font-medium">
             {catalogueError ? "ატვირთვა დროებით შეუძლებელია" : busy ? "მუშავდება…" : "აირჩიეთ Excel ფაილი"}
           </span>
           <span className="mt-1 text-[11px] font-light text-black/55">.xlsx, .xls ან .csv</span>
-        </label>
+        }</label>
 
       {catalogueError && (
         <div className="border border-sale bg-[#fdf1f1] p-4 text-[12px] font-light leading-5">
@@ -295,10 +306,10 @@ export function DatasetManager({ dataset }: { dataset: Dataset }) {
             ✓ {done}
           </p>
         )}
-      </section>
+      </section>}
 
-      {preview && (
-        <section className="border-2 border-black bg-white p-5">
+      {preview && canPublish && (
+        <section className={modern?"ad-card":"border-2 border-black bg-white p-5"}>
           <h2 className="text-[15px] font-semibold">იმპორტის შემოწმება</h2>
           <p className="mt-1 text-[12px] font-light text-black/60">
             ქვემოთ ნაჩვენებია რა შეიცვლება. დადასტურებამდე არაფერი შენახულა.
@@ -363,24 +374,24 @@ export function DatasetManager({ dataset }: { dataset: Dataset }) {
           <div className="mt-5 flex flex-wrap gap-3">
             <button
               onClick={() => { setPreview(null); setFile(null); }}
-              className="eh-btn eh-btn--outlined" disabled={busy}
+              className={modern?"ad-button ad-button-secondary":"eh-btn eh-btn--outlined"} disabled={busy}
             >
               გაუქმება
             </button>
-            <button onClick={confirm} className="eh-btn eh-btn--filled" disabled={busy}>
+            <button onClick={confirm} className={modern?"ad-button ad-button-primary":"eh-btn eh-btn--filled"} disabled={busy||!loaded||Boolean(readError)}>
               {busy ? "ქვეყნდება…" : "დადასტურება და გამოქვეყნება"}
             </button>
           </div>
         </section>
       )}
 
-      <section className="border border-line bg-white p-5">
+      <section className={modern?"ad-card":"border border-line bg-white p-5"}>
         <h2 className="text-[15px] font-semibold">იმპორტის ისტორია</h2>
-        {history.length === 0 ? (
+        {readError?<AdminAlert tone="danger">{readError}</AdminAlert>:!loaded?<p role="status" className="ad-hint">იტვირთება…</p>:history.length === 0 ? (
           <p className="mt-2 text-[13px] font-light text-black/60">ჯერ არაფერი აიტვირთა.</p>
         ) : (
-          <div className="mt-3 overflow-x-auto">
-            <table className="w-full min-w-[640px] text-[12px]">
+          <div className={modern?"ad-table-frame overflow-x-auto mt-3":"mt-3 overflow-x-auto"}>
+            <table className={modern?"ad-table min-w-[640px]":"w-full min-w-[640px] text-[12px]"}>
               <thead className="border-b border-line text-left font-medium">
                 <tr>
                   <th className="py-2">თარიღი</th><th>ფაილი</th><th>ჩანაწერი</th>
@@ -396,10 +407,10 @@ export function DatasetManager({ dataset }: { dataset: Dataset }) {
                     <td>{h.mode === "full" ? "სრული" : "ნაწილობრივი"}</td>
                     <td>{h.publishedBy}</td>
                     <td className="text-right">
-                      {i > 0 && (
+                      {canPublish && i > 0 && (
                         <button
-                          onClick={() => void rollback(h.id)}
-                          disabled={busy}
+                          onClick={() => modern?setRollbackId(h.id):void rollback(h.id)}
+                          disabled={busy||!loaded||Boolean(readError)||Boolean(preview)}
                           className="underline underline-offset-2 hover:text-enza-blue-deep"
                         >
                           ამ ვერსიაზე დაბრუნება
@@ -414,6 +425,7 @@ export function DatasetManager({ dataset }: { dataset: Dataset }) {
         )}
       </section>
 
+      {modern&&<AdminDialog open={rollbackId!==null} title="წინა ვერსიაზე დაბრუნება" onDismiss={()=>setRollbackId(null)} dismissDisabled={busy} footer={<><AdminButton disabled={busy} onClick={()=>setRollbackId(null)}>გაუქმება</AdminButton><AdminButton variant="danger" disabled={busy||!rollbackId} onClick={()=>{if(rollbackId)void rollback(rollbackId);}}>დადასტურება</AdminButton></>}><AdminAlert tone="warning">მოქმედი ფასების სია შეიცვლება არჩეული ვერსიით. ცვლილება საიტზე აისახება.</AdminAlert>{fatal&&<AdminAlert tone="danger">{fatal}</AdminAlert>}</AdminDialog>}
       <p className="text-[11px] font-light text-black/55">
         {DATASET_LABEL[dataset]} — ცვლილება მხოლოდ ამ ნაკრებს ეხება. დანარჩენი ორი
         მონაცემთა წყარო უცვლელი რჩება.

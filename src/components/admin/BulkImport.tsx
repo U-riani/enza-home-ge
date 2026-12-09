@@ -1,5 +1,7 @@
 "use client";
 
+import { ImportSteps, ImportDropzone } from "./ui/imports";
+import { AdminStats, AdminAlert, AdminButton, AdminStatus, AdminTable } from "./ui/primitives";
 import { useState } from "react";
 import { readWorkbook } from "@/lib/import/readWorkbook";
 import {
@@ -36,6 +38,8 @@ type Result =
   | { state: "unreachable"; row: BulkRow; sku: string; name: string; message: string };
 
 export function BulkImport() {
+  const [view,setView] = useState<"all"|"ready"|"unchanged"|"errors">("all");
+  const [page,setPage] = useState(1);
   const [stage, setStage] = useState<Stage>("idle");
   const [error, setError] = useState<string | null>(null);
   const [problems, setProblems] = useState<SheetProblem[]>([]);
@@ -59,6 +63,8 @@ export function BulkImport() {
   };
 
   const onFile = async (file: File) => {
+    if(stage==="reading"||stage==="applying")return;
+    setView("all");setPage(1);setProblems([]);setColumns([]);setProgress("");
     setStage("reading");
     setError(null);
     setResults([]);
@@ -84,7 +90,7 @@ export function BulkImport() {
       setStage("checked");
     } catch (err) {
       setError(err instanceof Error ? err.message : "ფაილი ვერ წაიკითხა.");
-      setStage("idle");
+      setStage("idle");setResults([]);setProgress("");
     }
   };
 
@@ -103,7 +109,7 @@ export function BulkImport() {
   };
 
   const apply = async () => {
-    if (ready.length === 0) return;
+    if (stage !== "checked" || ready.length === 0) return;
     setStage("applying");
     setError(null);
     let texts = 0;
@@ -144,8 +150,8 @@ export function BulkImport() {
       setDone({ texts, photos, prices: published, kept, failed });
       setStage("done");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "შენახვა ვერ დასრულდა.");
-      setStage("checked");
+      setError((err instanceof Error ? err.message : "შენახვა ვერ დასრულდა.")+" · ნაწილი შესაძლოა უკვე შენახულია; ხელახლა შეამოწმეთ ფაილი.");
+      setStage("idle");
     } finally {
       setProgress("");
     }
@@ -153,29 +159,15 @@ export function BulkImport() {
 
   const busy = stage === "reading" || stage === "applying";
 
+  const filtered = results.filter(r=>view==="all"||r.state===view||(view==="errors"&&r.state!=="ready"&&r.state!=="unchanged"));
+  const pages=Math.max(1,Math.ceil(filtered.length/50));
+  const current=Math.min(page,pages);
   return (
-    <div className="space-y-5">
-      <section className="border border-line bg-white p-5">
-        <div className="flex flex-wrap items-center gap-3">
-          <label className="eh-btn eh-btn--outlined !h-9 !px-4 !text-[12px] cursor-pointer">
-            ფაილის არჩევა
-            <input
-              type="file"
-              accept=".xlsx,.xls,.csv"
-              disabled={busy}
-              onChange={(e) => {
-                const f = e.target.files?.[0];
-                e.target.value = "";
-                if (f) void onFile(f);
-              }}
-              className="hidden"
-            />
-          </label>
-          {fileName && <span className="text-[12px] font-light text-black/60">{fileName}</span>}
-          {progress && <span className="text-[12px] font-light text-black/60">{progress}</span>}
-          {error && <span className="text-[12px] text-sale">{error}</span>}
-        </div>
-
+    <div className="ad-page">
+      <ImportSteps step={stage==="done"?4:stage==="applying"?3:stage==="checked"?2:1}/>
+      <section className="ad-card">
+        <ImportDropzone onFile={onFile} disabled={busy} fileName={fileName} progress={progress}/>
+        {error&&<div className="mt-3"><AdminAlert tone="danger">{error}</AdminAlert></div>}
         {columns.length > 0 && (
           <p className="mt-3 text-[11px] font-light leading-5 text-black/60">
             ფაილში ნაპოვნი სვეტები:{" "}
@@ -185,41 +177,35 @@ export function BulkImport() {
       </section>
 
       {problems.length > 0 && (
-        <div className="border border-[#e8c98a] bg-[#fdf6e6] p-3">
+        <div className="ad-alert ad-alert-warning">
           <p className="text-[12px] font-medium text-[#7a5a12]">
             ფაილის {problems.length} სტრიქონი არ წაკითხულა
           </p>
-          <ul className="mt-1 space-y-0.5 text-[11px] font-light leading-4 text-[#7a5a12]">
-            {problems.slice(0, 8).map((p) => <li key={p.row}>სტრიქონი {p.row}: {p.message}</li>)}
-            {problems.length > 8 && <li>…და კიდევ {problems.length - 8}</li>}
+          <ul className="mt-2 max-h-56 overflow-auto space-y-1 text-[12px]">
+            {problems.map((p) => <li key={p.row}>სტრიქონი {p.row}: {p.message}</li>)}
           </ul>
         </div>
       )}
 
       {results.length > 0 && (
         <section className="space-y-3">
-          <div className="flex flex-wrap gap-x-4 gap-y-1 text-[12px]">
-            <span>შეიცვლება: <strong className="font-medium">{counts.ready}</strong> პროდუქტი</span>
-            {counts.texts > 0 && <span className="text-black/70">ტექსტი: {counts.texts}</span>}
-            {counts.prices > 0 && <span className="text-black/70">ფასი: {counts.prices}</span>}
-            {counts.photos > 0 && <span className="text-black/70">ფოტო: {counts.photos}</span>}
-            {counts.unchanged > 0 && <span className="text-black/55">უცვლელი: {counts.unchanged}</span>}
-            {counts.unreachable > 0 && <span className="text-sale">ფოტო არ იხსნება: {counts.unreachable}</span>}
-            {counts.missing > 0 && <span className="text-sale">ვერ მოიძებნა: {counts.missing}</span>}
-            {counts.ambiguous > 0 && <span className="text-[#7a5a12]">ორაზროვანი: {counts.ambiguous}</span>}
-          </div>
-
-          <div className="max-h-[420px] overflow-y-auto border border-line">
-            <table className="w-full min-w-[760px] text-left text-[11px]">
+          <AdminStats items={[
+            {label:"მზადაა განახლებისთვის",value:counts.ready,icon:"check"},
+            {label:"უცვლელი",value:counts.unchanged},
+            {label:"პრობლემური ჩანაწერები",value:counts.unreachable+counts.missing+counts.ambiguous+problems.length,icon:"alert"},
+          ]}/>
+          <p className="ad-hint">ტექსტური ველები: {counts.texts} · ფასები: {counts.prices} · ფოტოები: {counts.photos}</p>
+          <div className="ad-actions">{(["all","ready","unchanged","errors"] as const).map(v=><AdminButton key={v} variant={view===v?"primary":"secondary"} aria-pressed={view===v} onClick={()=>{setView(v);setPage(1);}}>{({all:"ყველა",ready:"ცვლილებები",unchanged:"უცვლელი",errors:"შეცდომები"})[v]}</AdminButton>)}</div>
+          <AdminTable label="იმპორტის პრევიუ" className="min-w-[700px]">
               <thead className="sticky top-0 bg-surface text-[10px] uppercase tracking-[0.04em]">
                 <tr>
                   <th className="px-3 py-2 font-semibold">სტრ.</th>
                   <th className="px-3 py-2 font-semibold">პროდუქტი</th>
-                  <th className="px-3 py-2 font-semibold">რა შეიცვლება</th>
+                  <th className="px-3 py-2 font-semibold">რა შეიცვლება</th><th>სტატუსი</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">
-                {results.map((r) => {
+                {filtered.slice((current-1)*50,current*50).map((r) => {
                   const who = r.state === "missing" || r.state === "ambiguous"
                     ? (r.row.sku || r.row.name)
                     : `${(r as { sku: string }).sku} · ${(r as { name: string }).name}`;
@@ -246,22 +232,23 @@ export function BulkImport() {
                             {(r as { message: string }).message}
                           </span>
                         )}
-                      </td>
+                      </td><td><AdminStatus tone={r.state==="ready"?"success":r.state==="unchanged"?"neutral":"danger"}>{r.state==="ready"?"მზადაა":r.state==="unchanged"?"უცვლელი":"შეცდომა"}</AdminStatus></td>
                     </tr>
                   );
                 })}
-              </tbody>
-            </table>
-          </div>
+              {filtered.length===0&&<tr><td colSpan={4}>ჩანაწერი არ არის</td></tr>}</tbody>
+          </AdminTable>
+          <div className="ad-pagination"><span>{filtered.length} ჩანაწერი · გვერდი {current} / {pages}</span><div className="ad-actions"><AdminButton disabled={current<=1} onClick={()=>setPage(current-1)}>წინა</AdminButton><AdminButton disabled={current>=pages} onClick={()=>setPage(current+1)}>შემდეგი</AdminButton></div></div>
 
           <div className="flex flex-wrap items-center gap-3">
             <button
               onClick={() => void apply()}
-              disabled={busy || counts.ready === 0 || stage === "done"}
-              className="eh-btn eh-btn--filled !h-9 !px-4 !text-[12px]"
+              disabled={stage !== "checked" || counts.ready === 0}
+              className="ad-button ad-button-primary"
             >
               {counts.ready} პროდუქტის განახლება
             </button>
+            {(stage==="checked"||stage==="idle")&&<AdminButton onClick={()=>{setStage("idle");setResults([]);setProblems([]);setColumns([]);setFileName("");setError(null);}}>გაუქმება</AdminButton>}
             {done && (
               <span className="text-[12px] font-light">
                 შენახულია: ტექსტი <strong className="font-medium">{done.texts}</strong>

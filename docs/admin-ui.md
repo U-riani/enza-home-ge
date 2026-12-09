@@ -55,3 +55,22 @@ Verify manual covers and imported fallback, filters/back navigation, saving
 and restoring fields, switching tabs with drafts, moving/deleting categories,
 attaching/detaching variant members, and automatic grouping preview/confirm.
 Test mutations using disposable or staging data.
+
+## Phase III — Import and data management
+
+- Product Master: coverage cards, recent batches table and import tab with
+  upload/check/confirm/result stages. Cancellation checks the API result.
+- Bulk: shared dropzone, filterable paginated preview, problem rows, explicit
+  cancel and result. Batch writes remain non-atomic; after an interrupted
+  apply, upload and check the file again before retrying.
+- Pricing: default list, modal correction with the existing validation and
+  confirmation, dedicated import/history view, rollback confirmation. Leaving
+  the import view discards its unpublished browser preview. Missing active
+  prices block import preview rather than showing an invented baseline.
+- ERP coverage: coverage chart, priority groups and full paginated results.
+  A failed published-price read is now an error rather than classifying every
+  unlinked visible product as unpriced.
+
+No migration or mutation API change. Test all four pages with staging data,
+especially cancel, failed import reads, partial/full import, manual price
+correction, rollback and coverage group/export consistency.

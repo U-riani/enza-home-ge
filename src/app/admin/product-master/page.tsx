@@ -1,3 +1,5 @@
+import { AdminPageHeader, AdminStats, AdminCard, AdminTable, AdminStatus, AdminEmpty } from "@/components/admin/ui/primitives";
+import { AdminTabs } from "@/components/admin/ui/interactive";
 import { ADMIN_DB_READY } from "@/lib/admin-db";
 import { TemplateDownload } from "@/components/admin/TemplateDownload";
 import { read, firstError } from "@/lib/admin-read";
@@ -42,58 +44,21 @@ export default async function AdminProductMaster() {
   const batches = batchesRead.value;
   const failure = firstError(coverageRead, batchesRead);
 
-  return (
-    <div className="space-y-6">
-      {failure && <ReadFailure what="იმპორტის ისტორია" error={failure} />}
-
-      <div>
-        <h1 className="text-[20px] font-semibold">პროდუქტების მართვა (Product Master)</h1>
-        <p className="mt-1 text-[13px] font-light text-black/60">
-          ატვირთეთ Excel, ნახეთ რა შეიცვლება და მხოლოდ შემდეგ დაადასტურეთ.
-          დადასტურებამდე კატალოგში არაფერი იცვლება.
-        </p>
-      </div>
-
-      {/* 🔴 the sample is GENERATED from the parser's own column table, not
-          served from `public/`: the checked-in .xlsx that used to live here
-          could rename a column out from under `MASTER_FIELDS` with nothing
-          able to notice. `TemplateDownload` has the full reasoning. */}
-      <TemplateDownload kind="product-master" />
-
-      <p className="text-[12px] font-light">
-        <a href="/templates/README-product-master.txt" target="_blank" rel="noreferrer" className="underline underline-offset-4">
-          სვეტების სრული აღწერა (ტექსტი)
-        </a>
-      </p>
-
-      <ProductMasterImport
-        apexMapped={coverage?.with_apex_code ?? 0}
-        apexTotal={coverage?.products ?? 0}
-      />
-
-      {batches.length > 0 && (
-        <div className="border border-line">
-          <div className="border-b border-line bg-surface px-4 py-2 text-[12px] font-semibold uppercase tracking-[0.04em]">
-            ბოლო ჩატვირთვები
-          </div>
-          <ul className="divide-y divide-line text-[12px]">
-            {batches.map((b) => (
-              <li key={b.id} className="flex flex-wrap items-baseline gap-x-4 gap-y-1 px-4 py-2">
-                <span className="font-medium">{b.file_name}</span>
-                <span className="text-black/55">
-                  {new Date(b.created_at).toLocaleString("ka-GE")}
-                </span>
-                <span className={b.status === "APPLIED" ? "text-[#1b7a3d]" : "text-black/55"}>
-                  {b.status === "APPLIED" ? "დადასტურებული" : b.status === "STAGED" ? "მოლოდინში" : "გაუქმებული"}
-                </span>
-                <span className="font-light text-black/60">
-                  +{b.rows_created} / ~{b.rows_updated} / {b.rows_total} სტრიქონი
-                </span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-    </div>
-  );
+  return <div className="ad-page">
+    <AdminPageHeader title="პროდუქტები" description="Product Master — პროდუქტის ძირითადი მონაცემები და APEX-ის კოდები."/>
+    {failure && <ReadFailure what="პროდუქტები და იმპორტის ისტორია" error={failure}/>}
+    <AdminStats items={[
+      {label:"სულ პროდუქტი",value:coverage?.products??"—",icon:"package"},
+      {label:"ERP-თან დაკავშირებული",value:coverage?.with_apex_code??"—",icon:"check"},
+      {label:"დაუკავშირებელი",value:coverage?coverage.products-coverage.with_apex_code:"—",icon:"alert"},
+    ]}/>
+    <AdminCard>
+      <AdminTabs tabs={[
+        {id:"history",label:"ბოლო ჩატვირთვები",content:<div className="grid gap-3">
+          {batchesRead.error ? <ReadFailure what="იმპორტის ისტორია" error={batchesRead.error}/> : batches.length===0 ? <AdminEmpty title="იმპორტი ჯერ არ შესრულებულა"/> : <AdminTable label="იმპორტის ისტორია"><thead><tr><th>ფაილი</th><th>თარიღი</th><th>დამატებული</th><th>განახლებული</th><th>სულ სტრიქონი</th><th>სტატუსი</th></tr></thead><tbody>{batches.map(b=><tr key={b.id}><td className="font-medium break-all">{b.file_name}</td><td>{new Date(b.created_at).toLocaleString("ka-GE")}</td><td>{b.rows_created}</td><td>{b.rows_updated}</td><td>{b.rows_total}</td><td><AdminStatus tone={b.status==="APPLIED"?"success":b.status==="STAGED"?"warning":"neutral"}>{b.status==="APPLIED"?"დადასტურებული":b.status==="STAGED"?"მოლოდინში":"გაუქმებული"}</AdminStatus></td></tr>)}</tbody></AdminTable>}
+        </div>},
+        ...(can(who.role,"catalogue.import")?[{id:"import",label:"ახალი იმპორტი",content:<div className="grid gap-4"><TemplateDownload kind="product-master" modern/><a className="ad-back" href="/templates/README-product-master.txt" target="_blank" rel="noreferrer">სვეტების სრული აღწერა ↗</a><ProductMasterImport apexMapped={coverage?.with_apex_code??0} apexTotal={coverage?.products??0} coverageKnown={coverage!==null}/></div>}]:[]),
+      ]}/>
+    </AdminCard>
+  </div>;
 }

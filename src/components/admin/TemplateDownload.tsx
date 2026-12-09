@@ -28,7 +28,7 @@ import { NOTE_HEADER, NOTE_TEXT, TEMPLATES, type TemplateKind } from "@/lib/impo
  * of is gone.
  */
 
-export function TemplateDownload({ kind }: { kind: TemplateKind }) {
+export function TemplateDownload({ kind, modern = false }: { kind: TemplateKind; modern?: boolean }) {
   const template = TEMPLATES[kind];
   const [busy, setBusy] = useState(false);
   const [shown, setShown] = useState(false);
@@ -60,32 +60,34 @@ export function TemplateDownload({ kind }: { kind: TemplateKind }) {
   };
 
   return (
-    <div className="border border-line bg-surface p-4">
+    <div className={modern?"ad-card":"border border-line bg-surface p-4"}>
       <div className="flex flex-wrap items-center gap-3">
         <button
           type="button"
           onClick={download}
           disabled={busy}
-          className="eh-btn eh-btn--outlined !h-9 !px-4 !text-[12px] disabled:opacity-50"
+          className={modern?"ad-button ad-button-secondary":"eh-btn eh-btn--outlined !h-9 !px-4 !text-[12px] disabled:opacity-50"}
         >
           {busy ? "მზადდება…" : "Excel ნიმუშის ჩამოტვირთვა"}
         </button>
         <button
           type="button"
+          aria-expanded={shown}
           onClick={() => setShown((v) => !v)}
-          className="text-[12px] font-light underline underline-offset-4"
+          className={modern?"ad-button ad-button-ghost":"text-[12px] font-light underline underline-offset-4"}
         >
           {shown ? "სვეტების დამალვა" : `სვეტები (${template.columns.length})`}
         </button>
       </div>
 
-      <p className="mt-2 text-[12px] font-light leading-5 text-black/70">{template.hint}</p>
+      {(!modern||shown)&&<div><p className="mt-2 text-[12px] font-light leading-5 text-black/70">{template.hint}</p>
       <p className="mt-1 text-[12px] font-light leading-5 text-black/70">
         ფაილში პირველი სტრიქონი სათაურებია, მეორე — <strong className="font-medium text-black">შევსებული
         მაგალითი</strong>. მაგალითის იდენტიფიკატორი „{template.columns[0].sample}“-ია და
         იმპორტი მას გამორიცხავს, ანუ შემთხვევით ვერ აიტვირთება — მაგრამ რეალურ
         ატვირთვამდე მაინც ჩაანაცვლეთ ან წაშალეთ.
       </p>
+      </div>}
       {error && <p className="mt-2 text-[12px] text-sale">{error}</p>}
 
       {shown && (

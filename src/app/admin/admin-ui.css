@@ -128,3 +128,21 @@
 .admin-ui .ad-panel[hidden] { display:none !important; }
 .admin-ui .ad-editor-section { background:white; border:1px solid var(--ad-border); border-radius:12px; padding:16px; }
 @media(max-width:760px){.admin-ui .ad-category-layout,.admin-ui .ad-editor-grid{grid-template-columns:1fr}.admin-ui .ad-tree{max-height:45vh}}
+
+/* Phase III — import and diagnostic workspaces */
+.admin-ui .ad-import-steps { display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;list-style:none;padding:0;margin:0; }
+.admin-ui .ad-import-steps li { display:flex;align-items:center;gap:8px;padding:10px 6px;color:var(--ad-muted);font-size:12px;border-bottom:2px solid var(--ad-border); }
+.admin-ui .ad-step-number { width:30px;height:30px;display:inline-grid;place-items:center;flex-shrink:0;border-radius:50%;background:#eef1f4;font-weight:650; }
+.admin-ui .ad-import-steps .ad-step-active { color:var(--ad-primary);border-color:var(--ad-primary);font-weight:600; }
+.admin-ui .ad-step-active .ad-step-number { background:var(--ad-primary);color:white; }
+.admin-ui .ad-import-steps .ad-step-done { border-color:#17623a;color:#17623a; }
+.admin-ui .ad-step-done .ad-step-number { background:#e8f6ee; }
+.admin-ui .ad-dropzone { display:grid;justify-items:center;gap:12px;text-align:center;padding:32px 16px;border:2px dashed var(--ad-control-border);border-radius:12px;color:var(--ad-text);background:#f8fafc;overflow-wrap:anywhere; }
+.admin-ui .ad-dropzone-active { border-color:var(--ad-primary);background:#e9f2fa; }
+.admin-ui .ad-import-stats { display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px; }
+.admin-ui .ad-import-stat { border:1px solid var(--ad-border);border-radius:8px;padding:12px; }
+.admin-ui .ad-coverage-overview { display:flex;flex-wrap:wrap;align-items:center;gap:24px; }
+.admin-ui .ad-coverage-ring { width:150px;height:150px;border-radius:50%;padding:12px;flex-shrink:0; }
+.admin-ui .ad-coverage-ring>div { display:flex;flex-direction:column;justify-content:center;align-items:center;height:100%;border-radius:50%;background:white; }
+.admin-ui .ad-coverage-ring strong { font-size:26px;font-weight:650;font-variant-numeric:tabular-nums; }
+@media(max-width:640px){.admin-ui .ad-import-steps li{flex-direction:column;text-align:center;gap:5px}.admin-ui .ad-dropzone{padding:24px 12px}}

@@ -25,8 +25,7 @@ export async function coverage(): Promise<Coverage> {
     // the published price list, so "a customer can buy this today" is a fact
     // rather than an assumption
     selectAllAdmin<{ sku: string }>("v_active_prices?select=sku", "sku")
-      .then((rows) => new Set(rows.map((r) => r.sku)))
-      .catch(() => new Set<string>()),
+      .then((rows) => new Set(rows.map((r) => r.sku))),
   ]);
 
   const unlinked: CoverageProduct[] = products

@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { AdminPageHeader, AdminStats, AdminCard, AdminAlert } from "@/components/admin/ui/primitives";
 import { DatasetManager } from "@/components/admin/DatasetManager";
 import { TemplateDownload } from "@/components/admin/TemplateDownload";
 import { PriceTable } from "@/components/admin/PriceTable";
@@ -9,7 +11,7 @@ import { read } from "@/lib/admin-read";
 import { ReadFailure } from "@/components/admin/ReadFailure";
 import { priceTable, type PriceTableData } from "@/lib/price-table-admin";
 import {
-  EMPTY_PRICE_FILTER, filterPriceRows, parsePriceFilter, pricePageOf,
+  EMPTY_PRICE_FILTER, filterPriceRows, parsePriceFilter, pricePageOf, pricePages, priceFilterParams, discountPercent,
 } from "@/lib/price-table";
 
 export const dynamic = "force-dynamic";
@@ -51,30 +53,29 @@ export default async function AdminPricing({
     : { value: EMPTY, error: null };
 
   const all = filterPriceRows(table.value.rows, filter);
-
-  return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-[20px] font-semibold">ფასების მართვა</h1>
-        <p className="mt-1 text-[13px] font-light text-black/60">
-          ატვირთეთ ფასების Excel, ნახეთ რა შეიცვლება და მხოლოდ შემდეგ დაადასტურეთ.
-          დადასტურებამდე საიტზე არაფერი იცვლება.
-        </p>
-      </div>
-      <TemplateDownload kind="pricing" />
-
-      <DatasetManager dataset="pricing" />
-
-      {table.error && <ReadFailure what="ფასების სია" error={table.error} />}
-      {!table.error && ADMIN_DB_READY && (
-        <PriceTable
-          rows={pricePageOf(all, filter)}
-          total={all.length}
-          filter={filter}
-          priceError={table.value.priceError}
-          canEdit={can(who.role, "pricing.publish")}
-        />
-      )}
-    </div>
-  );
+  const current = {...filter,page:Math.min(filter.page,pricePages(all.length))};
+  const view = params.get("view")==="import"?"import":"prices";
+  const valid = ADMIN_DB_READY&&!table.error&&!table.value.priceError;
+  const priced=table.value.rows.filter(r=>r.price!==null).length;
+  const discounted=table.value.rows.filter(r=>discountPercent(r.price,r.oldPrice)!==null).length;
+  return <div className="ad-page">
+    <AdminPageHeader title="ფასები" description="მოქმედი ფასების მართვა, Excel-იმპორტი და ვერსიების ისტორია."/>
+    <AdminStats items={[
+      {label:"ფასიანი პროდუქტები",value:valid?priced:"—"},
+      {label:"ფასდაკლებით",value:valid?discounted:"—"},
+      {label:"ფასის გარეშე",value:valid?table.value.rows.length-priced:"—"},
+    ]}/>
+    <nav className="ad-actions" aria-label="ფასების სექციები">
+      <Link className={`ad-button ad-button-${view==="prices"?"primary":"secondary"}`} aria-current={view==="prices"?"page":undefined} href={"/admin/pricing"+priceFilterParams(current)}>პროდუქტების ფასები</Link>
+      <Link className={`ad-button ad-button-${view==="import"?"primary":"secondary"}`} aria-current={view==="import"?"page":undefined} href={"/admin/pricing"+(priceFilterParams(current)?priceFilterParams(current)+"&view=import":"?view=import")}>იმპორტი და ისტორია</Link>
+    </nav>
+    {!ADMIN_DB_READY?<AdminAlert tone="danger">მონაცემთა ბაზა არ არის კონფიგურირებული.</AdminAlert>:view==="import"?
+      <div className="grid gap-4">
+        <p className="ad-hint">სხვა სექციაზე გადასვლამდე დაასრულეთ ან გააუქმეთ იმპორტი. გამოუქვეყნებელი პრევიუ არ ინახება.</p>
+        {can(who.role,"pricing.publish")&&<TemplateDownload kind="pricing" modern/>}
+        <DatasetManager dataset="pricing" modern canPublish={can(who.role,"pricing.publish")}/>
+      </div>:
+      table.error?<ReadFailure what="ფასების სია" error={table.error}/>:
+      <AdminCard><PriceTable rows={pricePageOf(all,current)} total={all.length} filter={current} priceError={table.value.priceError} canEdit={can(who.role,"pricing.publish")}/></AdminCard>}
+  </div>;
 }

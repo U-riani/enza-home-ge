@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { renderToStaticMarkup } from "react-dom/server";
 import { AdminButton, AdminInput, AdminCheckbox, AdminPageHeader, AdminTable, AdminStatus, AdminEmpty, AdminPagination, AdminSearch } from "../src/components/admin/ui/primitives";
+import { ImportSteps, ImportDropzone } from "../src/components/admin/ui/imports";
 import { AdminTabs } from "../src/components/admin/ui/interactive";
 
 const button = renderToStaticMarkup(<AdminButton icon="plus">დამატება</AdminButton>);
@@ -27,3 +28,12 @@ assert.match(tabs, /aria-selected="false"/);
 assert.match(tabs, /role="tabpanel"/);
 assert.match(tabs, /hidden=""/);
 console.log("admin UI primitives: semantics, states and navigation");
+
+const importSteps = renderToStaticMarkup(<ImportSteps step={2}/>);
+assert.match(importSteps,/aria-current="step"/);
+assert.match(importSteps,/ad-step-done/);
+assert.match(importSteps,/ad-step-active/);
+const dropzone = renderToStaticMarkup(<ImportDropzone onFile={()=>{}} disabled fileName="prices.xlsx"/>);
+assert.match(dropzone,/prices\.xlsx/);
+assert.match(dropzone,/accept="\.xlsx,\.xls,\.csv"/);
+assert.match(dropzone,/disabled=""/);

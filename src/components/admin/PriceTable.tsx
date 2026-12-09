@@ -1,6 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { AdminDialog } from "./ui/interactive";
+import { AdminButton, AdminSearch, AdminTable, AdminStatus, AdminInput, AdminAlert, AdminPagination } from "./ui/primitives";
 import { useRouter } from "next/navigation";
 import { formatMoney } from "@/lib/format";
 import {
@@ -39,6 +41,7 @@ export function PriceTable({
 }) {
   const router = useRouter();
   const [query, setQuery] = useState(filter.query);
+  useEffect(()=>setQuery(filter.query),[filter.query]);
   const [editing, setEditing] = useState<string | null>(null);
   const [price, setPrice] = useState("");
   const [oldPrice, setOldPrice] = useState("");
@@ -60,6 +63,7 @@ export function PriceTable({
   };
 
   const save = async (row: PriceRow) => {
+    if (!canEdit || busy || priceError) return;
     const checked = validatePriceEdit(price, oldPrice);
     if (!checked.ok) { setError(checked.error); setConfirming(false); return; }
     if (!confirming) { setConfirming(true); setError(null); return; }
@@ -102,219 +106,46 @@ export function PriceTable({
   const from = total === 0 ? 0 : (filter.page - 1) * PRICE_PAGE_SIZE + 1;
   const to = Math.min(filter.page * PRICE_PAGE_SIZE, total);
 
-  return (
-    <section id="prices" className="space-y-3 border-t border-line pt-6">
-      <div>
-        <h2 className="text-[15px] font-semibold">პროდუქტების ფასები</h2>
-        <p className="mt-1 text-[12px] font-light leading-5 text-black/60">
-          მოძებნეთ SKU-თი, დასახელებით ან შტრიხკოდით. ფასის შეცვლა ქვეყნდება
-          მაშინვე — დანარჩენი პროდუქტების ფასები უცვლელი რჩება.
-        </p>
+  const selected=rows.find(r=>r.sku===editing);
+  const close=()=>{if(busy)return;setEditing(null);setConfirming(false);setError(null);};
+  return <section id="prices" className="grid gap-4">
+    <p className="ad-hint">ფასის შეცვლა მაშინვე ქვეყნდება; დანარჩენი პროდუქტების ფასები უცვლელი რჩება.</p>
+    {priceError&&<AdminAlert tone="danger">ფასები ვერ წაიკითხა: {priceError} — ფასის სვეტები არ არის სანდო.</AdminAlert>}
+    {done&&<AdminAlert tone="success">შენახულია — {done}</AdminAlert>}
+    <form className="ad-toolbar" onSubmit={e=>{e.preventDefault();go({query:query.trim()});}}>
+      <AdminSearch value={query} onChange={e=>setQuery(e.target.value)} placeholder="SKU · დასახელება · შტრიხკოდი" label="ფასების ძიება"/>
+      <AdminButton type="submit" variant="primary" icon="search">ძიება</AdminButton>
+      {filter.query&&<AdminButton onClick={()=>{setQuery("");go({query:""});}}>გასუფთავება</AdminButton>}
+    </form>
+    <div className="ad-actions">{(Object.keys(GROUP_LABEL) as PriceFilter["group"][]).map(g=><AdminButton key={g} variant={filter.group===g?"primary":"secondary"} aria-pressed={filter.group===g} onClick={()=>go({group:g})}>{GROUP_LABEL[g]}</AdminButton>)}</div>
+    <AdminTable label="პროდუქტების ფასები" className="min-w-[680px]">
+      <thead><tr><th>პროდუქტი</th><th className="text-right">საწყისი ფასი</th><th className="text-right">გასაყიდი ფასი</th><th className="text-right">ფასდაკლება</th>{canEdit&&<th>ქმედება</th>}</tr></thead>
+      <tbody>{rows.map(row=>{
+        const pct=discountPercent(row.price,row.oldPrice);
+        return <tr key={row.sku}>
+          <td><strong>{row.name}</strong><div className="ad-hint">SKU {row.sku}{row.barcode&&` · ${row.barcode}`}{!row.isVisible&&" · დამალული"}{!row.isActive&&" · არააქტიური"}</div></td>
+          <td className="text-right tabular-nums">{money(row.oldPrice)}</td>
+          <td className="text-right font-semibold tabular-nums">{row.price===null?"—":money(row.price)}</td>
+          <td className="text-right">{pct===null?"—":<AdminStatus tone="success">-{pct}%</AdminStatus>}</td>
+          {canEdit&&<td><AdminButton icon="edit" iconOnly aria-label={`ფასის შეცვლა: ${row.sku}`} disabled={Boolean(priceError)||busy} onClick={()=>open(row)}/></td>}
+        </tr>;
+      })}{rows.length===0&&<tr><td colSpan={canEdit?5:4}>პროდუქტი ვერ მოიძებნა.</td></tr>}</tbody>
+    </AdminTable>
+    <AdminPagination page={filter.page} pages={pages} summary={`${from}–${to} / ${total}`} previousHref={filter.page>1?`/admin/pricing${priceFilterParams(filter,{page:filter.page-1})}#prices`:undefined} nextHref={filter.page<pages?`/admin/pricing${priceFilterParams(filter,{page:filter.page+1})}#prices`:undefined}/>
+    {selected&&canEdit&&<AdminDialog open={true} title="ფასის რედაქტირება" onDismiss={close} dismissDisabled={busy} footer={<><AdminButton disabled={busy} onClick={close}>გაუქმება</AdminButton><AdminButton variant="primary" disabled={busy||Boolean(priceError)} onClick={()=>void save(selected)}>{busy?"ინახება…":confirming?"დადასტურება და გამოქვეყნება":"შენახვა"}</AdminButton></>}>
+      <div className="grid gap-4"><div><strong>{selected.name}</strong><p className="ad-hint">SKU: {selected.sku}</p></div>
+        <AdminInput id="price-old" label="საწყისი ფასი (₾)" inputMode="decimal" value={oldPrice} disabled={busy} hint="ცარიელი — ფასდაკლების გარეშე" onChange={e=>{setOldPrice(e.target.value);setConfirming(false);setError(null);}}/>
+        <AdminInput id="price-current" label="გასაყიდი ფასი (₾)" inputMode="decimal" value={price} disabled={busy} onChange={e=>{setPrice(e.target.value);setConfirming(false);setError(null);}}/>
+        <div className="ad-card">ფასდაკლება: <Preview price={price} oldPrice={oldPrice}/></div>
+        {confirming&&<AdminAlert tone="warning">დადასტურების შემდეგ ახალი ფასი მაშინვე გამოქვეყნდება საიტზე.</AdminAlert>}
+        {error&&<AdminAlert tone="danger">{error}</AdminAlert>}
       </div>
-
-      {priceError && (
-        <p className="border border-line-strong bg-white p-3 text-[12px] font-medium">
-          ფასები ვერ წაიკითხა: {priceError} — ქვემოთ ფასის სვეტები არ არის სანდო.
-        </p>
-      )}
-
-      <form
-        onSubmit={(e) => { e.preventDefault(); go({ query: query.trim() }); }}
-        className="flex flex-wrap items-end gap-2"
-      >
-        <label className="block">
-          <span className="mb-1 block text-[11px] font-medium">ძებნა</span>
-          <input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="SKU · დასახელება · შტრიხკოდი"
-            className="h-9 w-72 border border-line-strong px-2 text-[13px] outline-none focus:border-black"
-          />
-        </label>
-        <button type="submit" className="eh-btn eh-btn--outlined !h-9 !px-4 !text-[12px]">
-          ძებნა
-        </button>
-        {filter.query && (
-          <button
-            type="button"
-            onClick={() => { setQuery(""); go({ query: "" }); }}
-            className="text-[12px] font-light underline underline-offset-4"
-          >
-            გასუფთავება
-          </button>
-        )}
-        <span className="ml-auto text-[12px] font-light text-black/60">
-          ნაპოვნია <strong className="font-semibold text-black">{total}</strong>
-          {total > 0 && ` · ნაჩვენებია ${from}–${to}`}
-        </span>
-      </form>
-
-      <div className="flex flex-wrap gap-2">
-        {(Object.keys(GROUP_LABEL) as PriceFilter["group"][]).map((g) => (
-          <button
-            key={g}
-            onClick={() => go({ group: g })}
-            className={`border px-3 py-1 text-[12px] ${
-              filter.group === g ? "border-black bg-black text-white" : "border-line-strong bg-white"
-            }`}
-          >
-            {GROUP_LABEL[g]}
-          </button>
-        ))}
-      </div>
-
-      {error && <p className="text-[12px] text-sale">{error}</p>}
-      {done && <p className="text-[12px] text-black/70">შენახულია — {done}</p>}
-
-      <div className="overflow-x-auto">
-        <table className="w-full border-collapse text-[12px]">
-          <thead>
-            <tr className="border-y border-line text-left">
-              <th className="py-2 pr-3 font-medium">პროდუქტი</th>
-              <th className="py-2 pr-3 font-medium whitespace-nowrap">საწყისი ფასი</th>
-              <th className="py-2 pr-3 font-medium whitespace-nowrap">ფასდაკლებული</th>
-              <th className="py-2 pr-3 font-medium whitespace-nowrap">ფასდაკლება</th>
-              {canEdit && <th className="py-2 font-medium" />}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row) => {
-              const pct = discountPercent(row.price, row.oldPrice);
-              const isEditing = editing === row.sku;
-              return (
-                <tr key={row.sku} className="border-b border-line align-top">
-                  <td className="py-2 pr-3">
-                    <span className="font-medium">{row.name}</span>
-                    <span className="block text-[11px] font-light text-black/55">
-                      SKU {row.sku}
-                      {row.barcode && ` · ${row.barcode}`}
-                      {!row.isVisible && " · დამალული"}
-                      {!row.isActive && " · არააქტიური"}
-                    </span>
-                  </td>
-
-                  {isEditing ? (
-                    <>
-                      <td className="py-2 pr-3">
-                        <input
-                          inputMode="decimal"
-                          value={oldPrice}
-                          onChange={(e) => { setOldPrice(e.target.value); setConfirming(false); }}
-                          placeholder="—"
-                          className="h-8 w-24 border border-line-strong px-2 text-[12px] outline-none focus:border-black"
-                        />
-                      </td>
-                      <td className="py-2 pr-3">
-                        <input
-                          inputMode="decimal"
-                          value={price}
-                          onChange={(e) => { setPrice(e.target.value); setConfirming(false); }}
-                          className="h-8 w-24 border border-line-strong px-2 text-[12px] outline-none focus:border-black"
-                        />
-                      </td>
-                      <td className="py-2 pr-3 whitespace-nowrap">
-                        <Preview price={price} oldPrice={oldPrice} />
-                      </td>
-                      <td className="py-2">
-                        <div className="flex flex-wrap gap-1">
-                          <button
-                            onClick={() => void save(row)}
-                            disabled={busy}
-                            className="eh-btn eh-btn--filled !h-8 !px-3 !text-[11px]"
-                          >
-                            {confirming ? "დადასტურება" : "შენახვა"}
-                          </button>
-                          <button
-                            onClick={() => { setEditing(null); setConfirming(false); setError(null); }}
-                            className="eh-btn eh-btn--outlined !h-8 !px-3 !text-[11px]"
-                          >
-                            გაუქმება
-                          </button>
-                        </div>
-                        {confirming && (
-                          <p className="mt-1 text-[11px] leading-4">
-                            გამოქვეყნდება მაშინვე საიტზე.
-                          </p>
-                        )}
-                      </td>
-                    </>
-                  ) : (
-                    <>
-                      <td className="py-2 pr-3 whitespace-nowrap text-black/70">
-                        {money(row.oldPrice)}
-                      </td>
-                      <td className="py-2 pr-3 whitespace-nowrap font-semibold">
-                        {row.price === null
-                          ? <span className="font-light text-black/55">ფასის გარეშე</span>
-                          : money(row.price)}
-                      </td>
-                      <td className="py-2 pr-3 whitespace-nowrap">
-                        {/* „0%" is never shown: a product with no promotion is
-                            not discounted by zero, it is not discounted. */}
-                        {pct === null ? <span className="text-black/55">—</span> : `-${pct}%`}
-                      </td>
-                      {canEdit && (
-                        <td className="py-2">
-                          <button
-                            onClick={() => open(row)}
-                            className="eh-btn eh-btn--outlined !h-8 !px-3 !text-[11px]"
-                          >
-                            შეცვლა
-                          </button>
-                        </td>
-                      )}
-                    </>
-                  )}
-                </tr>
-              );
-            })}
-            {rows.length === 0 && (
-              <tr>
-                <td colSpan={canEdit ? 5 : 4} className="py-4 text-[12px] font-light text-black/55">
-                  {filter.query
-                    ? `„${filter.query}“ — არაფერი მოიძებნა.`
-                    : "ამ ფილტრით პროდუქტი არ არის."}
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
-
-      {pages > 1 && (
-        <div className="flex flex-wrap items-center gap-2 text-[12px]">
-          <button
-            onClick={() => router.push(`/admin/pricing${priceFilterParams(filter, { page: filter.page - 1 })}#prices`)}
-            disabled={filter.page <= 1}
-            className="eh-btn eh-btn--outlined !h-8 !px-3 !text-[11px] disabled:opacity-40"
-          >
-            წინა
-          </button>
-          <span className="font-light text-black/60">
-            გვერდი {filter.page} / {pages}
-          </span>
-          <button
-            onClick={() => router.push(`/admin/pricing${priceFilterParams(filter, { page: filter.page + 1 })}#prices`)}
-            disabled={filter.page >= pages}
-            className="eh-btn eh-btn--outlined !h-8 !px-3 !text-[11px] disabled:opacity-40"
-          >
-            შემდეგი
-          </button>
-        </div>
-      )}
-    </section>
-  );
+    </AdminDialog>}
+  </section>;
 }
-
-/** The percentage the typed figures would produce, before anything is saved. */
-function Preview({ price, oldPrice }: { price: string; oldPrice: string }) {
-  const checked = validatePriceEdit(price, oldPrice);
-  if (!checked.ok) return <span className="text-sale">{checked.error}</span>;
-  const pct = discountPercent(checked.value.price, checked.value.oldPrice);
-  return (
-    <span>
-      {pct === null ? "—" : `-${pct}%`}
-      {checked.note && <span className="block text-[11px] font-light text-black/60">{checked.note}</span>}
-    </span>
-  );
+function Preview({ price,oldPrice }:{price:string;oldPrice:string}){
+  const checked=validatePriceEdit(price,oldPrice);
+  if(!checked.ok)return <span className="ad-field-error">{checked.error}</span>;
+  const pct=discountPercent(checked.value.price,checked.value.oldPrice);
+  return <><strong>{pct===null?"—":`-${pct}%`}</strong>{checked.value.oldPrice!==null&&<p className="ad-hint">სხვაობა: {formatMoney(checked.value.oldPrice-checked.value.price)}</p>}{checked.note&&<p className="ad-hint">{checked.note}</p>}</>;
 }

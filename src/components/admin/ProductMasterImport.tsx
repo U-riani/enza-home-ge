@@ -1,5 +1,7 @@
 "use client";
 
+import { ImportSteps, ImportDropzone } from "./ui/imports";
+import { AdminAlert } from "./ui/primitives";
 import { useState } from "react";
 import { formatNumber } from "@/lib/format";
 import { useRouter } from "next/navigation";
@@ -34,22 +36,25 @@ type ProblemRow = {
  * is therefore the classification of the very rows that will be written — not
  * a guess made before the upload.
  */
-export function ProductMasterImport({ apexMapped, apexTotal }: {
+export function ProductMasterImport({ apexMapped, apexTotal, coverageKnown = true }: {
   apexMapped: number;
   apexTotal: number;
+  coverageKnown?: boolean;
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [staged, setStaged] = useState<Staged | null>(null);
+  const [problemReadFailed,setProblemReadFailed]=useState(false);
   const [problems, setProblems] = useState<ProblemRow[]>([]);
   const [applied, setApplied] = useState<{ created: number; updated: number } | null>(null);
 
   const onFile = async (file: File) => {
+    if (busy || staged) return;
     setBusy("ფაილი იკითხება…");
     setError(null);
     setApplied(null);
-    setProblems([]);
+    setProblems([]);setProblemReadFailed(false);
     try {
       const sheet = await readWorkbook(file);
       const parse = parseProductMasterSheet(sheet);
@@ -78,8 +83,11 @@ export function ProductMasterImport({ apexMapped, apexTotal }: {
       }
       setStaged({ batchId: data.batchId, counts: data.counts, parse, fileName: file.name });
 
-      const probs = await fetch(`/api/admin/master/rows?batchId=${data.batchId}`).then((r) => r.json());
-      setProblems(Array.isArray(probs.rows) ? probs.rows : []);
+      setProblemReadFailed(true);
+      const problemResponse = await fetch(`/api/admin/master/rows?batchId=${data.batchId}`);
+      const probs = await problemResponse.json();
+      if (!problemResponse.ok || !Array.isArray(probs.rows)) throw new Error(probs.error ?? "პრობლემური სტრიქონები ვერ ჩაიტვირთა.");
+      setProblems(probs.rows);setProblemReadFailed(false);
     } catch (e) {
       setError(e instanceof Error ? e.message : "ფაილი ვერ წაიკითხა.");
     } finally {
@@ -88,7 +96,7 @@ export function ProductMasterImport({ apexMapped, apexTotal }: {
   };
 
   const apply = async () => {
-    if (!staged) return;
+    if (!staged || busy || problemReadFailed) return;
     setBusy("ინახება…");
     setError(null);
     try {
@@ -105,6 +113,8 @@ export function ProductMasterImport({ apexMapped, apexTotal }: {
       setApplied({ created: data.created ?? 0, updated: data.updated ?? 0 });
       setStaged(null);
       router.refresh();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "დადასტურების შედეგი ვერ წავიკითხეთ. გადაამოწმეთ იმპორტის ისტორია.");
     } finally {
       setBusy(null);
     }
@@ -112,13 +122,15 @@ export function ProductMasterImport({ apexMapped, apexTotal }: {
 
   const cancel = async () => {
     if (!staged) return;
-    await fetch("/api/admin/master/cancel", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ batchId: staged.batchId }),
-    });
-    setStaged(null);
-    setProblems([]);
+    setBusy("უქმდება…");setError(null);
+    try {
+      const res=await fetch("/api/admin/master/cancel",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({batchId:staged.batchId})});
+      const data=await res.json();
+      if(!res.ok||!data.ok)throw new Error(data.error??"გაუქმება ვერ მოხერხდა.");
+      setStaged(null);setProblems([]);router.refresh();
+    }catch(e){setError(e instanceof Error?e.message:"გაუქმება ვერ მოხერხდა.");}
+    finally{setBusy(null);}
+
   };
 
   const willChange = staged ? staged.counts.created + staged.counts.updated : 0;
@@ -126,10 +138,10 @@ export function ProductMasterImport({ apexMapped, apexTotal }: {
   return (
     <div className="space-y-6">
       {/* why this screen matters right now */}
-      <div className="border border-line bg-surface p-4 text-[12px] font-light leading-5">
+      <div className="ad-alert ad-alert-info">
         <p>
           <strong className="font-medium">APEX-ის კოდი:</strong>{" "}
-          {formatNumber(apexMapped)} / {formatNumber(apexTotal)} პროდუქტზე.
+          {coverageKnown ? `${formatNumber(apexMapped)} / ${formatNumber(apexTotal)} პროდუქტზე.` : "მონაცემები ვერ ჩაიტვირთა."}
         </p>
         <p className="mt-1 text-black/70">
           სპეციფიკაციის §10-ით APEX-სა და საიტს შორის ერთადერთი დასაშვები კავშირი
@@ -138,31 +150,13 @@ export function ProductMasterImport({ apexMapped, apexTotal }: {
         </p>
       </div>
 
-      {!staged && (
-        <label className="block cursor-pointer border border-dashed border-line-strong p-8 text-center">
-          <input
-            type="file"
-            accept=".xlsx,.xls,.csv"
-            className="hidden"
-            onChange={(e) => {
-              const f = e.target.files?.[0];
-              if (f) void onFile(f);
-              e.target.value = "";
-            }}
-          />
-          <span className="text-[13px] font-medium">Excel / CSV ფაილის არჩევა</span>
-          <span className="mt-1 block text-[12px] font-light text-black/55">
-            სავალდებულოა მხოლოდ SKU-ის სვეტი. დანარჩენი სვეტები არჩევითია — ცარიელი
-            უჯრა არსებულ მნიშვნელობას არ შლის.
-          </span>
-        </label>
-      )}
-
-      {busy && <p className="text-[13px] font-light text-black/60">{busy}</p>}
-      {error && <p className="border border-sale/40 bg-sale/5 p-3 text-[12px] text-sale">{error}</p>}
-
+      <ImportSteps step={applied?4:busy==="ინახება…"?3:staged?2:1}/>
+      {!staged && <ImportDropzone onFile={onFile} disabled={Boolean(busy)} progress={busy}/>}
+      {staged&&busy&&<p role="status" className="ad-hint">{busy}</p>}
+      {error&&<AdminAlert tone="danger">{error}</AdminAlert>}
+      {staged&&problemReadFailed&&!busy&&<AdminAlert tone="warning">შემოწმების დეტალები ვერ ჩაიტვირთა. გააუქმეთ იმპორტი და ატვირთეთ ფაილი ხელახლა.</AdminAlert>}
       {applied && (
-        <div className="border border-line p-4 text-[13px]">
+        <div className="ad-alert ad-alert-success">
           <p className="font-medium">ჩატვირთვა დასრულდა.</p>
           <p className="mt-1 font-light text-black/70">
             განახლდა {applied.updated}, დაემატა {applied.created} (ახალი პროდუქტი იქმნება
@@ -173,11 +167,11 @@ export function ProductMasterImport({ apexMapped, apexTotal }: {
 
       {staged && (
         <div className="space-y-4">
-          <div className="border border-line">
+          <div className="ad-card">
             <div className="border-b border-line bg-surface px-4 py-2 text-[12px] font-semibold uppercase tracking-[0.04em]">
               პრევიუ — {staged.fileName}
             </div>
-            <div className="grid grid-cols-2 gap-px bg-line sm:grid-cols-3 lg:grid-cols-6">
+            <div className="ad-import-stats">
               <Stat label="სულ" value={staged.counts.total} />
               <Stat label="დაემატება" value={staged.counts.created} tone="good" />
               <Stat label="განახლდება" value={staged.counts.updated} tone="good" />
@@ -187,7 +181,7 @@ export function ProductMasterImport({ apexMapped, apexTotal }: {
             </div>
           </div>
 
-          <div className="border border-line p-4">
+          <div className="ad-card">
             <p className="text-[12px] font-semibold uppercase tracking-[0.04em]">ამოცნობილი სვეტები</p>
             <ul className="mt-2 grid gap-x-6 gap-y-1 text-[12px] font-light sm:grid-cols-2">
               {(Object.keys(MASTER_FIELDS) as MasterField[]).map((f) => (
@@ -223,12 +217,12 @@ export function ProductMasterImport({ apexMapped, apexTotal }: {
           <div className="flex flex-wrap gap-3">
             <button
               onClick={() => void apply()}
-              disabled={Boolean(busy) || willChange === 0}
-              className="eh-btn eh-btn--filled"
+              disabled={Boolean(busy) || willChange === 0 || problemReadFailed}
+              className="ad-button ad-button-primary"
             >
               {willChange === 0 ? "ცვლილება არ არის" : `დადასტურება — ${willChange} ცვლილება`}
             </button>
-            <button onClick={() => void cancel()} disabled={Boolean(busy)} className="eh-btn eh-btn--outlined">
+            <button onClick={() => void cancel()} disabled={Boolean(busy)} className="ad-button ad-button-secondary">
               გაუქმება
             </button>
           </div>
@@ -246,7 +240,7 @@ function Stat({ label, value, tone }: { label: string; value: number; tone?: "go
   const colour =
     tone === "good" ? "text-[#1b7a3d]" : tone === "bad" ? "text-sale" : tone === "warn" ? "text-[#9a6b00]" : "";
   return (
-    <div className="bg-white px-4 py-3">
+    <div className="ad-import-stat">
       <p className="text-[11px] font-light uppercase tracking-[0.04em] text-black/55">{label}</p>
       <p className={`text-[18px] font-semibold ${colour}`}>{formatNumber(value)}</p>
     </div>

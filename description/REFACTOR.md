@@ -98,3 +98,18 @@ node scripts/export-legacy-catalogue.mjs --out=catalogue-01
 ```
 
 Eight allowlisted catalogue tables are exported intact into legacy-exports/catalogue-01/. The manifest retains the source URLs and all admin/catalogue references, with admin images first and the gallery primary first within the remaining gallery. Paths are planned SKU/SKU_01.webp values, not existing objects. Unsafe SKU paths and invalid URLs are flagged. No image is fetched, converted or uploaded by this phase. Product UUID, slug, SKU, flags and source barcode are not modified. The user's legacy SKU-as-barcode rule will be verified against ERP before writing missing barcodes. The completion report contains counts, image issues and SHA-256 hashes of export files. New export folder names are required for retries. An incomplete folder without a report is not a completed export. No customer, staff, order, secret, payment, inventory, promotion or settings tables are exported. Product metadata can still contain staff attribution; keep exports private. REST pages do not provide a transaction snapshot; export during a stable editing interval. Image reuse rights, controlled storage and final migration rules remain to be confirmed.
+
+## Legacy image download (local files only)
+The exporter completed in the operator's environment with 11,870 planned image entries and zero manifest issues. Compare catalogue counts to exact source SQL counts before import. This next script verifies the manifest hash, lists image hosts without network access in inspect mode, and only downloads with explicit authorization. It does not read any environment file or use database credentials. Confirm rights to copy and serve the assets, and review additional hostnames before adding repeated --allow-host flags. The Turkish Akinon CDN is the initial allowed host; redirects are refused and HTTP 429 stops the run. Do not bypass access controls.
+
+```powershell
+python scripts/download-legacy-images.py catalogue-01 --inspect
+python -m venv .venv-media
+.\.venv-media\Scripts\python.exe -m pip install -r scripts/requirements-media.txt
+.\.venv-media\Scripts\python.exe -m unittest discover -s tests -p test_legacy_images.py
+.\.venv-media\Scripts\python.exe scripts/download-legacy-images.py catalogue-01 --limit 20 --authorized
+# Review pilot images and report first; confirm sufficient disk space.
+.\.venv-media\Scripts\python.exe scripts/download-legacy-images.py catalogue-01 --all --authorized
+```
+
+Original bytes are retained under original-images/, converted images under images/SKU/SKU_01.webp, receipts under image-receipts/. WebP quality 85, maximum 2000x2000 without upscaling, EXIF orientation applied. Animated or unsupported images require review. Each receipt includes checksums; reruns reuse only verified pairs. Run one process per export folder. image-download-report.json describes the latest selected run, not cumulative progress; complete is true only for a successfully verified full manifest. Do not commit these files. Storage upload and URL/path remapping are separate phases; no database writes occur here.

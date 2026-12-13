@@ -13,8 +13,8 @@ client.on("notice",n=>{if(n.severity==="NOTICE")console.log(n.message);});
 const tests=["supabase/tests/erp_component_drafts.sql","supabase/tests/component_inventory_allocations.sql"];
 await client.connect();
 try{
-  const {rows}=await client.query("select current_database() as db, current_user as role, to_regprocedure('public.reserve_component_order(uuid)') as allocator");
-  if(rows[0]?.db!=="postgres"||rows[0]?.role!=="postgres"||!rows[0]?.allocator)throw new Error("Local database or migration 0045 not ready.");
+  const {rows}=await client.query("select current_database() as db, current_user as role, to_regprocedure('public.search_erp_group(text,text)') as allocator");
+  if(rows[0]?.db!=="postgres"||rows[0]?.role!=="postgres"||!rows[0]?.allocator)throw new Error("Local database or migration 0046 not ready.");
   for(const path of tests){
     console.log("Running",path);
     try{await client.query(await readFile(new URL("../"+path,import.meta.url),"utf8"));}

@@ -18,8 +18,8 @@ begin
   end if;
   delete from public.erp_component_feed;
   v_feed:=jsonb_build_object('complete',true,'captured_at',now()::text,
-    'items',jsonb_build_array(jsonb_build_object('erp_id',a,'barcode','0001','article_code','TOP','inner_code','001','name','Top'),
-      jsonb_build_object('erp_id',b,'barcode','0002','article_code','LEG','inner_code','002','name','Leg')),
+    'items',jsonb_build_array(jsonb_build_object('erp_id',a,'barcode','0001','internal_code','TABLE','secondary_barcode','001','master_product_id','MASTER','name','Top'),
+      jsonb_build_object('erp_id',b,'barcode','0002','internal_code','TABLE','secondary_barcode','002','master_product_id','MASTER','name','Leg')),
     'warehouses',jsonb_build_array(jsonb_build_object('warehouse_id',wa,'name','A','sellable',true),jsonb_build_object('warehouse_id',wb,'name','B','sellable',true)),
     'stock',jsonb_build_array(jsonb_build_object('erp_id',a,'warehouse_id',wa,'quantity',2),
       jsonb_build_object('erp_id',b,'warehouse_id',wa,'quantity',8),
@@ -53,7 +53,7 @@ begin
   if exists(select 1 from public.order_item_component_allocations where order_item_id=oi2) then raise exception 'partial failed allocation persisted'; end if;
   update public.erp_items set barcode='CHANGED' where erp_id=a;
   perform public.save_component_draft(sku1,1,jsonb_build_array(jsonb_build_object('erp_id',a,'required_quantity',2)),'test');
-  if not exists(select 1 from public.order_item_component_allocations where order_item_id=oi1 and erp_id=a and barcode_at_purchase='0001' and required_per_unit=1) then raise exception 'snapshot changed with mapping'; end if;
+  if not exists(select 1 from public.order_item_component_allocations where order_item_id=oi1 and erp_id=a and barcode_at_purchase='0001' and internal_code_at_purchase='TABLE' and secondary_barcode_at_purchase='001' and master_product_id_at_purchase='MASTER' and required_per_unit=1) then raise exception 'snapshot changed with mapping'; end if;
   if jsonb_array_length(public.read_order_component_allocations(o1))<>2 then raise exception 'order snapshot API missing rows'; end if;
   raise notice 'Component inventory and allocation tests passed';
 end;

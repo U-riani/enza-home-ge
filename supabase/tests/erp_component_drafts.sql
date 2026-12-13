@@ -25,7 +25,7 @@ begin
   insert into public.products(slug,sku,name_ka,is_visible,is_active)
     values(v_sku,v_sku,'Synthetic ERP mapping test',false,false)
     returning id into v_id;
-  insert into public.erp_items(erp_id,barcode,article_code,inner_code,name)
+  insert into public.erp_items(erp_id,barcode,internal_code,secondary_barcode,name)
     values(v_first,v_code,'test-article-'||v_suffix,'test-inner-'||v_suffix,'First part'),
           (v_second,v_code,'test-article-'||v_suffix,null,'Second part');
   if (select count(*) from public.search_erp_items(v_code)) <> 2
@@ -33,6 +33,11 @@ begin
     or (select count(*) from public.search_erp_items('test-inner-'||v_suffix)) <> 1 then
     raise exception 'identifier lookup did not preserve ambiguous or exact matches';
   end if;
+  if (select count(*) from public.search_erp_group('internal_code','test-article-'||v_suffix)) <> 2
+    or (select count(*) from public.search_erp_group('secondary_barcode','test-inner-'||v_suffix)) <> 1
+    or (select count(*) from public.search_erp_group('internal_code','')) <> 0
+    or has_function_privilege('anon','public.search_erp_group(text,text)','EXECUTE')
+    then raise exception 'group search failed'; end if;
   v_result := public.get_component_draft(v_sku);
   if (v_result->>'revision')::int <> 0 or jsonb_array_length(v_result->'components') <> 0 then
     raise exception 'incorrect empty draft';

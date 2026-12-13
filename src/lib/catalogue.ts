@@ -14,6 +14,7 @@ import { georgianSpellings } from "@/lib/translit";
 import { applyOverrides, withAdminImages } from "@/lib/overrides";
 import { resolveSizeName } from "@/lib/size-filter";
 import { photoList } from "@/lib/product-photos";
+import { applyGalleryPreference, type GalleryPreference } from "@/lib/product-gallery";
 import { resolveProductImages, storageImageIndex, ownedImageIndex, appendOwnedImages, type OwnedImage, type StorageImageLink } from "@/lib/product-image-storage";
 import { variantFactsOf, type VariantFacts } from "@/lib/variants";
 import {
@@ -170,7 +171,7 @@ async function assemble(
   const only = filtered ? `&product_id=in.${inList(ids)}` : "";
   const read = filtered ? selectSome : selectAll;
 
-  const [images, colors, attrs, cats, storageLinks, ownedImages] = await Promise.all([
+  const [images, colors, attrs, cats, storageLinks, ownedImages, galleryPreferences] = await Promise.all([
     read<ImageRow>(
       `product_images?select=product_id,url,sort_order${only}&order=product_id,sort_order,id`,
       CATALOGUE_TTL,
@@ -210,6 +211,7 @@ async function assemble(
     // A complete paginated read even for narrow product selections.
     selectAll<StorageImageLink>(`product_image_storage_links?select=product_id,source_url,storage_path${only}&order=product_id,source_url`, CATALOGUE_TTL),
     selectAll<OwnedImage>(`product_owned_images?select=product_id,storage_path,position${only}&order=product_id,position,storage_path`, CATALOGUE_TTL),
+    selectAll<GalleryPreference>(`product_gallery_preferences?select=product_id,ordered_paths,hidden_paths${only}&order=product_id`, CATALOGUE_TTL),
   ]);
 
   /**
@@ -226,6 +228,7 @@ async function assemble(
 
   const storedBy = storageImageIndex(storageLinks ?? []);
   const ownedBy = ownedImageIndex(ownedImages??[],process.env.NEXT_PUBLIC_SUPABASE_URL);
+  const galleryBy=new Map((galleryPreferences??[]).map(p=>[p.product_id,p]));
   const imgBy = new Map<string, string[]>();
   for (const i of images ?? []) {
     const list = imgBy.get(i.product_id) ?? [];
@@ -323,10 +326,10 @@ async function assemble(
      * brand published, and an owner replacing the main shot is not saying the
      * rest are wrong — they are still the gallery on the product page.
      */
-    images: appendOwnedImages(resolveProductImages(
+    images: applyGalleryPreference(appendOwnedImages(resolveProductImages(
       withAdminImages(photoList(r.admin_image_urls, r.admin_image_url), imgBy.get(r.id) ?? []),
       storedBy.get(r.id), process.env.NEXT_PUBLIC_SUPABASE_URL,
-    ),ownedBy.get(r.id)),
+    ),ownedBy.get(r.id)),galleryBy.get(r.id),process.env.NEXT_PUBLIC_SUPABASE_URL),
     video: r.video_url,
     /**
      * A curated swatch wins; otherwise the product's own colour name becomes

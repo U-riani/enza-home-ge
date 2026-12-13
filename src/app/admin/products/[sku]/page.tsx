@@ -15,6 +15,7 @@ import { ProductErpMapping } from "@/components/admin/ProductErpMapping";
 import { ProductEditor, type FieldState } from "@/components/admin/ProductEditor";
 import { ProductExtras } from "@/components/admin/ProductExtras";
 import { ProductSizeGroup } from "@/components/admin/ProductSizeGroup";
+import { ProductStorageGallery } from "@/components/admin/ProductStorageGallery";
 import { ProductPhoto } from "@/components/admin/ProductPhoto";
 import { ProductVisibility } from "@/components/admin/ProductVisibility";
 import { ProductEnglish, type EnglishState } from "@/components/admin/ProductEnglish";
@@ -95,7 +96,7 @@ export default async function AdminProduct({
       <Link href={back} className="ad-back"><AdminIcon name="left"/> პროდუქტების სიაში დაბრუნება</Link>
       <AdminCard>
         <div className="flex flex-wrap items-center gap-4">
-          <ProductThumbnail src={edit.adminPreviews[0]?.previewUrl ?? edit.catalogueImage} large/>
+          <ProductThumbnail src={edit.effectiveGallery[0] ?? null} large/>
           <div className="min-w-0 flex-1">
             <AdminPageHeader title={edit.overrides.name_ka?.value ?? edit.product.name_ka ?? edit.product.sku}
               description={<>SKU: {edit.product.sku} <span className="ml-2"><AdminStatus tone={edit.product.is_visible && edit.product.is_active ? "success" : "neutral"}>{!edit.product.is_active ? "არააქტიური" : edit.product.is_visible ? "ხილული" : "დამალული"}</AdminStatus></span></>}
@@ -108,7 +109,7 @@ export default async function AdminProduct({
       <AdminCard>
         <AdminTabs tabs={[
           {id:"info",label:"ძირითადი ინფორმაცია",content:<div className="grid gap-4"><ProductVisibility sku={edit.product.sku} isVisible={edit.product.is_visible} isActive={edit.product.is_active}/><ProductEditor sku={edit.product.sku} fields={fields}/></div>},
-          {id:"photos",label:"ფოტოები",content:<ProductPhoto sku={edit.product.sku} adminUrls={photos} cataloguePreviews={edit.cataloguePreviews} adminPreviews={edit.adminPreviews} imageLinksError={edit.imageLinksError}/>},
+          {id:"photos",label:"ფოტოები",content:<div className="space-y-4"><ProductStorageGallery key={edit.product.id} productId={edit.product.id} origin={process.env.NEXT_PUBLIC_SUPABASE_URL} effectiveGallery={edit.effectiveGallery}/><details className="border border-line p-3"><summary className="cursor-pointer text-[13px] font-medium">ძველი გალერეა / გარე ბმულები (წყაროები)</summary><ProductPhoto sku={edit.product.sku} adminUrls={photos} cataloguePreviews={edit.cataloguePreviews} adminPreviews={edit.adminPreviews} imageLinksError={edit.imageLinksError}/></details></div>},
           {id:"categories",label:"კატეგორიები და ფერები",content:<ProductExtras sku={edit.product.sku} colours={edit.colours} categories={edit.categories} extra={edit.extra} homeCategoryId={edit.product.admin_category_id ?? edit.product.category_id} importCategoryId={edit.product.category_id} subSlugs={edit.product.admin_subcategory_slugs ?? edit.product.subcategory_slugs ?? []} movedByHand={edit.product.admin_category_id !== null}/>},
           {id:"sizes",label:"ზომები",content:<ProductSizeGroup sku={edit.product.sku} group={edit.product.variant_group} size={edit.overrides.size?.value ?? edit.product.size ?? null} members={edit.members}/>},
           {id:"erp",label:"ERP ბმულები",content:<ProductErpMapping key={edit.product.sku} sku={edit.product.sku}/>},

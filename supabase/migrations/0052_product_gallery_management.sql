@@ -23,7 +23,7 @@ returns jsonb language sql stable security definer set search_path=public,pg_tem
       from prod p cross join lateral unnest(p.admin_image_urls) with ordinality a(url,ordinality)
       join public.product_image_storage_links l on l.product_id=p.id and l.source_url=a.url
     union all
-    select l.storage_path,'migrated',1,row_number() over(order by i.sort_order,i.id)
+    select l.storage_path,'migrated',1,row_number() over(order by i.is_primary desc,i.sort_order,i.id)
       from public.product_images i join public.product_image_storage_links l
       on l.product_id=i.product_id and l.source_url=i.url where i.product_id=p_product
     union all
@@ -42,7 +42,7 @@ returns jsonb language sql stable security definer set search_path=public,pg_tem
     'product_id',p_product,'sku',(select sku from prod),
     'revision',(select updated_at from public.product_gallery_preferences where product_id=p_product),
     'admin_urls',(select admin_image_urls from prod),
-    'source_gallery',(select coalesce(jsonb_agg(jsonb_build_array(id,url,sort_order,is_primary) order by sort_order,id),'[]'::jsonb)
+    'source_gallery',(select coalesce(jsonb_agg(jsonb_build_array(id,url,sort_order,is_primary) order by is_primary desc,sort_order,id),'[]'::jsonb)
       from public.product_images where product_id=p_product),
     'items',(select coalesce(jsonb_agg(jsonb_build_object('path',path,'kind',kind,'hidden',hidden,
       'object_id',object_id,'object_version',object_version) order by hidden,preference nulls last,layer,seq,path),'[]'::jsonb) from items)

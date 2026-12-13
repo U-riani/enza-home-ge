@@ -173,7 +173,7 @@ async function assemble(
 
   const [images, colors, attrs, cats, storageLinks, ownedImages, galleryPreferences] = await Promise.all([
     read<ImageRow>(
-      `product_images?select=product_id,url,sort_order${only}&order=product_id,sort_order,id`,
+      `product_images?select=product_id,url,sort_order${only}&order=product_id,is_primary.desc,sort_order,id`,
       CATALOGUE_TTL,
     ),
     read<ColorRow>(

@@ -145,7 +145,7 @@ export async function productForEdit(sku: string): Promise<ProductEdit | null> {
      * instead.
      */
     selectAllAdmin<{ url: string }>(
-      `product_images?product_id=eq.${product.id}&select=url`, "sort_order,id",
+      `product_images?product_id=eq.${product.id}&select=url`, "is_primary.desc,sort_order,id",
     ).catch(note) as Promise<{ url: string }[]>,
     selectAllAdmin<StorageImageLink>(
       `product_image_storage_links?product_id=eq.${product.id}&select=product_id,source_url,storage_path`, "source_url",
@@ -863,7 +863,7 @@ export async function finderCovers(rows: FinderRow[]): Promise<Map<string,string
     selectAllAdmin<GalleryPreference>(`product_gallery_preferences?product_id=in.(${list})&select=product_id,ordered_paths,hidden_paths`, "product_id"),
   ]);
   const galleries=new Map<string,string[]>();
-  for(const image of images.sort((a,b)=>a.sort_order-b.sort_order||String(a.id).localeCompare(String(b.id)))){
+  for(const image of images.sort((a,b)=>Number(b.is_primary)-Number(a.is_primary)||a.sort_order-b.sort_order||String(a.id).localeCompare(String(b.id)))){
     const gallery=galleries.get(image.product_id)??[];
     gallery.push(image.url);galleries.set(image.product_id,gallery);
   }

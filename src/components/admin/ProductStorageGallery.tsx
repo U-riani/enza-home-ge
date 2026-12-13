@@ -14,9 +14,10 @@ export function ProductStorageGallery({productId,origin,effectiveGallery}:{produ
   const [saving,setSaving]=useState(false);
   const [error,setError]=useState("");
   const [notice,setNotice]=useState("");
+  const [promote,setPromote]=useState(false);
   useEffect(()=>{
     const controller=new AbortController();
-    setLoading(true);setError("");setSnapshot(null);setDraft(null);
+    setLoading(true);setError("");setSnapshot(null);setDraft(null);setPromote(false);
     void(async()=>{
       try{
         const res=await fetch(endpoint+"?productId="+encodeURIComponent(productId),{cache:"no-store",signal:controller.signal});
@@ -28,7 +29,7 @@ export function ProductStorageGallery({productId,origin,effectiveGallery}:{produ
     })();
     return()=>controller.abort();
   },[productId,revision]);
-  const dirty=!!snapshot&&!!draft&&JSON.stringify(draft)!==JSON.stringify(galleryDraft(snapshot));
+  const dirty=!!snapshot&&!!draft&&(promote||JSON.stringify(draft)!==JSON.stringify(galleryDraft(snapshot)));
   const items=new Map(snapshot?.items.map(i=>[i.path,i])??[]);
   const missing=draft?.ordered.some(p=>!items.get(p)?.object_id)??false;
   function stage(next:GalleryDraft){setDraft(next);setNotice("");setError("");}
@@ -40,7 +41,7 @@ export function ProductStorageGallery({productId,origin,effectiveGallery}:{produ
         body:JSON.stringify({productId,expected:snapshot,...draft})});
       const data=await res.json();
       if(!res.ok)throw new Error(data.error??"შენახვა ვერ მოხერხდა.");
-      setSnapshot(data);setDraft(galleryDraft(data));setNotice("გალერეის ცვლილებები შენახულია.");router.refresh();
+      setSnapshot(data);setDraft(galleryDraft(data));setPromote(false);setNotice("გალერეის ცვლილებები შენახულია.");router.refresh();
     }catch(e){setError(e instanceof Error?e.message:"შენახვა ვერ მოხერხდა.");}
     finally{setSaving(false);}
   }
@@ -66,12 +67,12 @@ export function ProductStorageGallery({productId,origin,effectiveGallery}:{produ
               /* eslint-disable-next-line @next/next/no-img-element -- direct Storage preview */
               <img src={url} alt={path} loading="lazy" className="aspect-square w-full bg-surface object-contain"/>
             ):<p className="aspect-square bg-surface text-[12px]">ფაილი ვერ მოიძებნა</p>}
-            <p className="text-[12px] font-medium">{index===0?"პირველი Storage ფოტო":String(index+1)}</p>
+            <p className="text-[12px] font-medium">{index===0?(dirty?"ახალი მთავარი ფოტო":"პირველი Storage ფოტო"):String(index+1)}</p>
             <p className="break-all ad-hint">{path}</p>
             <div className="flex flex-wrap gap-1">
               <button type="button" aria-label={"წინ გადატანა "+path} className="ad-button ad-button-secondary" disabled={saving||index===0} onClick={()=>stage({...draft,ordered:moveGalleryPath(draft.ordered,index,index-1)})}>←</button>
               <button type="button" aria-label={"უკან გადატანა "+path} className="ad-button ad-button-secondary" disabled={saving||index===draft.ordered.length-1} onClick={()=>stage({...draft,ordered:moveGalleryPath(draft.ordered,index,index+1)})}>→</button>
-              <button type="button" className="ad-button ad-button-secondary" disabled={saving||index===0} onClick={()=>stage({...draft,ordered:moveGalleryPath(draft.ordered,index,0)})}>მთავარი</button>
+              <button type="button" className="ad-button ad-button-secondary" disabled={saving||!item.object_id} onClick={()=>{setPromote(true);stage({...draft,ordered:moveGalleryPath(draft.ordered,index,0)});}}>მთავარი</button>
             </div>
             <button type="button" className="text-[12px] underline text-sale" disabled={saving} onClick={()=>stage(removeGalleryPath(draft,item))}>{item.kind==="migrated"?"დამალვა":"გალერეიდან მოხსნა"}</button>
           </article>;
@@ -85,7 +86,7 @@ export function ProductStorageGallery({productId,origin,effectiveGallery}:{produ
       {missing&&<p role="alert" className="ad-alert ad-alert-warning">შენახვამდე დამალეთ ან მოხსენით დაკარგული ფაილები.</p>}
       <div className="flex flex-wrap gap-2">
         <button type="button" className="ad-button ad-button-primary" disabled={saving||!dirty||missing} onClick={()=>void save()}>შენახვა</button>
-        <button type="button" className="ad-button ad-button-secondary" disabled={saving||!dirty} onClick={()=>stage(galleryDraft(snapshot))}>ცვლილებების გაუქმება</button>
+        <button type="button" className="ad-button ad-button-secondary" disabled={saving||!dirty} onClick={()=>{setPromote(false);stage(galleryDraft(snapshot));}}>ცვლილებების გაუქმება</button>
         <button type="button" className="ad-button ad-button-secondary" disabled={saving||dirty} onClick={()=>{setNotice("");setRevision(n=>n+1);}}>განახლება</button>
       </div>
     </>}

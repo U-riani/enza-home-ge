@@ -19,7 +19,8 @@
     "test:local-product-images": "node --test tests/local-product-images.test.mjs",
     "test:local-catalogue-pilot": "node --test tests/local-catalogue-pilot.test.mjs && npx tsx --tsconfig tsconfig.json tests/product-image-storage.test.ts",
     "test:product-media-bulk": "npx tsx --tsconfig tsconfig.json tests/product-media-bulk.test.ts",
-    "test:master-storage": "npx tsx --tsconfig tsconfig.json tests/product-master.test.ts && npx tsx --tsconfig tsconfig.json tests/product-image-storage.test.ts && npx tsx --tsconfig tsconfig.json tests/import-templates.test.ts"
+    "test:master-storage": "npx tsx --tsconfig tsconfig.json tests/product-master.test.ts && npx tsx --tsconfig tsconfig.json tests/product-image-storage.test.ts && npx tsx --tsconfig tsconfig.json tests/import-templates.test.ts",
+    "test:product-media-library": "npx tsx --tsconfig tsconfig.json tests/product-media-library.test.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

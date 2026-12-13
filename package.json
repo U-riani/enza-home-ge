@@ -13,7 +13,8 @@
     "smoke": "python3 scripts/smoke.py",
     "test:component-mapping": "npx tsx --tsconfig tsconfig.json tests/component-mapping.test.ts",
     "typecheck": "tsc --noEmit",
-    "test:component-db": "node scripts/test-local-component-db.mjs"
+    "test:component-db": "node scripts/test-local-component-db.mjs",
+    "test:erp-mirror-rest": "node --test tests/erp-mirror-rest.test.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

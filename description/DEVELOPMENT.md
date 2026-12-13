@@ -71,3 +71,5 @@ This refreshes tracked files only; it does not touch `.env.local` or other untra
 ## Scheduled jobs
 
 `vercel.json` schedules stock synchronization at 01:00 UTC (05:00 Tbilisi) and stock health checks at 04:00 UTC (08:00 Tbilisi). Both require the configured cron secret. See [ERP integration](ERP.md).
+
+For local ERP catalogue integration using a company Supabase API key rather than direct PostgreSQL credentials, see [Company mirror REST product export](REFACTOR.md#company-mirror-rest-product-export). Never mix the source API keys into the local website's .env.local.

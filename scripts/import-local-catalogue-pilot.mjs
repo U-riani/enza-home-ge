@@ -4,7 +4,7 @@ import {join} from "node:path";
 import {parse} from "dotenv";
 import pg from "pg";
 import {localSettings,loadManifest} from "./lib/local-product-images.mjs";
-import {databaseUrl,loadCatalogue,pilotPlan,verifyStorage,insertRows,IMPORT_ORDER} from "./lib/local-catalogue-pilot.mjs";
+import {databaseUrl,loadCatalogue,pilotPlan,verifyStorage,insertRows,IMPORT_ORDER,planSystemCategory,adoptSystemCategory} from "./lib/local-catalogue-pilot.mjs";
 
 async function main(){
   const [label,...args]=process.argv.slice(2);
@@ -30,11 +30,20 @@ async function main(){
     await client.query("BEGIN");
     try{
       await client.query("LOCK TABLE "+IMPORT_ORDER.map(t=>"public."+t).join(",")+" IN SHARE ROW EXCLUSIVE MODE");
-      for(const table of IMPORT_ORDER){
+      for(const table of IMPORT_ORDER.filter(t=>t!=="product_categories")){
         const {rows}=await client.query("select count(*)::int as n from public."+table);
         if(rows[0].n)throw new Error("Local catalogue is not empty: "+table+". Refusing overwrite or deletion.");
       }
-      for(const table of IMPORT_ORDER)await insertRows(client,table,plan.rows[table]);
+      const {rows:localCategories}=await client.query("select * from public.product_categories order by id");
+      const adoption=planSystemCategory(localCategories,plan.rows.product_categories);
+      if(adoption){
+        console.log("Adopting migration 0040 system category Other; retaining source UUID:",adoption.source.id);
+        await adoptSystemCategory(client,adoption);
+      }
+      for(const table of IMPORT_ORDER){
+        const batch=table==="product_categories"&&adoption?plan.rows[table].filter(r=>r.id!==adoption.source.id):plan.rows[table];
+        await insertRows(client,table,batch);
+      }
       // Source price-version counters describe the full source, not this subset.
       // Keep them unchanged as provenance; this is not a complete pricing import.
       if(apply){

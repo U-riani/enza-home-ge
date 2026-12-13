@@ -68,3 +68,29 @@ export async function insertRows(client,table,rows){
   const result=await client.query("insert into "+target+" ("+names+") select "+names+" from jsonb_populate_recordset(null::"+target+",$1::jsonb)",[JSON.stringify(rows)]);
   if(result.rowCount!==rows.length)throw new Error("Unexpected inserted row count: "+table);
 }
+
+
+// Migration 0040 seeds a single protected root category on an empty database.
+// Only adopt that known, untouched seed; never reconcile arbitrary local data.
+export function planSystemCategory(local,source){
+  if(!local.length)return null;
+  const row=local[0];
+  if(local.length!==1||row.slug!=="other"||row.parent_id!==null||row.is_system!==true||
+    row.is_active!==false||row.label_ka!=="სხვა"||row.label_en!=="Other"||row.sort_order!==10)
+    throw new Error("Local categories contain data beyond the default migration 0040 seed. Refusing overwrite.");
+  const matches=source.filter(c=>c.slug==="other"&&c.parent_id===null&&c.is_system===true);
+  if(matches.length!==1)throw new Error("Source must contain exactly one protected Other category.");
+  return {localId:row.id,source:matches[0]};
+}
+export async function adoptSystemCategory(client,plan){
+  const {rows:columns}=await client.query("select column_name,is_generated,is_identity from information_schema.columns where table_schema='public' and table_name='product_categories' order by ordinal_position");
+  const byName=new Map(columns.map(c=>[c.column_name,c]));
+  const keys=Object.keys(plan.source);
+  if(keys.some(k=>!byName.has(k)))throw new Error("Source system category has unknown local columns");
+  const writable=keys.filter(k=>byName.get(k).is_generated==="NEVER"&&byName.get(k).is_identity==="NO");
+  const assignments=writable.map(k=>ident(k)+"=src."+ident(k)).join(",");
+  const result=await client.query("update public.product_categories as dest set "+assignments+
+    " from jsonb_populate_record(null::public.product_categories,$1::jsonb) as src where dest.id=$2 and dest.slug='other' and dest.parent_id is null and dest.is_system and not dest.is_active",
+    [JSON.stringify(plan.source),plan.localId]);
+  if(result.rowCount!==1)throw new Error("System category changed; refusing adoption");
+}

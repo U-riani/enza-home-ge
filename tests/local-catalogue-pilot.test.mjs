@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {databaseUrl,pilotPlan,insertRows} from "../scripts/lib/local-catalogue-pilot.mjs";
+import {databaseUrl,pilotPlan,insertRows,planSystemCategory,adoptSystemCategory} from "../scripts/lib/local-catalogue-pilot.mjs";
 import {imageManifest} from "../scripts/lib/legacy-catalogue.mjs";
 const data={products:[{id:"p1",sku:"001",slug:"p1"},{id:"p2",sku:"002",slug:"p2"}],product_categories:[{id:"c"}],price_versions:[{id:"v"}],product_images:[{id:"i1",product_id:"p1",url:"https://example.com/a.jpg",is_primary:true,sort_order:0},{id:"i2",product_id:"p2",url:"https://example.com/b.jpg",is_primary:true,sort_order:0},{id:"i3",product_id:"p2",url:"https://example.com/c.jpg",sort_order:1}],product_attributes:[],product_colors:[],product_extra_categories:[],product_prices:[{id:"price",product_id:"p2",version_id:"v"}]};
 test("only full galleries imported; retain categories and version dependencies",()=>{
@@ -31,4 +31,29 @@ test("parameterized insert omits generated fields and refuses unknown columns",a
   await insertRows(client,"products",[{id:"p1",effective_category_id:null}]);
   assert.equal(inserted,true);
   await assert.rejects(insertRows(client,"products",[{id:"p1",unknown:true}]),/Source columns/);
+});
+
+const seed={id:"local-other",slug:"other",parent_id:null,is_system:true,is_active:false,label_ka:"სხვა",label_en:"Other",sort_order:10};
+const sourceOther={...seed,id:"legacy-other",is_active:true,sort_order:90};
+test("adopt only the untouched migration 0040 system category",()=>{
+  assert.equal(planSystemCategory([],[]),null);
+  assert.deepEqual(planSystemCategory([seed],[sourceOther]),{localId:seed.id,source:sourceOther});
+  assert.throws(()=>planSystemCategory([seed,{...seed,id:"other"}],[sourceOther]),/beyond/);
+  assert.throws(()=>planSystemCategory([{...seed,label_en:"Changed"}],[sourceOther]),/beyond/);
+  assert.throws(()=>planSystemCategory([seed],[]),/exactly one/);
+  assert.throws(()=>planSystemCategory([seed],[{...sourceOther,is_system:false}]),/exactly one/);
+});
+test("adoption uses parameterized update, preserves source UUID and never deletes",async()=>{
+  let updated=false;
+  const client={query:async(sql,params)=>{
+    if(sql.startsWith("select column_name"))return {rows:Object.keys(seed).map(column_name=>({column_name,is_generated:"NEVER",is_identity:"NO"}))};
+    assert.match(sql,/^update public.product_categories/);
+    assert.match(sql,/"id"=src\."id"/);
+    assert.equal(JSON.parse(params[0]).id,sourceOther.id);
+    assert.equal(params[1],seed.id);
+    updated=true;
+    return {rowCount:1};
+  }};
+  await adoptSystemCategory(client,planSystemCategory([seed],[sourceOther]));
+  assert.equal(updated,true);
 });

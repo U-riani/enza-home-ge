@@ -1,6 +1,6 @@
 -- Admin-only inventory of product Storage objects. No object writes/deletes.
 create function public.product_media_library_rows()
-returns table(path text,object_id uuid,updated_at timestamptz,sku text,position integer,
+returns table(path text,object_id uuid,updated_at timestamptz,sku text,"position" integer,
   product_id uuid,product_name text,status text,bytes bigint)
 language sql stable security definer set search_path=public,pg_temp as $$
   with objects as (
@@ -10,16 +10,16 @@ language sql stable security definer set search_path=public,pg_temp as $$
       o.metadata
     from storage.objects o where o.bucket_id='product-images'
   ), parsed as (
-    select *,case when suffix ~ '^[0-9]{2,8}\.webp$' then split_part(suffix,'.',1)::integer end as position
+    select *,case when suffix ~ '^[0-9]{2,8}\.webp$' then split_part(suffix,'.',1)::integer end as "position"
     from objects
   ), checked as (
-    select *,coalesce(position>0 and sku ~ '^[A-Za-z0-9][A-Za-z0-9_-]{0,100}$'
+    select *,coalesce("position">0 and sku ~ '^[A-Za-z0-9][A-Za-z0-9_-]{0,100}$'
       and sku !~* '^(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])$'
-      and path=sku||'/'||sku||'_'||lpad(position::text,greatest(2,length(position::text)),'0')||'.webp'
+      and path=sku||'/'||sku||'_'||lpad("position"::text,greatest(2,length("position"::text)),'0')||'.webp'
       and metadata->>'mimetype'='image/webp',false) as valid
     from parsed
   )
-  select c.path,c.object_id,c.updated_at,c.sku,c.position,
+  select c.path,c.object_id,c.updated_at,c.sku,c."position",
     coalesce(l.product_id,n.product_id,p.id),coalesce(owner.name_ka,p.name_ka),
     case when l.product_id is not null or n.product_id is not null then 'assigned'
       when not c.valid then 'invalid' when p.id is null then 'unmatched' else 'ready' end,
@@ -45,13 +45,13 @@ begin
       and (coalesce(p_search,'')='' or strpos(lower(path),lower(p_search))>0
         or strpos(lower(coalesce(product_name,'')),lower(p_search))>0)
   ), page_rows as (
-    select * from filtered order by sku,position nulls last,path limit 48 offset ((p_page-1)*48)
+    select * from filtered order by sku,"position" nulls last,path limit 48 offset ((p_page-1)*48)
   )
   select jsonb_build_object('total',(select count(*) from filtered),'page',p_page,
     'counts',(select jsonb_build_object('all',count(*),'assigned',count(*) filter(where status='assigned'),
       'ready',count(*) filter(where status='ready'),'unmatched',count(*) filter(where status='unmatched'),
       'invalid',count(*) filter(where status='invalid')) from all_rows),
-    'rows',(select coalesce(jsonb_agg(to_jsonb(r) order by r.sku,r.position nulls last,r.path),'[]'::jsonb) from page_rows r))
+    'rows',(select coalesce(jsonb_agg(to_jsonb(r) order by r.sku,r."position" nulls last,r.path),'[]'::jsonb) from page_rows r))
   into v_result;
   return v_result;
 end $$;
@@ -76,8 +76,8 @@ begin
       and r.object_id=(x->>'object_id')::uuid and r.updated_at is not distinct from (x->>'updated_at')::timestamptz
       and r.product_id=(x->>'product_id')::uuid and r.status='ready';
   if v_count<>v_selected then raise exception 'MEDIA_SELECTION_CHANGED: refresh library and review again'; end if;
-  insert into public.product_owned_images(product_id,storage_path,position)
-    select r.product_id,r.path,r.position from public.product_media_library_rows() r
+  insert into public.product_owned_images(product_id,storage_path,"position")
+    select r.product_id,r.path,r."position" from public.product_media_library_rows() r
       join jsonb_array_elements(p_items) x on r.path=x->>'path' where r.status='ready';
   get diagnostics v_count=row_count;
   if v_count<>v_selected then raise exception 'MEDIA_SELECTION_CHANGED'; end if;

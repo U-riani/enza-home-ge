@@ -11,7 +11,7 @@ if(feed?.complete!==true||!Number.isFinite(Date.parse(feed.captured_at))||!["ite
 const validCode=v=>typeof v==="string"&&v.length>0&&v.length<=200&&v.trim()===v;
 const ids=new Set(),warehouses=new Set(),stock=new Set();
 for(const row of feed.items){
-  if(!validCode(row?.erp_id)||ids.has(row.erp_id)||typeof row.name!=="string"||!row.name.trim()||row.name.trim().length>500||["barcode","article_code","inner_code"].some(k=>row[k]!=null&&typeof row[k]!=="string"))throw new Error("Invalid/duplicate ERP item");
+  if(!validCode(row?.erp_id)||ids.has(row.erp_id)||typeof row.name!=="string"||!row.name.trim()||row.name.trim().length>500||["barcode","internal_code","secondary_barcode","master_product_id"].some(k=>row[k]!=null&&typeof row[k]!=="string")||["internal_code","secondary_barcode","master_product_id"].some(k=>!Object.hasOwn(row,k)))throw new Error("Invalid/duplicate ERP item");
   ids.add(row.erp_id);
 }
 for(const row of feed.warehouses){

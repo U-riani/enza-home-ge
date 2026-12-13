@@ -18,12 +18,13 @@ const code = (v,field,max=200) => {
   if(typeof v !== "string" || !v.trim() || v.trim().length>max) throw new Error("Invalid "+field);
   return v.trim();
 };
+const optionalCode=(v,field)=>typeof v==="string"&&!v.trim()?null:code(v,field);
 const rows=input.map(row=>{
-  if(!row || typeof row!=="object") throw new Error("Invalid row");
-  const erp_id=code(row.erp_id,"erp_id"), name=code(row.name,"name",500);
+  if(!row || typeof row!=="object" || ["internal_code","secondary_barcode","master_product_id"].some(k=>!Object.hasOwn(row,k))) throw new Error("Invalid row; use actual mirror fields");
+  const erp_id=code(row.product_id??row.erp_id,"product_id"), name=code(row.product_name??row.name,"product_name",500);
   if(!erp_id||!name||seen.has(erp_id)) throw new Error("Missing or duplicate ERP ID");
   seen.add(erp_id);
-  return {erp_id,name,barcode:code(row.barcode,"barcode"),article_code:code(row.article_code,"article_code"),inner_code:code(row.inner_code,"inner_code")};
+  return {erp_id,name,barcode:optionalCode(row.barcode,"barcode"),internal_code:optionalCode(row.internal_code,"internal_code"),secondary_barcode:optionalCode(row.secondary_barcode,"secondary_barcode"),master_product_id:optionalCode(row.master_product_id,"master_product_id")};
 });
 console.log("Local API:",url.origin,"| validated rows:",rows.length);
 if(args.includes("--apply")){

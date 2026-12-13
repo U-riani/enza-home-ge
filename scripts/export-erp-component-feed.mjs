@@ -1,4 +1,4 @@
-// Read-only ERP mirror export. No website writes. Inspect actual field names first.
+// Read-only export from the existing Supabase ERP mirror, never direct APEX.
 import {readFile,writeFile} from "node:fs/promises";
 import {config} from "dotenv";
 import pg from "pg";
@@ -9,7 +9,7 @@ if(!inspect&&!out)throw new Error("Use --inspect or --out=path.json");
 const required=k=>{const v=process.env[k]?.trim();if(!v)throw new Error("Missing "+k);return v;};
 const port=Number(required("ERP_DB_PORT"));
 if(!Number.isInteger(port)||port<1||port>65535)throw new Error("Invalid ERP_DB_PORT");
-const ca=process.env.ERP_CA_FILE?await readFile(process.env.ERP_CA_FILE,"utf8"):undefined;
+const ca=await readFile(process.env.ERP_CA_FILE || new URL("./erp-mirror-ca.pem",import.meta.url),"utf8");
 const client=new pg.Client({host:required("ERP_DB_HOST"),port,database:required("ERP_DB_NAME"),user:required("ERP_DB_USER"),password:required("ERP_DB_PASSWORD"),ssl:{rejectUnauthorized:true,...(ca?{ca}:{})},connectionTimeoutMillis:15000,statement_timeout:60000});
 const q=async(sql,params)=> (await client.query(sql,params)).rows;
 const code=v=>{if(v==null)return null;const s=String(v).trim();return s||null;};
@@ -21,10 +21,9 @@ try {
   if(inspect){console.table(columns);await client.query("ROLLBACK");}
   else {
     const names=new Set(columns.filter(c=>c.table_name==="enza_products").map(c=>c.column_name));
-    const identifier=k=>{const v=required(k);if(!names.has(v)||!/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(v))throw new Error("Column not found: "+k);return '"'+v+'"';};
-    const article=identifier("ERP_ARTICLE_COLUMN"),inner=identifier("ERP_INNER_COLUMN");
+    for(const field of ["product_id","barcode","internal_code","secondary_barcode","master_product_id","product_name"]){if(!names.has(field))throw new Error("Missing mirror column: "+field);}
     const stamp=(await q("select transaction_timestamp()::text as captured_at"))[0].captured_at;
-    const items=(await q("select product_id::text as erp_id,barcode::text,product_name::text as name,"+article+"::text as article_code,"+inner+"::text as inner_code from public.enza_products order by product_id")).map(r=>({...r,erp_id:code(r.erp_id),barcode:code(r.barcode),article_code:code(r.article_code),inner_code:code(r.inner_code),name:code(r.name)}));
+    const items=(await q("select product_id::text as erp_id,barcode::text,product_name::text as name,internal_code::text,secondary_barcode::text,master_product_id::text from public.enza_products order by product_id")).map(r=>({...r,erp_id:code(r.erp_id),barcode:code(r.barcode),internal_code:code(r.internal_code),secondary_barcode:code(r.secondary_barcode),master_product_id:code(r.master_product_id),name:code(r.name)}));
     const warehouses=(await q("select warehouse_id::text,warehouse_name::text as name from public.enza_warehouses order by warehouse_id")).map(r=>({warehouse_id:code(r.warehouse_id),name:code(r.name),sellable:sellable.has(code(r.warehouse_id))}));
     const stock=(await q("select product_id::text as erp_id,warehouse_id::text,live_qty::text as quantity from public.live_quantities order by product_id,warehouse_id")).map(r=>{
       if(!/^[0-9]+(?:\.0+)?$/.test(r.quantity??""))throw new Error("Negative/fractional/unknown physical quantity; review source before importing");
@@ -35,6 +34,6 @@ try {
     if(!items.length||!warehouses.length||!stock.length)throw new Error("Empty ERP feed refused");
     await client.query("COMMIT");
     await writeFile(out,JSON.stringify({complete:true,captured_at:new Date(stamp).toISOString(),items,warehouses,stock},null,2),{flag:"wx",mode:0o600});
-    console.log("Read-only export:",items.length,"items,",warehouses.length,"warehouses,",stock.length,"stock rows. Review before import.");
+    console.log("Read-only Supabase mirror export:",items.length,"items,",warehouses.length,"warehouses,",stock.length,"stock rows. Review before import.");
   }
 }finally{await client.end();}

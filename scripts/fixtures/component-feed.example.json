@@ -5,16 +5,18 @@
     {
       "erp_id": "TEST-TOP",
       "barcode": "000001",
-      "article_code": "TABLE-TOP",
-      "inner_code": "001",
-      "name": "Test tabletop"
+      "name": "Test tabletop",
+      "internal_code": "TEST-TABLE-ARTICLE",
+      "secondary_barcode": null,
+      "master_product_id": "TEST-FAMILY"
     },
     {
       "erp_id": "TEST-LEG",
       "barcode": "000002",
-      "article_code": "TABLE-LEG",
-      "inner_code": "002",
-      "name": "Test leg"
+      "name": "Test leg",
+      "internal_code": "TEST-TABLE-ARTICLE",
+      "secondary_barcode": null,
+      "master_product_id": "TEST-FAMILY"
     }
   ],
   "warehouses": [

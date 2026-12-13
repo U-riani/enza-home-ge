@@ -8,6 +8,7 @@ import { ORDER_STATUSES, ORDER_STATUS_LABEL, type OrderStatus } from "@/lib/orde
 import {
   OrderSettlement, type MoneyRow, type ReturnableLineView, type SettlementView,
 } from "@/components/admin/OrderSettlement";
+import { OrderErpBreakdown } from "@/components/admin/OrderErpBreakdown";
 import { OrderEditor } from "@/components/admin/OrderEditor";
 import { SAVE_BLOCKED, orderSaveBlock } from "@/lib/order-consultant";
 
@@ -239,6 +240,7 @@ export function OrderCard({
               <span>მიწოდება</span><span>{money(order.delivery_cost)}</span>
             </li>
           </ul>
+          <OrderErpBreakdown orderId={order.id}/>
 
           <div className="grid gap-3 text-[12px] sm:grid-cols-2">
             <div>

@@ -10,7 +10,7 @@ export default async function AdminProductMediaBulk(){
   if(!can(who.role,"catalogue.edit"))return <NoPermission/>;
   return <div className="ad-page">
     <Link href="/admin/products" className="ad-back">პროდუქტების სიაში დაბრუნება</Link>
-    <AdminPageHeader title="პროდუქტის ფოტოების ატვირთვა" description="Supabase Storage — SKU-ის მიხედვით ფაილების მომზადება. საცდელი, ლოკალური ფუნქცია."/>
+    <AdminPageHeader title="პროდუქტის ფოტოების ატვირთვა" description="Supabase Storage — SKU-ის მიხედვით ფაილების მომზადება. საცდელი, ლოკალური ფუნქცია." actions={<Link href="/admin/products/media-library" className="ad-button ad-button-secondary">მედია ბიბლიოთეკა</Link>}/>
     <AdminCard><ProductMediaBulk/></AdminCard>
   </div>;
 }

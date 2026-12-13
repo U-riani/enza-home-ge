@@ -17,7 +17,8 @@
     "test:erp-mirror-rest": "node --test tests/erp-mirror-rest.test.mjs",
     "test:legacy-catalogue": "node --test tests/legacy-catalogue.test.mjs",
     "test:local-product-images": "node --test tests/local-product-images.test.mjs",
-    "test:local-catalogue-pilot": "node --test tests/local-catalogue-pilot.test.mjs && npx tsx --tsconfig tsconfig.json tests/product-image-storage.test.ts"
+    "test:local-catalogue-pilot": "node --test tests/local-catalogue-pilot.test.mjs && npx tsx --tsconfig tsconfig.json tests/product-image-storage.test.ts",
+    "test:product-media-bulk": "npx tsx --tsconfig tsconfig.json tests/product-media-bulk.test.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

@@ -103,7 +103,7 @@ export default async function AdminProducts({
 
       <AdminPageHeader title="პროდუქტის შესწორება"
         description="ხელით შესწორებული მონაცემები ინახება ცალკე და მომდევნო Excel-იმპორტი მათ არ წაშლის. სიაში დამალული პროდუქტებიც ჩანს."
-        actions={<ExportButton table="products" modern />}
+        actions={<div className="flex flex-wrap gap-2"><Link href="/admin/products/media-bulk" className="ad-button ad-button-secondary">ფოტოების ატვირთვა</Link><ExportButton table="products" modern /></div>}
       />
 
       {coverError && <ReadFailure what="პროდუქტების ფოტოები" error={coverError}/>}

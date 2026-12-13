@@ -1,0 +1,16 @@
+import assert from "node:assert/strict";
+import {parseMediaName,planMedia,isWebpContainer,BULK_MEDIA_MAX_BYTES} from "../src/lib/product-media-bulk";
+assert.deepEqual(parseMediaName("00123_1.webp"),{sku:"00123",position:1,path:"00123/00123_01.webp"});
+assert.equal(parseMediaName("A_B_02.webp")?.sku,"A_B");
+for(const bad of ["../123_01.webp","CON_01.webp","123_00.webp","123.jpg","123_01.svg"])assert.equal(parseMediaName(bad),null);
+const rows=planMedia([{name:"00123_1.webp",size:30},{name:"00123_01.webp",size:30},{name:"222_02.webp",size:30},{name:"333_01.webp",size:BULK_MEDIA_MAX_BYTES+1}]);
+assert.ok(rows[0].problem&&rows[1].problem&&rows[3].problem);
+assert.equal(rows[2].problem,null);
+const bytes=Buffer.alloc(22);
+bytes.write("RIFF");bytes.writeUInt32LE(14,4);bytes.write("WEBP",8);bytes.write("VP8 ",12);bytes.writeUInt32LE(2,16);
+assert.equal(isWebpContainer(bytes),true);
+assert.equal(isWebpContainer(bytes.subarray(0,21)),false);
+assert.equal(isWebpContainer(Buffer.from("<svg/>")),false);
+bytes.write("ANIM",12);
+assert.equal(isWebpContainer(bytes),false);
+console.log("Bulk product media: filename parsing, duplicate paths, size and container checks passed");

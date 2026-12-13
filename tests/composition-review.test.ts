@@ -1,0 +1,14 @@
+import assert from "node:assert/strict";
+import {approvalProblem,sameComposition,type ComponentReview} from "../src/modules/catalogue/composition-review";
+import type {DraftComponent} from "../src/modules/catalogue/components";
+const a:DraftComponent={erp_id:"part-1",name:"Tabletop",barcode:"000123",internal_code:"family",secondary_barcode:null,master_product_id:null,source_present:true,required_quantity:1};
+const b:DraftComponent={...a,erp_id:"part-2",barcode:"000124",name:"Leg",required_quantity:2};
+const review:ComponentReview={draft:{revision:1,components:[a,b]},approved:null};
+assert.equal(approvalProblem(review),null);
+assert.equal(sameComposition([a,b],[b,a]),true);
+assert.equal(sameComposition([a,b],[a,{...b,required_quantity:3}]),false);
+assert.equal(approvalProblem({...review,draft:{revision:0,components:[]}}),"empty");
+assert.equal(approvalProblem({...review,draft:{revision:2,components:[{...a,source_present:null}]}}),"source");
+assert.equal(approvalProblem({...review,draft:{revision:2,components:[{...a,barcode:null}]}}),"barcode");
+assert.equal(approvalProblem({...review,approved:{version:1,draft_revision:1,components:[a,b],approved_by:"test",approved_at:"2026-01-01"}}),"unchanged");
+console.log("Composition review, exact identifiers and approval eligibility passed");

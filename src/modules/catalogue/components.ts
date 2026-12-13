@@ -1,6 +1,6 @@
 /** Draft BOM domain. Identifiers are text and never coerced to numbers. */
 export type Component = { erp_id: string; required_quantity: number };
-export type ErpItem = { erp_id: string; barcode: string | null; article_code: string | null; inner_code: string | null; name: string };
+export type ErpItem = { erp_id: string; barcode: string | null; internal_code: string | null; secondary_barcode: string | null; master_product_id: string | null; source_present: boolean | null; name: string };
 export type DraftComponent = Component & ErpItem;
 export type ComponentDraft = { revision: number; components: DraftComponent[] };
 export function validateComponents(value: unknown): Component[] {

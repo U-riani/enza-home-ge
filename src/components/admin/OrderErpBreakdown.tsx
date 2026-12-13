@@ -1,7 +1,7 @@
 "use client";
 import {useEffect,useState} from "react";
 import {AdminAlert,AdminButton,AdminTable} from "@/components/admin/ui/primitives";
-type Allocation={order_item_id:string;sku:string;product_name:string;erp_id:string;warehouse_id:string;warehouse_name:string;name:string;barcode:string|null;article_code:string|null;inner_code:string|null;required_per_unit:number;website_units:number;physical_quantity:number;mapping_revision:number};
+type Allocation={order_item_id:string;sku:string;product_name:string;erp_id:string;warehouse_id:string;warehouse_name:string;name:string;barcode:string|null;internal_code:string|null;secondary_barcode:string|null;master_product_id:string|null;required_per_unit:number;website_units:number;physical_quantity:number;mapping_revision:number};
 export function OrderErpBreakdown({orderId}:{orderId:string}){
   const [rows,setRows]=useState<Allocation[]|null>(null);
   const [error,setError]=useState("");
@@ -18,7 +18,7 @@ export function OrderErpBreakdown({orderId}:{orderId:string}){
     if(!rows?.length)return;
     // Plain-text TSV; prefix formula-like spreadsheet values.
     const safe=(v:unknown)=>{const s=String(v??"").replace(/[\t\r\n]/g," ");return /^[\s]*[=+@-]/.test(s)?"'"+s:s;};
-    const lines=[["Website SKU","ERP ID","Barcode","Article code","Inner code","Warehouse","Quantity"],...rows.map(r=>[r.sku,r.erp_id,r.barcode,r.article_code,r.inner_code,r.warehouse_name,r.physical_quantity])];
+    const lines=[["Website SKU","ERP ID","Barcode","Internal code (article)","Secondary barcode","Master product ID","Warehouse","Quantity"],...rows.map(r=>[r.sku,r.erp_id,r.barcode,r.internal_code,r.secondary_barcode,r.master_product_id,r.warehouse_name,r.physical_quantity])];
     try{await navigator.clipboard.writeText(lines.map(row=>row.map(safe).join("\t")).join("\n"));setCopied(true);}
     catch{setError("კოპირება ვერ მოხერხდა.");}
   };
@@ -30,8 +30,8 @@ export function OrderErpBreakdown({orderId}:{orderId:string}){
     {!!rows?.length&&<>
       <AdminAlert tone="warning">შენახული სატესტო განაწილება — არ გამოიყენოთ APEX-ში რეალური გაყიდვის გასატარებლად. ფასების განაწილება და დაბრუნებები ჯერ არ არის ჩართული.</AdminAlert>
       <AdminTable label="შეკვეთის ERP კომპონენტები">
-        <thead><tr><th>საიტის პროდუქტი</th><th>ERP კომპონენტი</th><th>შტრიხკოდი</th><th>არტიკული</th><th>შიდა კოდი</th><th>საწყობი</th><th>რაოდ.</th></tr></thead>
-        <tbody>{rows.map(r=><tr key={r.order_item_id+"|"+r.erp_id+"|"+r.warehouse_id}><td>{r.product_name}<br/><small>{r.sku}</small></td><td>{r.name}<br/><small>{r.erp_id}</small></td><td>{r.barcode??"—"}</td><td>{r.article_code??"—"}</td><td>{r.inner_code??"—"}</td><td>{r.warehouse_name}</td><td>{r.physical_quantity}</td></tr>)}</tbody>
+        <thead><tr><th>საიტის პროდუქტი</th><th>ERP კომპონენტი</th><th>შტრიხკოდი</th><th>არტიკული</th><th>დამატებითი ჯგუფი</th><th>Master ID</th><th>საწყობი</th><th>რაოდ.</th></tr></thead>
+        <tbody>{rows.map(r=><tr key={r.order_item_id+"|"+r.erp_id+"|"+r.warehouse_id}><td>{r.product_name}<br/><small>{r.sku}</small></td><td>{r.name}<br/><small>{r.erp_id}</small></td><td>{r.barcode??"—"}</td><td>{r.internal_code??"—"}</td><td>{r.secondary_barcode??"—"}</td><td>{r.master_product_id??"—"}</td><td>{r.warehouse_name}</td><td>{r.physical_quantity}</td></tr>)}</tbody>
       </AdminTable>
       <AdminButton onClick={()=>void copy()}>{copied?"კოპირებულია":"კომპონენტების კოპირება"}</AdminButton>
     </>}

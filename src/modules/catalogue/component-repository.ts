@@ -12,3 +12,12 @@ export function saveDraft(sku: string, revision: number, components: Component[]
     p_sku: sku, p_revision: revision, p_components: components, p_by: by,
   });
 }
+
+export const ERP_GROUP_FIELDS = ["internal_code","secondary_barcode","master_product_id"] as const;
+export type ErpGroupField = typeof ERP_GROUP_FIELDS[number];
+export function isErpGroupField(value: string): value is ErpGroupField {
+  return ERP_GROUP_FIELDS.some(field => field === value);
+}
+export function searchErpGroup(field: ErpGroupField, code: string) {
+  return rpcAdmin<ErpItem[]>("search_erp_group", {p_field:field,p_code:code});
+}

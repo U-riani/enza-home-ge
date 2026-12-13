@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { rpcAdmin } from "@/lib/admin-db";
 import { requirePermission } from "@/lib/staff-admin";
-import { getDraft, saveDraft, searchErpItems } from "@/modules/catalogue/component-repository";
+import { getDraft, saveDraft, searchErpItems, isErpGroupField, searchErpGroup } from "@/modules/catalogue/component-repository";
 import { validateComponents } from "@/modules/catalogue/components";
 
 export const runtime = "nodejs";
@@ -16,6 +16,11 @@ export async function GET(req: Request) {
     if (params.has("query")) {
       const query = params.get("query");
       if (!valid(query)) return invalid();
+      const field = params.get("field");
+      if (field !== null) {
+        if (!isErpGroupField(field)) return invalid();
+        return NextResponse.json({ items: await searchErpGroup(field, query.trim()) });
+      }
       return NextResponse.json({ items: await searchErpItems(query.trim()) });
     }
     const sku = params.get("sku");
@@ -28,7 +33,7 @@ export async function GET(req: Request) {
     return draft ? NextResponse.json({ draft }) : NextResponse.json({error:"პროდუქტი ვერ მოიძებნა."},{status:404});
   } catch (err) {
     console.error("[erp-mapping] read failed", err);
-    return NextResponse.json({ error: "ERP მონახაზის წაკითხვა ვერ მოხერხდა. შეამოწმეთ მიგრაცია 0043." }, { status: 503 });
+    return NextResponse.json({ error: "ERP მონახაზის წაკითხვა ვერ მოხერხდა. შეამოწმეთ მიგრაცია 0046." }, { status: 503 });
   }
 }
 export async function POST(req: Request) {

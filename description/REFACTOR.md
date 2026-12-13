@@ -49,3 +49,7 @@ Copy .env.example to .env.local (do not overwrite an existing file without backi
 | Readiness | Unit tests added; database integration, end-to-end and production checks pending |
 
 Next: verify mirror schema and data, implement component inventory synchronization, then transactionally reserve physical stock, including shared components and same-warehouse fulfillment. Add immutable order component snapshots and ERP breakdown UI, followed by pricing allocation, edit/cancel/return rules and reconciliation. Only then enable composite sales. Refactor storefront, media, remaining modules and deployment in reviewed increments.
+
+## Database acceptance test
+
+On a disposable local database, execute `supabase/tests/erp_component_drafts.sql` using pgAdmin or `psql` connected to the local PostgreSQL port. It tests privilege boundaries, ambiguous identifier matching, revision conflicts, invalid quantity rejection, audit entries, and rollback. It does not test the future transactional stock engine. The fixture is synthetic and the entire test is rolled back.

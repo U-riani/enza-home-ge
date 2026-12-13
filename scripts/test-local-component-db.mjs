@@ -10,7 +10,7 @@ if(!["postgresql:","postgres:"].includes(url.protocol)||!["127.0.0.1","localhost
 }
 const client=new pg.Client({connectionString:url.href,ssl:false,connectionTimeoutMillis:5000,statement_timeout:120000});
 client.on("notice",n=>{if(n.severity==="NOTICE")console.log(n.message);});
-const tests=["supabase/tests/erp_component_drafts.sql","supabase/tests/component_inventory_allocations.sql"];
+const tests=["supabase/tests/erp_component_drafts.sql","supabase/tests/component_inventory_allocations.sql","supabase/tests/master_storage_images.sql"];
 await client.connect();
 try{
   const {rows}=await client.query("select current_database() as db, current_user as role, to_regprocedure('public.search_erp_group(text,text)') as allocator");

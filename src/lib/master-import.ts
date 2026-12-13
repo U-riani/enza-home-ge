@@ -25,7 +25,7 @@ export type ImportCounts = {
   unchanged: number;
   invalid: number;
   duplicate: number;
-  media?: {matched_products:number;images:number;missing_products:number;extra_images:number;sample:{sku:string;status:string;images:number;has_gallery:boolean;extra:number}[]};
+  media?: {matched_products:number;images:number;missing_products:number;extra_images:number;sample:{sku:string;status:string;images:number;paths:string[];has_gallery:boolean;extra:number}[]};
 };
 
 export type ImportBatch = {

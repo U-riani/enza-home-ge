@@ -69,6 +69,7 @@ declare v_counts jsonb; v_plan jsonb; v_status text;
 begin
   select status into v_status from public.import_batches where id=p_batch for update;
   if v_status is distinct from 'STAGED' then raise exception 'BATCH_NOT_STAGED'; end if;
+  if exists(select 1 from public.import_batches where id=p_batch and storage_image_plan is not null) then raise exception 'BATCH_ALREADY_PREVIEWED'; end if;
   v_counts:=public.preview_product_master(p_batch);
   v_plan:=public.master_storage_plan(p_batch);
   update public.import_batches set storage_image_plan=v_plan where id=p_batch;
@@ -78,7 +79,7 @@ begin
     'missing_products',(select count(*) from jsonb_array_elements(v_plan) r where jsonb_array_length(r->'images')=0 and not (r->>'has_gallery')::boolean),
     'extra_images',(select coalesce(sum((r->>'extra')::int),0) from jsonb_array_elements(v_plan) r),
     'sample',(select coalesce(jsonb_agg(x),'[]'::jsonb) from (select r->>'sku' as sku,r->>'status' as status,
-        jsonb_array_length(r->'images') as images,(r->>'has_gallery')::boolean as has_gallery,
+        jsonb_array_length(r->'images') as images,(select coalesce(jsonb_agg(i->>'path'),'[]'::jsonb) from jsonb_array_elements(r->'images') i) as paths,(r->>'has_gallery')::boolean as has_gallery,
         (r->>'extra')::int as extra from jsonb_array_elements(v_plan) r
         order by jsonb_array_length(r->'images') desc,r->>'sku' limit 100) x)
   ));
@@ -104,7 +105,8 @@ begin
   -- Refuse stale product identity before the legacy function's create/update.
   if exists(select 1 from jsonb_array_elements(v_plan) r
     left join public.products p on p.sku=r->>'sku'
-    where p.id is distinct from (r->>'product_id')::uuid) then
+    where p.id is distinct from (r->>'product_id')::uuid
+       or ((r->>'status'='created') is distinct from (p.id is null))) then
     raise exception 'PRODUCT_PLAN_CHANGED';
   end if;
   v_result:=public.apply_product_master(p_batch,p_by);

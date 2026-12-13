@@ -50,5 +50,6 @@ check("english headers map", english.rows[0].brand, "Enza");
 check("english material maps", english.rows[0].material, "Oak");
 check("english boolean maps", english.rows[0].isActive, true);
 
+check("website SKU preserves leading zeroes", parseProductMasterSheet([["SKU","Name"],["00123","Chair"]]).rows[0].sku, "00123");
 console.log(`\n  ${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

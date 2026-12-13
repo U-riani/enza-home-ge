@@ -14,7 +14,7 @@ import {
 type Counts = {
   total: number; created: number; updated: number;
   unchanged: number; invalid: number; duplicate: number;
-  media?: {matched_products:number;images:number;missing_products:number;extra_images:number;sample:{sku:string;status:string;images:number;has_gallery:boolean;extra:number}[]};
+  media?: {matched_products:number;images:number;missing_products:number;extra_images:number;sample:{sku:string;status:string;images:number;paths:string[];has_gallery:boolean;extra:number}[]};
 };
 
 type Staged = {
@@ -206,7 +206,7 @@ export function ProductMasterImport({ apexMapped, apexTotal, coverageKnown = tru
               <p className="text-[12px]">SKU-ის მიხედვით დაემატება {staged.counts.media.images} ფოტო {staged.counts.media.matched_products} პროდუქტს. ფოტოების გარეშე დარჩება {staged.counts.media.missing_products} პროდუქტი. არსებული გალერეა შენარჩუნდება — ახალი ფოტოები დაემატება ბოლოში.</p>
               {staged.counts.media.extra_images>0&&<AdminAlert tone="warning">{staged.counts.media.extra_images} ფოტო გამოტოვებულია (მაქსიმუმ 12 ახალი ფოტო თითო პროდუქტზე ერთ იმპორტში).</AdminAlert>}
               <div className="ad-table-frame overflow-x-auto max-h-[300px]"><table className="ad-table"><thead><tr><th>SKU</th><th>ახალი ფოტოები</th><th>გალერეა</th></tr></thead><tbody>
-                {staged.counts.media.sample.map(r=><tr key={r.sku}><td>{r.sku}</td><td>{r.images}</td><td>{r.has_gallery?"არსებული შენარჩუნდება":r.images?"ახალი გალერეა":"ფოტო არ არის"}{r.extra>0?" · გამოტოვებული: "+r.extra:""}</td></tr>)}
+                {staged.counts.media.sample.map(r=><tr key={r.sku}><td>{r.sku}</td><td>{r.images}{r.paths.length>0&&<details><summary className="cursor-pointer text-[11px]">ფაილები</summary>{r.paths.map(p=><div className="break-all text-[11px]" key={p}>{p}</div>)}</details>}</td><td>{r.has_gallery?"არსებული შენარჩუნდება":r.images?"ახალი გალერეა":"ფოტო არ არის"}{r.extra>0?" · გამოტოვებული: "+r.extra:""}</td></tr>)}
               </tbody></table></div>
               <p className="ad-hint">ნაჩვენებია მაქსიმუმ 100 პროდუქტი. ფოტოები ემატება მხოლოდ დადასტურების შემდეგ.</p>
             </div>

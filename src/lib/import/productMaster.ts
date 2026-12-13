@@ -43,6 +43,15 @@ export type MasterRow = {
   seoDescription?: string | null;
   isVisible?: boolean | null;
   isActive?: boolean | null;
+  nameEn?: string | null;
+  subtitleEn?: string | null;
+  descriptionEn?: string | null;
+  colourEn?: string | null;
+  collection?: string | null;
+  size?: string | null;
+  variantGroup?: string | null;
+  badge?: string | null;
+  badgeEn?: string | null;
   raw?: Record<string, string>;
 };
 
@@ -50,18 +59,27 @@ export const MASTER_FIELDS = {
   sku: ["sku", "არტიკული", "შტრიხკოდი", "item id", "itemid", "კოდი", "product code"],
   apexProductCode: ["apex", "apex code", "apex კოდი", "apex product code", "apexproductcode", "apex_product_code"],
   barcode: ["barcode", "ბარკოდი", "ean", "ean13"],
-  name: ["name", "დასახელება", "სახელი", "product name", "name_ka", "наименование"],
-  subtitle: ["subtitle", "ქვესათაური", "short description", "მოკლე აღწერა"],
-  description: ["description", "აღწერა", "description_ka", "full description"],
+  name: ["name ka", "name", "დასახელება", "სახელი", "product name", "name_ka", "наименование"],
+  subtitle: ["subtitle ka", "subtitle_ka", "subtitle", "ქვესათაური", "short description", "მოკლე აღწერა"],
+  description: ["description ka", "description", "აღწერა", "description_ka", "full description"],
   brand: ["brand", "ბრენდი", "marka"],
   material: ["material", "მასალა", "malzeme"],
-  colour: ["color", "colour", "ფერი", "renk"],
+  colour: ["colour ka", "color ka", "colour_ka", "color", "colour", "ფერი", "renk"],
   category: ["category", "კატეგორია", "kategori"],
   subcategories: ["subcategory", "subcategories", "ქვეკატეგორია", "ქვეკატეგორიები"],
   seoTitle: ["seo title", "seo_title", "seo სათაური"],
   seoDescription: ["seo description", "seo_description", "seo აღწერა"],
   isVisible: ["visible", "is_visible", "ხილული", "გამოჩენა"],
   isActive: ["active", "is_active", "აქტიური"],
+  nameEn: ["name en","name_en","english name","დასახელება en"],
+  subtitleEn: ["subtitle en","subtitle_en","english subtitle","ქვესათაური en"],
+  descriptionEn: ["description en","description_en","english description","აღწერა en"],
+  colourEn: ["colour en","color en","colour_en","color_en","ფერი en"],
+  collection: ["collection","კოლექცია"],
+  size: ["size","ზომა","dimensions"],
+  variantGroup: ["variant group","variant_group","ვარიანტის ჯგუფი"],
+  badge: ["badge","badge_ka","ბეჯი"],
+  badgeEn: ["badge en","badge_en","ბეჯი en"],
 } as const;
 
 export type MasterField = keyof typeof MASTER_FIELDS;
@@ -171,6 +189,15 @@ export function parseProductMasterSheet(sheet: Sheet): MasterSheetParse {
       seoDescription: cell(row, "seoDescription") || null,
       isVisible: boolOrNull(cell(row, "isVisible")),
       isActive: boolOrNull(cell(row, "isActive")),
+      nameEn: cell(row, "nameEn") || null,
+      subtitleEn: cell(row, "subtitleEn") || null,
+      descriptionEn: cell(row, "descriptionEn") || null,
+      colourEn: cell(row, "colourEn") || null,
+      collection: cell(row, "collection") || null,
+      size: cell(row, "size") || null,
+      variantGroup: cell(row, "variantGroup") || null,
+      badge: cell(row, "badge") || null,
+      badgeEn: cell(row, "badgeEn") || null,
     });
   }
 

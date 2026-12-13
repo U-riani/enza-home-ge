@@ -56,6 +56,8 @@ export type StagedRow = {
 /** PostgREST sends one array; chunking keeps a 4,000-row file off a size limit. */
 const CHUNK = 500;
 
+const exactText = (v: unknown): string | null => typeof v === "string" ? v.trim() || null : null;
+
 const text = (v: unknown, max = 400): string | null => {
   if (v === null || v === undefined) return null;
   const s = String(v).trim();
@@ -78,7 +80,7 @@ export async function stageRows(batchId: string, rows: MasterRow[]): Promise<num
       batch_id: batchId,
       row_number: r.rowNumber,
       raw: r.raw ?? {},
-      sku: text(r.sku, 60),
+      sku: exactText(r.sku),
       apex_product_code: text(r.apexProductCode, 60),
       barcode: text(r.barcode, 60),
       name_ka: text(r.name, 300),
@@ -93,6 +95,15 @@ export async function stageRows(batchId: string, rows: MasterRow[]): Promise<num
       seo_description: text(r.seoDescription, 400),
       is_visible: typeof r.isVisible === "boolean" ? r.isVisible : null,
       is_active: typeof r.isActive === "boolean" ? r.isActive : null,
+      name_en: exactText(r.nameEn),
+      subtitle_en: exactText(r.subtitleEn),
+      description_en: exactText(r.descriptionEn),
+      colour_en: exactText(r.colourEn),
+      collection: exactText(r.collection),
+      size: exactText(r.size),
+      variant_group: exactText(r.variantGroup),
+      badge_ka: exactText(r.badge),
+      badge_en: exactText(r.badgeEn),
     }));
     await insertAdmin("import_rows", chunk);
     written += chunk.length;

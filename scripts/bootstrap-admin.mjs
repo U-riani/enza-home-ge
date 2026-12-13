@@ -43,7 +43,18 @@ async function main() {
   const { data, error } = await auth.createUser({
     email, password, email_confirm: true, user_metadata: { full_name: name, staff: true },
   });
-  if (error || !data.user) {
+  if (error || !data?.user) {
+    // Report the Auth API's actual reason, not request headers or credentials.
+    if (error) {
+      const detail = String(error.message ?? "Unknown Auth error")
+        .replaceAll(password, "[REDACTED]")
+        .replaceAll(key, "[REDACTED]");
+      console.error("Supabase Auth createUser failed:", {
+        status: error.status ?? null,
+        code: error.code ?? null,
+        message: detail,
+      });
+    }
     throw new Error("Auth user could not be created. If this email already exists, verify ownership and explicitly link it using the documented recovery procedure; no automatic promotion.");
   }
   const { error: addError } = await client.rpc("add_staff", {

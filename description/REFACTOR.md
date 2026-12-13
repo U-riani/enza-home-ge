@@ -139,3 +139,16 @@ node scripts/import-local-catalogue-pilot.mjs catalogue-01 --limit=20 --apply
 ```
 
 The pilot uses the first 20 manifest entries and imports only products with complete galleries within that prefix (skips the partial last product). It verifies every selected public Storage object against the receipt and checks export hashes. All categories and price version metadata are copied, but product-specific records are restricted to the selected products, so pricing-version counters are source provenance, not local totals. UUIDs, SKUs, slugs, visibility, and existing barcode values are unchanged. No customer, staff, inventory, orders, or ERP data is imported; no actual purchase testing yet. Only an empty local catalogue (apart from the untouched migration 0040 default Other category) is supported. The importer adopts that one known seed in the transaction using the source category UUID and metadata, preserving all source references. Any other pre-existing categories or catalogue records cause refusal. Foreign key conflicts also roll back. Dry run inserts inside a transaction and rolls back, apply commits once. No automatic reset, deletion or arbitrary overwrite; full import and pilot expansion will require an explicit reconciliation plan. Stop/restart the local dev server after commit to avoid cached empty data. Before final migration reconcile source exact counts and complete image coverage, and re-export after any source changes.
+
+## Expand the development catalogue without reset
+Use the offline coverage preview to select a useful prefix (up to 500 image entries). It counts complete product galleries, visible products with active prices and visible multi-product variant groups. No image download or storage check in this preview. Start with 100 entries; increase if coverage is insufficient. Do not assume prefix selection represents the entire catalogue.
+
+```powershell
+node scripts/import-local-catalogue-pilot.mjs catalogue-01 --limit=100 --inspect-plan
+node scripts/upload-local-product-images.mjs catalogue-01 --limit=100
+node scripts/upload-local-product-images.mjs catalogue-01 --limit=100 --apply
+node scripts/import-local-catalogue-pilot.mjs catalogue-01 --limit=100 --expand
+node scripts/import-local-catalogue-pilot.mjs catalogue-01 --limit=100 --expand --apply
+```
+
+The explicit --expand mode supports an existing imported pilot or initial empty catalogue with the migration 0040 seed. Existing products are matched by source UUID, SKU and slug and must have storage links. The category identities and price version identities/statuses must still match the source. Existing products and all their dependent rows are left untouched; only new product records and their dependent rows are inserted. It does not synchronize updates/deletions or restore missing records for existing products. Shared category/price version rows are not overwritten. Conflicts roll back the transaction. Rerunning a successful expansion is a no-op. Existing prices may have changed locally; the offline coverage preview describes source data, not current local edits. No stock/checkout tests are implied.

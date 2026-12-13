@@ -94,3 +94,45 @@ export async function adoptSystemCategory(client,plan){
     [JSON.stringify(plan.source),plan.localId]);
   if(result.rowCount!==1)throw new Error("System category changed; refusing adoption");
 }
+
+
+// Explicit expansion only. Existing product records, gallery edits and prices
+// are never rewritten. Shared category/version identities must still agree.
+export function expansionPlan(source, selected, local){
+  const checkShared=(table,fields)=>{
+    const expected=new Map(source[table].map(r=>[r.id,r]));
+    const current=local[table];
+    if(current.length!==expected.size||current.some(r=>!expected.has(r.id)||fields.some(k=>r[k]!==expected.get(r.id)[k])))
+      throw new Error("Local "+table+" differs from source identities; review before expansion");
+  };
+  checkShared("product_categories",["slug","parent_id","is_system"]);
+  checkShared("price_versions",["status","restored_from"]);
+  const byId=new Map(source.products.map(p=>[p.id,p]));
+  const linked=new Set(local.product_image_storage_links.map(r=>r.product_id));
+  const existing=new Set();
+  for(const p of local.products){
+    const original=byId.get(p.id);
+    if(!original||original.sku!==p.sku||original.slug!==p.slug||!linked.has(p.id))
+      throw new Error("Existing product does not match an imported pilot identity; refusing expansion");
+    existing.add(p.id);
+  }
+  const newIds=new Set(selected.products.filter(p=>!existing.has(p.id)).map(p=>p.id));
+  const rows={};
+  for(const table of IMPORT_ORDER){
+    rows[table]=["product_categories","price_versions"].includes(table)?[]:
+      selected[table].filter(r=>newIds.has(table==="products"?r.id:r.product_id));
+  }
+  return {rows,existing_products:existing.size,new_products:newIds.size};
+}
+
+export function pilotCoverage(plan){
+  const activeVersions=new Set(plan.rows.price_versions.filter(v=>v.status==="ACTIVE").map(v=>v.id));
+  const priced=new Set(plan.rows.product_prices.filter(p=>activeVersions.has(p.version_id)).map(p=>p.product_id));
+  const visible=plan.rows.products.filter(p=>p.is_visible&&p.is_active);
+  const groups=new Map();
+  for(const p of visible)if(p.variant_group)groups.set(p.variant_group,(groups.get(p.variant_group)??0)+1);
+  return {products:plan.rows.products.length,visible_active:visible.length,
+    active_priced_visible:visible.filter(p=>priced.has(p.id)).length,
+    visible_variant_groups_with_multiple_products:[...groups.values()].filter(n=>n>1).length,
+    complete_gallery_images:plan.images.length,skipped_partial_products:plan.skipped_partial_products};
+}

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {databaseUrl,pilotPlan,insertRows,planSystemCategory,adoptSystemCategory} from "../scripts/lib/local-catalogue-pilot.mjs";
+import {databaseUrl,pilotPlan,insertRows,planSystemCategory,adoptSystemCategory,expansionPlan,pilotCoverage,IMPORT_ORDER} from "../scripts/lib/local-catalogue-pilot.mjs";
 import {imageManifest} from "../scripts/lib/legacy-catalogue.mjs";
 const data={products:[{id:"p1",sku:"001",slug:"p1"},{id:"p2",sku:"002",slug:"p2"}],product_categories:[{id:"c"}],price_versions:[{id:"v"}],product_images:[{id:"i1",product_id:"p1",url:"https://example.com/a.jpg",is_primary:true,sort_order:0},{id:"i2",product_id:"p2",url:"https://example.com/b.jpg",is_primary:true,sort_order:0},{id:"i3",product_id:"p2",url:"https://example.com/c.jpg",sort_order:1}],product_attributes:[],product_colors:[],product_extra_categories:[],product_prices:[{id:"price",product_id:"p2",version_id:"v"}]};
 test("only full galleries imported; retain categories and version dependencies",()=>{
@@ -56,4 +56,36 @@ test("adoption uses parameterized update, preserves source UUID and never delete
   }};
   await adoptSystemCategory(client,planSystemCategory([seed],[sourceOther]));
   assert.equal(updated,true);
+});
+
+test("expansion inserts only new product-dependent rows, keeps existing edits",()=>{
+  const source=structuredClone(data);
+  source.product_categories=[{id:"c",slug:"chairs",parent_id:null,is_system:false}];
+  source.price_versions=[{id:"v",status:"ACTIVE",restored_from:null}];
+  const selected=pilotPlan(source,imageManifest(source).entries,3).rows;
+  selected.product_image_storage_links=[{product_id:"p1"},{product_id:"p2"}];
+  const local={products:[{...source.products[0],name_ka:"Local edit"}],product_categories:source.product_categories,
+    price_versions:source.price_versions,product_image_storage_links:[{product_id:"p1"}]};
+  const result=expansionPlan(source,selected,local);
+  assert.equal(result.existing_products,1);
+  assert.equal(result.new_products,1);
+  assert.deepEqual(result.rows.products.map(r=>r.id),["p2"]);
+  assert.deepEqual(result.rows.product_images.map(r=>r.product_id),["p2","p2"]);
+  assert.equal(result.rows.product_prices.length,1);
+  assert.equal(result.rows.product_categories.length,0);
+  assert.equal(result.rows.price_versions.length,0);
+  assert.throws(()=>expansionPlan(source,selected,{...local,price_versions:[{...source.price_versions[0],status:"SUPERSEDED"}]}),/differs/);
+  assert.throws(()=>expansionPlan(source,selected,{...local,product_image_storage_links:[]}),/identity/);
+  assert.throws(()=>expansionPlan(source,selected,{...local,products:[{...local.products[0],sku:"changed"}]}),/identity/);
+  const repeated=expansionPlan(source,selected,{...local,products:source.products,product_image_storage_links:selected.product_image_storage_links});
+  assert.ok(IMPORT_ORDER.every(table=>repeated.rows[table].length===0));
+});
+test("coverage distinguishes active prices and visible variants",()=>{
+  const source=structuredClone(data);
+  source.price_versions[0].status="ACTIVE";
+  for(const p of source.products){p.is_visible=true;p.is_active=true;p.variant_group="family";}
+  const coverage=pilotCoverage(pilotPlan(source,imageManifest(source).entries,3));
+  assert.equal(coverage.active_priced_visible,1);
+  assert.equal(coverage.visible_variant_groups_with_multiple_products,1);
+  assert.equal(coverage.complete_gallery_images,3);
 });

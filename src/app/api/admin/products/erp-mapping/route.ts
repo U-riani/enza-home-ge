@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { rpcAdmin } from "@/lib/admin-db";
 import { requirePermission } from "@/lib/staff-admin";
 import { getDraft, saveDraft, searchErpItems } from "@/modules/catalogue/component-repository";
 import { validateComponents } from "@/modules/catalogue/components";
@@ -19,6 +20,10 @@ export async function GET(req: Request) {
     }
     const sku = params.get("sku");
     if (!valid(sku)) return invalid();
+    if (params.get("preview") === "true") {
+      const preview = await rpcAdmin("preview_component_stock", {p_sku: sku});
+      return NextResponse.json({preview});
+    }
     const draft = await getDraft(sku);
     return draft ? NextResponse.json({ draft }) : NextResponse.json({error:"პროდუქტი ვერ მოიძებნა."},{status:404});
   } catch (err) {

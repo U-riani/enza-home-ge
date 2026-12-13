@@ -12,6 +12,7 @@ async function request(url: string, init?: RequestInit) {
 }
 export function ProductErpMapping({ sku }: { sku: string }) {
   const [draft, setDraft] = useState<ComponentDraft | null>(null);
+  const [preview, setPreview] = useState<{captured_at:string|null; mapped:boolean; available:number|null; warehouses:{warehouse_id:string;name:string;complete_units:number}[]}|null>(null);
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<ErpItem[]>([]);
   const [searched, setSearched] = useState(false);
@@ -21,14 +22,14 @@ export function ProductErpMapping({ sku }: { sku: string }) {
   const [reload, setReload] = useState(0);
   useEffect(() => {
     const controller = new AbortController();
-    setDraft(null); setError(""); setNotice(""); setResults([]); setSearched(false); setQuery("");
+    setDraft(null); setPreview(null); setError(""); setNotice(""); setResults([]); setSearched(false); setQuery("");
     request(endpoint + "?sku=" + encodeURIComponent(sku), { signal: controller.signal })
       .then(data => { if (!controller.signal.aborted) setDraft(data.draft); })
       .catch(err => { if (!controller.signal.aborted) setError(String(err.message ?? err)); });
     return () => controller.abort();
   }, [sku, reload]);
   function change(components: DraftComponent[]) {
-    setDraft(d => d ? { ...d, components } : d); setNotice("");
+    setDraft(d => d ? { ...d, components } : d); setNotice(""); setPreview(null);
   }
   async function search() {
     setBusy(true); setError(""); setResults([]); setSearched(false);
@@ -38,13 +39,21 @@ export function ProductErpMapping({ sku }: { sku: string }) {
     } catch (err) { setError(err instanceof Error ? err.message : "ძიება ვერ შესრულდა."); }
     finally { setBusy(false); }
   }
+  async function checkStock() {
+    setBusy(true); setError(""); setPreview(null);
+    try {
+      const data = await request(endpoint + "?preview=true&sku=" + encodeURIComponent(sku));
+      setPreview(data.preview);
+    } catch(err) { setError(err instanceof Error ? err.message : "მარაგი ვერ შემოწმდა."); }
+    finally { setBusy(false); }
+  }
   async function save() {
     if (!draft) return;
     setBusy(true); setError(""); setNotice("");
     try {
       const data = await request(endpoint, {method:"POST", headers:{"Content-Type":"application/json"},
         body:JSON.stringify({sku,revision:draft.revision,components:draft.components.map(({erp_id,required_quantity})=>({erp_id,required_quantity}))})});
-      setDraft(data.draft); setNotice("მონახაზი შენახულია.");
+      setDraft(data.draft); setPreview(null); setNotice("მონახაზი შენახულია.");
     } catch (err) { setError(err instanceof Error ? err.message : "ვერ შეინახა."); }
     finally { setBusy(false); }
   }
@@ -74,6 +83,16 @@ export function ProductErpMapping({ sku }: { sku: string }) {
           <td><AdminButton variant="danger" disabled={busy} onClick={()=>change(draft.components.filter(row=>row.erp_id!==c.erp_id))}>წაშლა</AdminButton></td>
         </tr>)}</tbody>
       </AdminTable>
+      <div className="space-y-2">
+        <AdminButton disabled={busy} onClick={()=>void checkStock()}>შენახული მონახაზის მარაგის შემოწმება</AdminButton>
+        {preview && <div className="border border-line p-3 space-y-2">
+          <p className="text-sm">მარაგის თარიღი: {preview.captured_at ? new Date(preview.captured_at).toLocaleString("ka-GE") : "მონაცემები არ არის"}</p>
+          <p className="font-semibold">სრული პროდუქტი: {preview.available ?? "უცნობია"}</p>
+          {preview.captured_at && Date.now()-Date.parse(preview.captured_at)>24*60*60*1000 && <AdminAlert tone="warning">მარაგის მონაცემები 24 საათზე ძველია.</AdminAlert>}
+          {preview.warehouses.map(w=><p key={w.warehouse_id} className="text-sm">{w.name}: {w.complete_units}</p>)}
+          <p className="text-xs">სატესტო გაანგარიშება შენახული მონახაზის მიხედვით; არ გამოიყენება გაყიდვებისთვის.</p>
+        </div>}
+      </div>
       <div className="flex flex-wrap gap-2">
         <AdminButton variant="primary" disabled={busy||draft.components.some(c=>!Number.isInteger(c.required_quantity)||c.required_quantity<1||c.required_quantity>10000)} onClick={()=>void save()}>მონახაზის შენახვა</AdminButton>
         <AdminButton disabled={busy} onClick={()=>{if(window.confirm("შეუნახავი ცვლილებები გაუქმდება. გაგრძელება?"))setReload(v=>v+1);}}>განახლება</AdminButton>

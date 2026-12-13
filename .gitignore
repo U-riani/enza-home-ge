@@ -22,3 +22,6 @@ node_modules/
 # Reproducible local setup; never track real credentials or CLI links.
 !.env.example
 /supabase/.temp/
+
+!.env.erp.example
+/erp-local-exports/

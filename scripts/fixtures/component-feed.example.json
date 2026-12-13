@@ -1,0 +1,39 @@
+{
+  "complete": true,
+  "captured_at": "2026-01-01T00:00:00.000Z",
+  "items": [
+    {
+      "erp_id": "TEST-TOP",
+      "barcode": "000001",
+      "article_code": "TABLE-TOP",
+      "inner_code": "001",
+      "name": "Test tabletop"
+    },
+    {
+      "erp_id": "TEST-LEG",
+      "barcode": "000002",
+      "article_code": "TABLE-LEG",
+      "inner_code": "002",
+      "name": "Test leg"
+    }
+  ],
+  "warehouses": [
+    {
+      "warehouse_id": "TEST-W1",
+      "name": "Test warehouse",
+      "sellable": true
+    }
+  ],
+  "stock": [
+    {
+      "erp_id": "TEST-TOP",
+      "warehouse_id": "TEST-W1",
+      "quantity": 12
+    },
+    {
+      "erp_id": "TEST-LEG",
+      "warehouse_id": "TEST-W1",
+      "quantity": 20
+    }
+  ]
+}

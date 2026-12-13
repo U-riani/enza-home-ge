@@ -1,0 +1,24 @@
+// Runs rollback-only SQL acceptance checks on the local Supabase PostgreSQL.
+import { readFile } from "node:fs/promises";
+import { config } from "dotenv";
+import pg from "pg";
+config({path:".env.local",quiet:true});
+const url=new URL(process.env.LOCAL_DATABASE_URL || "postgresql://postgres:postgres@127.0.0.1:54322/postgres");
+if(!["postgresql:","postgres:"].includes(url.protocol)||!["127.0.0.1","localhost"].includes(url.hostname)||
+  url.port!=="54322"||url.pathname!=="/postgres"||url.username!=="postgres"||url.search||url.hash){
+  throw new Error("Refusing non-default local Supabase database target (loopback:54322/postgres as postgres).");
+}
+const client=new pg.Client({connectionString:url.href,ssl:false,connectionTimeoutMillis:5000,statement_timeout:120000});
+client.on("notice",n=>{if(n.severity==="NOTICE")console.log(n.message);});
+const tests=["supabase/tests/erp_component_drafts.sql","supabase/tests/component_inventory_allocations.sql"];
+await client.connect();
+try{
+  const {rows}=await client.query("select current_database() as db, current_user as role, to_regprocedure('public.reserve_component_order(uuid)') as allocator");
+  if(rows[0]?.db!=="postgres"||rows[0]?.role!=="postgres"||!rows[0]?.allocator)throw new Error("Local database or migration 0045 not ready.");
+  for(const path of tests){
+    console.log("Running",path);
+    try{await client.query(await readFile(new URL("../"+path,import.meta.url),"utf8"));}
+    finally{await client.query("ROLLBACK");}
+  }
+  console.log("Local ERP component database acceptance checks passed; all test data rolled back.");
+}finally{await client.end();}

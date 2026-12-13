@@ -12,7 +12,8 @@
     "test:admin-ui": "npx tsx --tsconfig tsconfig.json tests/admin-ui.test.tsx",
     "smoke": "python3 scripts/smoke.py",
     "test:component-mapping": "npx tsx --tsconfig tsconfig.json tests/component-mapping.test.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test:component-db": "node scripts/test-local-component-db.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

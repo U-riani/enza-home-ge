@@ -14,6 +14,7 @@ import {
 type Counts = {
   total: number; created: number; updated: number;
   unchanged: number; invalid: number; duplicate: number;
+  media?: {matched_products:number;images:number;missing_products:number;extra_images:number;sample:{sku:string;status:string;images:number;has_gallery:boolean;extra:number}[]};
 };
 
 type Staged = {
@@ -47,7 +48,7 @@ export function ProductMasterImport({ apexMapped, apexTotal, coverageKnown = tru
   const [staged, setStaged] = useState<Staged | null>(null);
   const [problemReadFailed,setProblemReadFailed]=useState(false);
   const [problems, setProblems] = useState<ProblemRow[]>([]);
-  const [applied, setApplied] = useState<{ created: number; updated: number } | null>(null);
+  const [applied, setApplied] = useState<{ created: number; updated: number; images_attached: number } | null>(null);
 
   const onFile = async (file: File) => {
     if (busy || staged) return;
@@ -105,12 +106,12 @@ export function ProductMasterImport({ apexMapped, apexTotal, coverageKnown = tru
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ batchId: staged.batchId }),
       });
-      const data = (await res.json()) as { ok?: boolean; created?: number; updated?: number; error?: string };
+      const data = (await res.json()) as { ok?: boolean; created?: number; updated?: number; images_attached?: number; error?: string };
       if (!res.ok || !data.ok) {
         setError(data.error ?? "დადასტურება ვერ მოხერხდა.");
         return;
       }
-      setApplied({ created: data.created ?? 0, updated: data.updated ?? 0 });
+      setApplied({ created: data.created ?? 0, updated: data.updated ?? 0, images_attached: data.images_attached??0 });
       setStaged(null);
       router.refresh();
     } catch (e) {
@@ -134,6 +135,8 @@ export function ProductMasterImport({ apexMapped, apexTotal, coverageKnown = tru
   };
 
   const willChange = staged ? staged.counts.created + staged.counts.updated : 0;
+  const imagesToAttach=staged?.counts.media?.images??0;
+  const canApply=willChange>0||imagesToAttach>0;
 
   return (
     <div className="space-y-6">
@@ -160,7 +163,7 @@ export function ProductMasterImport({ apexMapped, apexTotal, coverageKnown = tru
           <p className="font-medium">ჩატვირთვა დასრულდა.</p>
           <p className="mt-1 font-light text-black/70">
             განახლდა {applied.updated}, დაემატა {applied.created} (ახალი პროდუქტი იქმნება
-            დამალული — გამოაჩინეთ მას შემდეგ, რაც ფოტო და ფასი ექნება).
+            დამალული — გამოაჩინეთ მას შემდეგ, რაც ფოტო და ფასი ექნება). მიება {applied.images_attached} ფოტო.
           </p>
         </div>
       )}
@@ -197,6 +200,17 @@ export function ProductMasterImport({ apexMapped, apexTotal, coverageKnown = tru
             </ul>
           </div>
 
+          {staged.counts.media && (
+            <div className="ad-card space-y-3">
+              <p className="font-semibold text-[13px]">ფოტოების ავტომატური მიბმა — Supabase Storage</p>
+              <p className="text-[12px]">SKU-ის მიხედვით დაემატება {staged.counts.media.images} ფოტო {staged.counts.media.matched_products} პროდუქტს. ფოტოების გარეშე დარჩება {staged.counts.media.missing_products} პროდუქტი. არსებული გალერეა შენარჩუნდება — ახალი ფოტოები დაემატება ბოლოში.</p>
+              {staged.counts.media.extra_images>0&&<AdminAlert tone="warning">{staged.counts.media.extra_images} ფოტო გამოტოვებულია (მაქსიმუმ 12 ახალი ფოტო თითო პროდუქტზე ერთ იმპორტში).</AdminAlert>}
+              <div className="ad-table-frame overflow-x-auto max-h-[300px]"><table className="ad-table"><thead><tr><th>SKU</th><th>ახალი ფოტოები</th><th>გალერეა</th></tr></thead><tbody>
+                {staged.counts.media.sample.map(r=><tr key={r.sku}><td>{r.sku}</td><td>{r.images}</td><td>{r.has_gallery?"არსებული შენარჩუნდება":r.images?"ახალი გალერეა":"ფოტო არ არის"}{r.extra>0?" · გამოტოვებული: "+r.extra:""}</td></tr>)}
+              </tbody></table></div>
+              <p className="ad-hint">ნაჩვენებია მაქსიმუმ 100 პროდუქტი. ფოტოები ემატება მხოლოდ დადასტურების შემდეგ.</p>
+            </div>
+          )}
           {problems.length > 0 && (
             <div className="border border-line">
               <div className="border-b border-line bg-surface px-4 py-2 text-[12px] font-semibold uppercase tracking-[0.04em]">
@@ -217,10 +231,10 @@ export function ProductMasterImport({ apexMapped, apexTotal, coverageKnown = tru
           <div className="flex flex-wrap gap-3">
             <button
               onClick={() => void apply()}
-              disabled={Boolean(busy) || willChange === 0 || problemReadFailed}
+              disabled={Boolean(busy) || !canApply || problemReadFailed}
               className="ad-button ad-button-primary"
             >
-              {willChange === 0 ? "ცვლილება არ არის" : `დადასტურება — ${willChange} ცვლილება`}
+              {!canApply ? "ცვლილება არ არის" : "დადასტურება — "+willChange+" პროდუქტი / "+imagesToAttach+" ფოტო"}
             </button>
             <button onClick={() => void cancel()} disabled={Boolean(busy)} className="ad-button ad-button-secondary">
               გაუქმება

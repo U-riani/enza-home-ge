@@ -13,7 +13,7 @@ import {
 } from "@/lib/product-finder";
 import { addressableSkus, type VariantFacts } from "@/lib/variants";
 import { photoList, PHOTO_MAX } from "@/lib/product-photos";
-import { imagePreview, storageImageIndex, type ImagePreview, type StorageImageLink } from "@/lib/product-image-storage";
+import { imagePreview, storageImageIndex, ownedImageIndex, type OwnedImage, type ImagePreview, type StorageImageLink } from "@/lib/product-image-storage";
 
 /**
  * One product, as a person edits it (owner's item 2).
@@ -122,7 +122,7 @@ export async function productForEdit(sku: string): Promise<ProductEdit | null> {
     extrasError ??= err instanceof Error ? err.message : String(err);
     return [];
   };
-  const [colours, categories, extra, members, catalogueImages, storageLinks] = await Promise.all([
+  const [colours, categories, extra, members, catalogueImages, storageLinks, ownedImages] = await Promise.all([
     selectAdmin<ProductColour[]>(
       `product_colors?product_id=eq.${product.id}&select=id,name_ka,hex,sort_order&order=sort_order,id`,
     ).catch(note) as Promise<ProductColour[]>,
@@ -148,12 +148,13 @@ export async function productForEdit(sku: string): Promise<ProductEdit | null> {
     selectAllAdmin<StorageImageLink>(
       `product_image_storage_links?product_id=eq.${product.id}&select=product_id,source_url,storage_path`, "source_url",
     ).catch(err=>{note(err);return null;}),
+    selectAllAdmin<OwnedImage>(`product_owned_images?product_id=eq.${product.id}&select=product_id,storage_path,position`, "position,storage_path").catch(err=>{note(err);return null;}),
   ]);
 
   const overrides = cleanOverrideMap(product.admin_overrides);
   const links=storageImageIndex(storageLinks??[]).get(product.id);
   const preview=(url:string)=>imagePreview(url,links,process.env.NEXT_PUBLIC_SUPABASE_URL);
-  const cataloguePreviews=catalogueImages.map(row=>preview(row.url));
+  const cataloguePreviews=[...catalogueImages.map(row=>preview(row.url)),...(ownedImageIndex(ownedImages??[],process.env.NEXT_PUBLIC_SUPABASE_URL).get(product.id)??[])];
   const adminPreviews=photoList(product.admin_image_urls,product.admin_image_url).map(preview);
   return {
     product,
@@ -168,7 +169,7 @@ export async function productForEdit(sku: string): Promise<ProductEdit | null> {
     catalogueImage: cataloguePreviews[0]?.previewUrl ?? null,
     cataloguePreviews,
     adminPreviews,
-    imageLinksError: storageLinks===null,
+    imageLinksError: storageLinks===null||ownedImages===null,
     extrasError,
   };
 }
@@ -847,12 +848,13 @@ export async function finderCovers(rows: FinderRow[]): Promise<Map<string,string
   const ids = rows.map(r => r.productId).filter((id): id is string => !!id && /^[a-f0-9-]{36}$/i.test(id));
   if (!ids.length) return new Map();
   const list = ids.join(",");
-  const [manual, images, storageLinks] = await Promise.all([
+  const [manual, images, storageLinks, ownedImages] = await Promise.all([
     selectAllAdmin<{ id: string; admin_image_url: string | null; admin_image_urls: string[] | null }>(
       `products?id=in.(${list})&select=id,admin_image_url,admin_image_urls`, "id"),
     selectAllAdmin<{ id: string; product_id: string; url: string; is_primary: boolean; sort_order: number }>(
       `product_images?product_id=in.(${list})&select=id,product_id,url,is_primary,sort_order`, "id"),
     selectAllAdmin<StorageImageLink>(`product_image_storage_links?product_id=in.(${list})&select=product_id,source_url,storage_path`, "product_id,source_url"),
+    selectAllAdmin<OwnedImage>(`product_owned_images?product_id=in.(${list})&select=product_id,storage_path,position`, "product_id,position,storage_path"),
   ]);
   const covers = new Map<string,string>();
   for (const image of images.sort((a,b) => Number(b.is_primary)-Number(a.is_primary) || a.sort_order-b.sort_order || String(a.id).localeCompare(String(b.id)))) {
@@ -864,5 +866,6 @@ export async function finderCovers(rows: FinderRow[]): Promise<Map<string,string
   }
   const links=storageImageIndex(storageLinks);
   for(const [id,url] of covers) covers.set(id,imagePreview(url,links.get(id),process.env.NEXT_PUBLIC_SUPABASE_URL).previewUrl);
+  for(const [id,photos] of ownedImageIndex(ownedImages,process.env.NEXT_PUBLIC_SUPABASE_URL)) if(!covers.has(id)&&photos[0])covers.set(id,photos[0].previewUrl);
   return covers;
 }

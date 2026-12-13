@@ -42,3 +42,20 @@ export function imagePreview(sourceUrl: string, links: ReadonlyMap<string,string
   const resolved=path?storageImageUrl(origin,path):null;
   return {sourceUrl,previewUrl:resolved??sourceUrl,storagePath:resolved&&path?path:null};
 }
+
+
+export type OwnedImage = {product_id:string;storage_path:string;position:number};
+export function ownedImageIndex(rows:readonly OwnedImage[],origin:string|undefined):Map<string,ImagePreview[]>{
+  const result=new Map<string,ImagePreview[]>();
+  for(const row of [...rows].sort((a,b)=>a.position-b.position||a.storage_path.localeCompare(b.storage_path))){
+    const url=storageImageUrl(origin,row.storage_path);
+    if(!url)continue;
+    const list=result.get(row.product_id)??[];
+    list.push({sourceUrl:url,previewUrl:url,storagePath:row.storage_path});
+    result.set(row.product_id,list);
+  }
+  return result;
+}
+export function appendOwnedImages(existing:readonly string[],owned:readonly ImagePreview[]|undefined):string[]{
+  return [...new Set([...existing,...(owned??[]).map(i=>i.previewUrl)])];
+}

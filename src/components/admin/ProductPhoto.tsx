@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { upload } from "@vercel/blob/client";
+import type { ImagePreview } from "@/lib/product-image-storage";
 import { describeSaving, MEDIA_MAX_BYTES, prepareImage } from "@/lib/image-prep";
 import {
   addPhoto, describeChange, makeMain, movePhoto, PHOTO_MAX, photoProblem,
@@ -41,11 +42,15 @@ import {
 export function ProductPhoto({
   sku,
   adminUrls,
-  catalogueUrl,
+  cataloguePreviews,
+  adminPreviews,
+  imageLinksError,
 }: {
   sku: string;
   adminUrls: string[];
-  catalogueUrl: string | null;
+  cataloguePreviews: ImagePreview[];
+  adminPreviews: ImagePreview[];
+  imageLinksError: boolean;
 }) {
   const router = useRouter();
   const file = useRef<HTMLInputElement>(null);
@@ -55,6 +60,10 @@ export function ProductPhoto({
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
   const [url, setUrl] = useState("");
+  const previews=new Map([...cataloguePreviews,...adminPreviews].map(p=>[p.sourceUrl,p]));
+  const catalogueUrl=cataloguePreviews[0]?.previewUrl??null;
+  const linkedCount=[...previews.values()].filter(p=>p.storagePath).length;
+  const locationLabel=(photo:ImagePreview|undefined)=>photo?.storagePath?"Supabase Storage":imageLinksError?"საცავი ვერ შემოწმდა":"გარე მისამართი";
 
   const pending = describeChange(saved, list);
   const dirty = !samePhotos(saved, list);
@@ -167,6 +176,7 @@ export function ProductPhoto({
         რჩება, უკან.
       </p>
 
+      <p className="mt-2 text-[12px] font-medium">Supabase Storage: {linkedCount} / {previews.size} ფოტო{imageLinksError ? " — მონაცემები ვერ შემოწმდა" : ""}</p>
       <div className="mt-3 grid gap-4 sm:grid-cols-[220px_1fr]">
         <figure className="m-0">
           <figcaption className="mb-1 text-[11px] font-medium">
@@ -186,6 +196,7 @@ export function ProductPhoto({
               ფოტო არ არის
             </p>
           )}
+          {catalogueUrl && <p className="mt-1 text-[11px] text-black/60">{locationLabel(cataloguePreviews[0])}</p>}
         </figure>
 
         <div>
@@ -209,7 +220,7 @@ export function ProductPhoto({
                   <div className="relative">
                     {/* eslint-disable-next-line @next/next/no-img-element -- see above */}
                     <img
-                      src={photo}
+                      src={previews.get(photo)?.previewUrl ?? photo}
                       alt={`ხელით დაყენებული ფოტო ${i + 1}`}
                       className="h-[110px] w-full bg-surface object-contain"
                     />
@@ -222,6 +233,7 @@ export function ProductPhoto({
                       {i === 0 ? "მთავარი" : i + 1}
                     </span>
                   </div>
+                  <p className="mt-1 text-[10px] text-black/60">{locationLabel(previews.get(photo))}</p>
                   <div className="mt-2 flex items-center justify-between gap-1">
                     <span className="flex gap-1">
                       <button
@@ -270,6 +282,22 @@ export function ProductPhoto({
           )}
         </div>
       </div>
+
+      {cataloguePreviews.length > 0 && (
+        <div className="mt-4 border-t border-line pt-3">
+          <p className="text-[12px] font-medium">კატალოგის გალერეა — {cataloguePreviews.length} ფოტო</p>
+          <ul className="mt-2 grid list-none grid-cols-2 gap-3 p-0 sm:grid-cols-4">
+            {cataloguePreviews.map((p,i)=>(
+              <li key={p.sourceUrl} className="min-w-0 border border-line p-2">
+                {/* eslint-disable-next-line @next/next/no-img-element -- admin preview */}
+                <img src={p.previewUrl} alt={`კატალოგის ფოტო ${i+1}`} loading="lazy" className="h-[110px] w-full bg-surface object-contain"/>
+                <p className="mt-1 text-[10px] text-black/60">{locationLabel(p)}</p>
+                {p.storagePath && <p className="break-all text-[10px] text-black/55">{p.storagePath}</p>}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       {/* ----------------------------------------------------------- adding */}
       <div className="mt-4 flex flex-wrap items-center gap-3">

@@ -33,3 +33,12 @@ export function resolveProductImages(
     return path ? storageImageUrl(origin, path) ?? url : url;
   }))];
 }
+
+
+export type ImagePreview = { sourceUrl: string; previewUrl: string; storagePath: string | null };
+/** UI preview only: the source reference remains the value saved by the editor. */
+export function imagePreview(sourceUrl: string, links: ReadonlyMap<string,string> | undefined, origin: string | undefined): ImagePreview {
+  const path=links?.get(sourceUrl);
+  const resolved=path?storageImageUrl(origin,path):null;
+  return {sourceUrl,previewUrl:resolved??sourceUrl,storagePath:resolved&&path?path:null};
+}

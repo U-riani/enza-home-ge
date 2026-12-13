@@ -51,5 +51,13 @@ check("english material maps", english.rows[0].material, "Oak");
 check("english boolean maps", english.rows[0].isActive, true);
 
 check("website SKU preserves leading zeroes", parseProductMasterSheet([["SKU","Name"],["00123","Chair"]]).rows[0].sku, "00123");
+const extended = parseProductMasterSheet([
+  ["SKU","Name KA","Name EN","Subtitle EN","Description EN","Colour EN","Collection","Size","Variant Group","Badge","Badge EN"],
+  ["000321","სკამი","Chair","Oak frame","English description","Brown","CORDELL","80x90","cordell-chairs","ახალი","New"],
+  ["000322","მაგიდა","","","","","","","","",""],
+]);
+check("extended fields map to exact values", [extended.rows[0].sku,extended.rows[0].name,extended.rows[0].nameEn,extended.rows[0].subtitleEn,extended.rows[0].descriptionEn,extended.rows[0].colourEn,extended.rows[0].collection,extended.rows[0].size,extended.rows[0].variantGroup,extended.rows[0].badge,extended.rows[0].badgeEn], ["000321","სკამი","Chair","Oak frame","English description","Brown","CORDELL","80x90","cordell-chairs","ახალი","New"]);
+check("blank extended fields remain null", [extended.rows[1].nameEn,extended.rows[1].collection,extended.rows[1].variantGroup,extended.rows[1].badgeEn],[null,null,null,null]);
+check("oversized group stays intact for database validation",parseProductMasterSheet([["SKU","Variant Group"],["x","a".repeat(81)]]).rows[0].variantGroup?.length,81);
 console.log(`\n  ${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

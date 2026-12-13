@@ -57,3 +57,7 @@ Historical records preserve earlier catalogue decisions and audit evidence, not 
 ## Branch workflow
 
 Use `dev` for development and testing. Changes to `main` should be reviewed and approved before merging. This documentation does not configure branch protection or deployment settings.
+
+## Refactor branch
+
+See [refactor baseline and local setup](description/REFACTOR.md). ERP component drafts are preparation only; the legacy checkout is not safe for composite products yet.

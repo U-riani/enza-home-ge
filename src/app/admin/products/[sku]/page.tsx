@@ -11,6 +11,7 @@ import { ReadFailure } from "@/components/admin/ReadFailure";
 import { identity } from "@/lib/staff-admin";
 import { productForEdit } from "@/lib/products-admin";
 import { OVERRIDABLE_FIELDS } from "@/lib/overrides";
+import { ProductErpMapping } from "@/components/admin/ProductErpMapping";
 import { ProductEditor, type FieldState } from "@/components/admin/ProductEditor";
 import { ProductExtras } from "@/components/admin/ProductExtras";
 import { ProductSizeGroup } from "@/components/admin/ProductSizeGroup";
@@ -110,6 +111,7 @@ export default async function AdminProduct({
           {id:"photos",label:"ფოტოები",content:<ProductPhoto sku={edit.product.sku} adminUrls={photos} catalogueUrl={edit.catalogueImage}/>},
           {id:"categories",label:"კატეგორიები და ფერები",content:<ProductExtras sku={edit.product.sku} colours={edit.colours} categories={edit.categories} extra={edit.extra} homeCategoryId={edit.product.admin_category_id ?? edit.product.category_id} importCategoryId={edit.product.category_id} subSlugs={edit.product.admin_subcategory_slugs ?? edit.product.subcategory_slugs ?? []} movedByHand={edit.product.admin_category_id !== null}/>},
           {id:"sizes",label:"ზომები",content:<ProductSizeGroup sku={edit.product.sku} group={edit.product.variant_group} size={edit.overrides.size?.value ?? edit.product.size ?? null} members={edit.members}/>},
+          {id:"erp",label:"ERP ბმულები",content:<ProductErpMapping key={edit.product.sku} sku={edit.product.sku}/>},
           {id:"english",label:"თარგმანი",content:<ProductEnglish sku={edit.product.sku} slug={edit.product.slug} fields={english}/>},
         ]}/>
       </AdminCard>

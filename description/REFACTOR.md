@@ -1,0 +1,51 @@
+# Refactor — development baseline
+
+Branch: dev-refactor, based on dev-products. Do not merge to main or deploy this branch until acceptance tests pass.
+
+## Business rules and safe boundary
+- A website SKU is a commercial sellable unit; an APEX item is a physical unit.
+- A mapping is one or more ERP IDs with positive required quantities. Simple = one component, quantity one. Each variant SKU has its own mapping.
+- ERP ID is provisional stable identity pending confirmation of the actual APEX schema. Barcode, article and inner codes are strings; ambiguous matches must be selected explicitly.
+- Drafts are not active in stock, pricing, order creation or reservation. No automatic conversion of legacy links.
+- For the new engine, plan complete units in the same eligible warehouse, subtract reservations, treat unknown stock as unavailable, aggregate shared component demand. These are conservative proposed defaults, not approved fulfillment policy.
+- Keep website selling price independent for now; accounting must approve price allocation before ERP registration of composite orders.
+- Keep existing order registration manual and retain the existing APEX document reference. Future snapshots must capture ERP IDs/codes and per-component quantities at purchase, and remain stable through mapping changes.
+- Never release a reservation solely on ERP document entry; reconcile against confirmed reflected stock movements. Returns, partial cancellations and order editing must be defined with operations.
+- Existing checkout remains unchanged. **Do not publish composite products on the old checkout engine.** Saving a mapping draft does not disable a legacy product or activate a composite.
+
+## Local setup (PowerShell)
+Requires Node 22, Docker running, local Supabase CLI and a clean development environment.
+```powershell
+git fetch origin
+git switch dev-refactor
+npm ci
+# Only if supabase/config.toml does not exist:
+npx supabase init
+npx supabase start
+npx supabase status -o env
+```
+Copy .env.example to .env.local (do not overwrite an existing file without backing it up); set local URL and legacy anon/service-role JWT keys from CLI output. Verify no inherited production environment variables or other env files override or enable external integrations. Use the existing admin:bootstrap command with a new local owner. Never run historical cloud check scripts with production defaults. If migrations fail, report the exact local error rather than skip migrations. Reset only a disposable local database.
+
+## ERP draft test
+1. Apply 0043 locally along with earlier migrations. Create/import a test website product using the existing catalogue tooling.
+2. Prepare a JSON array from an authorized ERP export; identifiers must be strings. Example:
+```json
+[{"erp_id":"TEST-001","barcode":"000123","article_code":"TABLE-TOP","inner_code":"001","name":"Test tabletop"}]
+```
+3. Run `node scripts/import-local-erp-items.mjs ./erp-items.json` (dry run), then repeat with `--apply`. The script rejects non-loopback API URLs and only upserts the draft ERP master. A partial failed batch can be retried; no deletion takes place. Keep actual exports outside the repository.
+4. Open Admin → product editor → ERP ბმულები. Search by exact code, select records, set quantities, save and reload. Concurrent saves with an outdated revision must fail. Check audit log and confirm existing checkout is unchanged.
+5. Run `npx tsx --tsconfig tsconfig.json tests/component-mapping.test.ts`, `npx tsc --noEmit`, existing tests and build.
+
+## Delivery gates
+| Phase | State |
+| --- | --- |
+| Requirements | Initial assumptions recorded; ERP schema, fulfillment and accounting pending |
+| Local development | Example env and runbook; real migration replay pending |
+| Data model | Additive ERP master and versioned mapping drafts |
+| ERP integration | Local normalized import and exact-code lookup; actual mirror sync pending |
+| Architecture | First feature module and repository; other domains not migrated |
+| UI | ERP mapping tab uses existing admin primitives; storefront unchanged |
+| Commerce | Pure quantity/demand planning functions; transactional stock/checkout, snapshots and reconciliation pending |
+| Readiness | Unit tests added; database integration, end-to-end and production checks pending |
+
+Next: verify mirror schema and data, implement component inventory synchronization, then transactionally reserve physical stock, including shared components and same-warehouse fulfillment. Add immutable order component snapshots and ERP breakdown UI, followed by pricing allocation, edit/cancel/return rules and reconciliation. Only then enable composite sales. Refactor storefront, media, remaining modules and deployment in reviewed increments.

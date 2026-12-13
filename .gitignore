@@ -18,3 +18,7 @@ node_modules/
 /.claude/
 /CLAUDE.md
 /AGENTS.md
+
+# Reproducible local setup; never track real credentials or CLI links.
+!.env.example
+/supabase/.temp/

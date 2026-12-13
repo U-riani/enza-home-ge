@@ -39,7 +39,7 @@ export async function POST(req: Request) {
   try {
     const batchId = await createBatch(
       body.fileName ?? "upload.xlsx",
-      "admin",
+      gate.by,
       body.mode === "full" ? "full" : "partial",
     );
     await stageRows(batchId, rows);

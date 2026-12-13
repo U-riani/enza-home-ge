@@ -25,6 +25,7 @@ export type ImportCounts = {
   unchanged: number;
   invalid: number;
   duplicate: number;
+  media?: {matched_products:number;images:number;missing_products:number;extra_images:number;sample:{sku:string;status:string;images:number;has_gallery:boolean;extra:number}[]};
 };
 
 export type ImportBatch = {
@@ -100,11 +101,11 @@ export async function stageRows(batchId: string, rows: MasterRow[]): Promise<num
 }
 
 export function previewBatch(batchId: string) {
-  return rpcAdmin<ImportCounts>("preview_product_master", { p_batch: batchId });
+  return rpcAdmin<ImportCounts>("preview_master_with_storage", { p_batch: batchId });
 }
 
 export function applyBatch(batchId: string, by: string) {
-  return rpcAdmin<{ created: number; updated: number }>("apply_product_master", {
+  return rpcAdmin<{ created: number; updated: number; images_attached: number }>("apply_master_with_storage", {
     p_batch: batchId,
     p_by: by,
   });

@@ -1,5 +1,4 @@
 import type { Sheet } from "./parse";
-import { normaliseSku } from "./parse";
 import { isSampleIdentifier } from "./sample-row";
 
 
@@ -141,7 +140,7 @@ export function parseProductMasterSheet(sheet: Sheet): MasterSheetParse {
     // a wholly empty line is spreadsheet padding, not a rejected product
     if (row.every((c) => String(c ?? "").trim() === "")) { skipped += 1; continue; }
 
-    const sku = normaliseSku(cell(row, "sku"));
+    const sku = cell(row, "sku"); // Exact website SKU; preserve leading zeroes.
     /**
      * The downloadable sample's own row, skipped by name — never staged,
      * never reported as a problem. See `sample-row.ts`: this import is the

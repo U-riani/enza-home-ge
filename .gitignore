@@ -25,3 +25,6 @@ node_modules/
 
 !.env.erp.example
 /erp-local-exports/
+
+!.env.legacy.example
+/legacy-exports/

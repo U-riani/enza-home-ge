@@ -113,3 +113,16 @@ python -m venv .venv-media
 ```
 
 Original bytes are retained under original-images/, converted images under images/SKU/SKU_01.webp, receipts under image-receipts/. WebP quality 85, maximum 2000x2000 without upscaling, EXIF orientation applied. Animated or unsupported images require review. Each receipt includes checksums; reruns reuse only verified pairs. Run one process per export folder. image-download-report.json describes the latest selected run, not cumulative progress; complete is true only for a successfully verified full manifest. Do not commit these files. Storage upload and URL/path remapping are separate phases; no database writes occur here.
+
+## Product image storage — local pilot
+0047 creates a public product-images bucket (WebP only, 4 MiB maximum per object). No public write policies are added; the CLI uses only the local service role credential from .env.local, refuses remote endpoints, and does not read legacy/ERP credentials. Public objects are readable even without a product record, so use only authorized marketing assets. Review any pre-existing broad storage policies before production. Existing product URLs, editorial media, Vercel Blob datasets, and storefront behavior are untouched. Existing image constraints require HTTPS, while the local bucket returns HTTP loopback URLs. A separate path-based catalogue integration will resolve this before importing image relationships; do not bypass HTTPS rules globally.
+
+```powershell
+npx supabase migration up --local
+npm run test:local-product-images
+node scripts/upload-local-product-images.mjs catalogue-01 --limit=20
+node scripts/upload-local-product-images.mjs catalogue-01 --limit=20 --apply
+# Repeat the same apply command to confirm all 20 are reused.
+```
+
+The downloader may continue processing later entries in a different terminal. Only use a completed prefix whose receipt and file already exist. Dry-run verifies the manifest and selected image receipts/hashes without writing to storage. Apply checks the bucket configuration, refuses overwrites, downloads each public object to verify its bytes, and writes a per-run report in the export folder. A mismatch requires manual review; never replace silently. No need to upload all 11,870 to local Storage just to develop the site. Production upload, catalogue import, SKU matching in Excel and switching product rendering to Storage paths remain separate phases.

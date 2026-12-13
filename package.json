@@ -15,7 +15,8 @@
     "typecheck": "tsc --noEmit",
     "test:component-db": "node scripts/test-local-component-db.mjs",
     "test:erp-mirror-rest": "node --test tests/erp-mirror-rest.test.mjs",
-    "test:legacy-catalogue": "node --test tests/legacy-catalogue.test.mjs"
+    "test:legacy-catalogue": "node --test tests/legacy-catalogue.test.mjs",
+    "test:local-product-images": "node --test tests/local-product-images.test.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

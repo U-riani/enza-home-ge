@@ -126,3 +126,16 @@ node scripts/upload-local-product-images.mjs catalogue-01 --limit=20 --apply
 ```
 
 The downloader may continue processing later entries in a different terminal. Only use a completed prefix whose receipt and file already exist. Dry-run verifies the manifest and selected image receipts/hashes without writing to storage. Apply checks the bucket configuration, refuses overwrites, downloads each public object to verify its bytes, and writes a per-run report in the export folder. A mismatch requires manual review; never replace silently. No need to upload all 11,870 to local Storage just to develop the site. Production upload, catalogue import, SKU matching in Excel and switching product rendering to Storage paths remain separate phases.
+
+## Local catalogue pilot and portable image links
+0048 adds product_image_storage_links, an RLS-protected per-product mapping from the existing source URL to a verified relative object path. The storefront resolves the link after merging the existing admin and catalogue galleries; unmapped URLs remain unchanged during development. Original URLs and admin edits are preserved. Local loopback HTTP is allowed only for constructing Storage URLs, not in existing catalogue HTTPS columns. The admin raw photo editor still displays original source references; future upload/edit integration remains separate. Apply 0048 before running the updated app.
+
+```powershell
+npx supabase migration up --local
+npm run test:local-catalogue-pilot
+npm run typecheck
+node scripts/import-local-catalogue-pilot.mjs catalogue-01 --limit=20
+node scripts/import-local-catalogue-pilot.mjs catalogue-01 --limit=20 --apply
+```
+
+The pilot uses the first 20 manifest entries and imports only products with complete galleries within that prefix (skips the partial last product). It verifies every selected public Storage object against the receipt and checks export hashes. All categories and price version metadata are copied, but product-specific records are restricted to the selected products, so pricing-version counters are source provenance, not local totals. UUIDs, SKUs, slugs, visibility, and existing barcode values are unchanged. No customer, staff, inventory, orders, or ERP data is imported; no actual purchase testing yet. Only an empty local catalogue is supported; dry run inserts inside a transaction and rolls back, apply commits once. No automatic reset, deletion or overwrite; full import and pilot expansion will require an explicit reconciliation plan. Stop/restart the local dev server after commit to avoid cached empty data. Before final migration reconcile source exact counts and complete image coverage, and re-export after any source changes.

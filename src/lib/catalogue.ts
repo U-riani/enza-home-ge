@@ -14,6 +14,7 @@ import { georgianSpellings } from "@/lib/translit";
 import { applyOverrides, withAdminImages } from "@/lib/overrides";
 import { resolveSizeName } from "@/lib/size-filter";
 import { photoList } from "@/lib/product-photos";
+import { resolveProductImages, storageImageIndex, type StorageImageLink } from "@/lib/product-image-storage";
 import { variantFactsOf, type VariantFacts } from "@/lib/variants";
 import {
   extraMembers, isHomeMember, mergeListingRows, type ExtraListingRow,
@@ -169,7 +170,7 @@ async function assemble(
   const only = filtered ? `&product_id=in.${inList(ids)}` : "";
   const read = filtered ? selectSome : selectAll;
 
-  const [images, colors, attrs, cats] = await Promise.all([
+  const [images, colors, attrs, cats, storageLinks] = await Promise.all([
     read<ImageRow>(
       `product_images?select=product_id,url,sort_order${only}&order=product_id,sort_order,id`,
       CATALOGUE_TTL,
@@ -206,6 +207,8 @@ async function assemble(
           CATALOGUE_TTL,
         ),
     selectAll<CategoryRow>("product_categories?select=id,slug,parent_id&order=id", CATALOGUE_TTL),
+    // A complete paginated read even for narrow product selections.
+    selectAll<StorageImageLink>(`product_image_storage_links?select=product_id,source_url,storage_path${only}&order=product_id,source_url`, CATALOGUE_TTL),
   ]);
 
   /**
@@ -220,6 +223,7 @@ async function assemble(
 
   const catSlug = new Map((cats ?? []).map((c) => [c.id, c.slug]));
 
+  const storedBy = storageImageIndex(storageLinks ?? []);
   const imgBy = new Map<string, string[]>();
   for (const i of images ?? []) {
     const list = imgBy.get(i.product_id) ?? [];
@@ -317,9 +321,9 @@ async function assemble(
      * brand published, and an owner replacing the main shot is not saying the
      * rest are wrong — they are still the gallery on the product page.
      */
-    images: withAdminImages(
-      photoList(r.admin_image_urls, r.admin_image_url),
-      imgBy.get(r.id) ?? [],
+    images: resolveProductImages(
+      withAdminImages(photoList(r.admin_image_urls, r.admin_image_url), imgBy.get(r.id) ?? []),
+      storedBy.get(r.id), process.env.NEXT_PUBLIC_SUPABASE_URL,
     ),
     video: r.video_url,
     /**

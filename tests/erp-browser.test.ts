@@ -1,0 +1,12 @@
+import assert from "node:assert/strict";
+import {parseErpBrowse,canAddErpItem} from "../src/modules/catalogue/erp-browser";
+assert.deepEqual(parseErpBrowse(new URLSearchParams()),{query:"",field:"all",status:"present",page:1});
+assert.equal(parseErpBrowse(new URLSearchParams("query=0001&field=barcode&page=2")).query,"0001");
+for(const q of ["page=0","page=1.5","page=100001","field=wrong","status=wrong","query="+ "x".repeat(201)])assert.throws(()=>parseErpBrowse(new URLSearchParams(q)));
+const item={erp_id:"0001",barcode:"0002",name:"Table",internal_code:null,secondary_barcode:null,master_product_id:null,source_present:true};
+assert.equal(canAddErpItem(item,[]),true);
+assert.equal(canAddErpItem(item,["0001"]),false);
+assert.equal(canAddErpItem({...item,source_present:null},[]),false);
+assert.equal(canAddErpItem({...item,source_present:false},[]),false);
+assert.equal(canAddErpItem(item,Array.from({length:100},(_,i)=>String(i))),false);
+console.log("ERP component browse input and selection checks passed");

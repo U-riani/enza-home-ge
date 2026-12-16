@@ -9,3 +9,8 @@ assert.equal(isProductId("000123"),false);
 for(const bad of [null,[],{barcode:"01",artic:null},{...codes,sku:"01"},{...codes,barcode:123},{...codes,artic:""},{...codes,grouping_code:"x "},{...codes,barcode:"x".repeat(201)}])assert.throws(()=>parseProductCodes(bad));
 assert.deepEqual(parseProductCodes({...codes,barcode:""},{expected:true}),{...codes,barcode:""});
 console.log("Product identity API validation passed");
+
+import {codesFromInputs,sameProductCodes} from "../src/modules/catalogue/product-identity";
+assert.deepEqual(codesFromInputs({barcode:"0001",artic:"",grouping_code:"G01"}),{barcode:"0001",artic:null,grouping_code:"G01"});
+assert.throws(()=>codesFromInputs({barcode:" 0001",artic:"",grouping_code:""}));
+assert.equal(sameProductCodes({barcode:"001",artic:null,grouping_code:null},{barcode:"1",artic:null,grouping_code:null}),false);

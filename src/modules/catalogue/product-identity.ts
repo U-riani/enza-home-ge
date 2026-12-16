@@ -15,3 +15,11 @@ export function parseProductCodes(value:unknown,{expected=false}={}):ProductCode
   }
   return {barcode:row.barcode as string|null,artic:row.artic as string|null,grouping_code:row.grouping_code as string|null};
 }
+
+/** Empty inputs mean explicit null. Never trim or coerce non-empty codes. */
+export function codesFromInputs(inputs:Record<typeof PRODUCT_CODE_FIELDS[number],string>):ProductCodes{
+  return parseProductCodes({barcode:inputs.barcode===""?null:inputs.barcode,artic:inputs.artic===""?null:inputs.artic,grouping_code:inputs.grouping_code===""?null:inputs.grouping_code});
+}
+export function sameProductCodes(a:ProductCodes,b:ProductCodes):boolean{
+  return PRODUCT_CODE_FIELDS.every(key=>a[key]===b[key]);
+}

@@ -46,6 +46,9 @@ export type ProductRow = BaseFields & {
   description_en: string | null;
   badge_en: string | null;
   sku: string;
+  barcode: string | null;
+  artic: string | null;
+  grouping_code: string | null;
   slug: string;
   /** what the Excel Product Master last said */
   category_id: string | null;
@@ -102,7 +105,7 @@ export type ProductEdit = {
 };
 
 const COLUMNS =
-  "id,sku,slug,name_ka,subtitle_ka,description_ka,brand,material,colour_ka,size," +
+  "id,sku,barcode,artic,grouping_code,slug,name_ka,subtitle_ka,description_ka,brand,material,colour_ka,size," +
   "badge_ka,seo_title,seo_description,category_id,subcategory_slugs," +
   // the English side, which this screen now types into (0036)
   "name_en,subtitle_en,description_en,badge_en," +
@@ -618,6 +621,9 @@ export type FinderData = {
 type FinderProductRow = BaseFields & {
   id: string;
   sku: string;
+  barcode?: string | null;
+  artic?: string | null;
+  grouping_code?: string | null;
   colour_ka: string | null;
   is_visible: boolean;
   is_active: boolean;
@@ -650,7 +656,7 @@ export async function finderCatalogue(query = ""): Promise<FinderData> {
    */
   const [products, categories, colourRows, described] = await Promise.all([
     selectAllAdminCached<FinderProductRow>(
-      "products?select=id,sku,name_ka,subtitle_ka,brand,material," +
+      "products?select=id,sku,barcode,artic,grouping_code,name_ka,subtitle_ka,brand,material," +
         "colour_ka,size,badge_ka,seo_title,seo_description,is_visible,is_active," +
         "effective_category_id,effective_subcategory_slugs,admin_overrides",
       "sku", FINDER_TTL, ADMIN_CATALOGUE_TAG,
@@ -711,11 +717,14 @@ export async function finderCatalogue(query = ""): Promise<FinderData> {
   const rows: FinderRow[] = products.map((p) => {
     const merged = applyOverrides(p as BaseFields, p.admin_overrides);
     const corrections = cleanOverrideMap(p.admin_overrides);
-    const name = merged.name_ka ?? p.sku;
+    const name = merged.name_ka ?? p.barcode ?? "—";
     const own = (merged.colour_ka ?? "").trim();
     const curated = colours.get(p.id) ?? [];
     return {
       sku: p.sku,
+      barcode: p.barcode ?? null,
+      artic: p.artic ?? null,
+      grouping_code: p.grouping_code ?? null,
       productId: p.id,
       active: p.is_active,
       name,

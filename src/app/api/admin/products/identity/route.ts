@@ -35,7 +35,7 @@ export async function POST(req:Request){
   let expected,codes;try{expected=parseProductCodes(body.expected,{expected:true});codes=parseProductCodes(body.codes);}catch{return invalid();}
   try{
     const identity=await rpcAdmin<ProductIdentity>("update_product_identity",{p_product_id:body.product_id,p_expected:expected,p_codes:codes,p_by:gate.by});
-    revalidateTag(ADMIN_CATALOGUE_TAG,"max");
+    revalidateTag(ADMIN_CATALOGUE_TAG,{expire:0});
     refreshStorefront();
     return json(identity);
   }catch(err){

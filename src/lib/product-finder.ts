@@ -34,6 +34,9 @@ import { COLOUR_FAMILIES, colourFamily } from "@/lib/colour-names";
 
 export type FinderRow = {
   sku: string;
+  barcode?: string | null;
+  artic?: string | null;
+  grouping_code?: string | null;
   productId?: string;
   active?: boolean;
   /** with corrections applied */
@@ -107,7 +110,7 @@ export function parseFinderFilter(params: URLSearchParams): FinderFilter {
   const visibility = params.get("visibility");
   const correction = params.get("correction");
   return {
-    q: (params.get("q") ?? "").replace(/\s+/g, " ").trim().slice(0, 80),
+    q: (params.get("q") ?? "").replace(/\s+/g, " ").trim().slice(0, 200),
     category: (params.get("cat") ?? "").trim().slice(0, 60),
     sub: (params.get("sub") ?? "").trim().slice(0, 60),
     // `getAll` so „several sizes" is a list rather than a comma-joined string
@@ -169,7 +172,7 @@ const MATCH = {
   visibility: (r: FinderRow, f: FinderFilter) => !f.visibility || r.visible === (f.visibility === "visible"),
   correction: (r: FinderRow, f: FinderFilter) => !f.correction || r.corrected === (f.correction === "corrected"),
   q: (r: FinderRow, f: FinderFilter) =>
-    !f.q || r.textHit || r.haystack.includes(fold(f.q)),
+    !f.q || r.textHit || r.haystack.includes(fold(f.q)) || [r.barcode,r.artic,r.grouping_code].some(code=>code?.includes(f.q)),
   category: (r: FinderRow, f: FinderFilter) => !f.category || r.category === f.category,
   sub: (r: FinderRow, f: FinderFilter) => !f.sub || r.subs.includes(f.sub),
   size: (r: FinderRow, f: FinderFilter) =>

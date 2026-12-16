@@ -208,3 +208,6 @@ const statusFilter = f({visibility:"visible", correction:"original",page:2});
 const roundTrip = parseFinderFilter(new URLSearchParams(finderParams(statusFilter)));
 if (roundTrip.visibility!=="visible" || roundTrip.correction!=="original" || roundTrip.page!==2 || finderIsEmpty(statusFilter)) throw new Error("status filter roundtrip");
 if (parseFinderFilter(new URLSearchParams("visibility=invalid")).visibility) throw new Error("invalid status");
+
+const coded:FinderRow={...ROWS[0],barcode:"000007",artic:"ART-CODE-7",grouping_code:"GR-CODE-7"};
+for(const q of ["000007","ART-CODE-7","GR-CODE-7"])if(applyFinderFilter([coded],f({q})).length!==1)throw Error("Business code search failed: "+q);

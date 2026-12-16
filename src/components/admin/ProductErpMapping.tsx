@@ -14,7 +14,7 @@ async function request(url: string, init?: RequestInit) {
   if (!res.ok) throw new Error(data.error ?? "მოთხოვნა ვერ შესრულდა.");
   return data;
 }
-export function ProductErpMapping({ sku }: { sku: string }) {
+export function ProductErpMapping({ sku, barcode, artic }: { sku: string; barcode?: string | null; artic?: string | null }) {
   const [draft, setDraft] = useState<ComponentDraft | null>(null);
   const [saved, setSaved] = useState<ComponentDraft | null>(null);
   const [approved, setApproved] = useState<ApprovedComposition | null>(null);
@@ -86,7 +86,7 @@ export function ProductErpMapping({ sku }: { sku: string }) {
           <AdminButton disabled={busy} onClick={()=>setConfirmApproval(false)}>გაუქმება</AdminButton>
         </div>}
       </section>
-      <p className="text-sm">SKU: {sku} · {draft.components.length === 0 ? "ბმული არ არის" : draft.components.length === 1 && draft.components[0].required_quantity === 1 ? "მარტივი პროდუქტი" : "კომპოზიტური პროდუქტი"}</p>
+      <p className="text-sm">შტრიხკოდი: {barcode ?? "მიუნიჭებელი"} · არტიკული: {artic ?? "—"} · {draft.components.length === 0 ? "ბმული არ არის" : draft.components.length === 1 && draft.components[0].required_quantity === 1 ? "მარტივი პროდუქტი" : "კომპოზიტური პროდუქტი"}</p>
       <ErpComponentBrowser key={sku+":"+reload} selected={draft.components.map(c=>c.erp_id)} disabled={busy} onAdd={(item:ErpItem)=>{if(!busy&&canAddErpItem(item,draft.components.map(c=>c.erp_id)))change([...draft.components,{...item,required_quantity:1}]);}}/>
       <AdminTable label="ERP კომპონენტები">
         <thead><tr><th>პროდუქტი</th><th>შტრიხკოდი / არტიკული / დამატებითი ჯგუფი</th><th>რაოდენობა</th><th>მოქმედება</th></tr></thead>

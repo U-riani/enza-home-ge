@@ -63,7 +63,7 @@ export function ProductFilters({
   return (
     <AdminCard>
       <form onSubmit={e => { e.preventDefault(); set("q",q); }} className="ad-toolbar">
-        <AdminSearch value={q} onChange={e => setQ(e.target.value)} placeholder="სახელი · აღწერა · SKU" label="პროდუქტის ძიება"/>
+        <AdminSearch value={q} onChange={e => setQ(e.target.value)} placeholder="სახელი · აღწერა · შტრიხკოდი · არტიკული · დაჯგუფება" label="პროდუქტის ძიება"/>
         <AdminButton type="submit" variant="primary" icon="search">ძიება</AdminButton>
         <AdminButton icon="filter" aria-expanded={advanced} onClick={() => setAdvanced(v=>!v)}>დამატებითი ფილტრები{filter.sizes.length+filter.colours.length > 0 ? ` (${filter.sizes.length+filter.colours.length})` : ""}</AdminButton>
         {!finderIsEmpty(filter) && <AdminButton variant="ghost" onClick={() => {setQ("");router.push("/admin/products");}}>გასუფთავება</AdminButton>}

@@ -126,12 +126,12 @@ export default async function AdminProducts({
             <tbody>{page.map(p => {
               const href = `/admin/products/${encodeURIComponent(p.sku)}${finderParams({...filter,page:current})}`;
               return <tr key={p.sku}>
-                <td><Link href={href} className="ad-product-cell"><ProductThumbnail src={p.productId ? covers.get(p.productId) : null}/><span className="min-w-0"><strong className="block break-words">{p.name}</strong><span className="ad-hint">{p.sku}</span></span></Link></td>
+                <td><Link href={href} className="ad-product-cell"><ProductThumbnail src={p.productId ? covers.get(p.productId) : null}/><span className="min-w-0"><strong className="block break-words">{p.name}</strong><span className="ad-hint block">შტრიხკოდი: {p.barcode ?? "მიუნიჭებელი"}</span><span className="ad-hint block">არტიკული: {p.artic ?? "—"} · დაჯგუფება: {p.grouping_code ?? "—"}</span></span></Link></td>
                 <td>{data.categories.get(p.category) ?? (p.category || "—")}<div className="ad-hint">{p.subs.map(sub => data.subs.get(sub)?.label ?? sub).join(" · ")}</div></td>
                 <td>{p.size || "—"}</td>
                 <td><AdminStatus tone={p.visible ? "success" : "neutral"}>{p.active===false ? "არააქტიური" : p.visible ? "ხილული" : "დამალული"}</AdminStatus></td>
                 <td>{p.corrected ? <AdminStatus tone="info">შესწორებული</AdminStatus> : <span className="ad-hint">—</span>}</td>
-                <td><Link href={href} className="ad-button ad-button-secondary ad-button-icon" aria-label={`შესწორება: ${p.sku}`} title="შესწორება"><AdminIcon name="edit"/></Link></td>
+                <td><Link href={href} className="ad-button ad-button-secondary ad-button-icon" aria-label={`შესწორება: ${p.barcode ?? p.name}`} title="შესწორება"><AdminIcon name="edit"/></Link></td>
               </tr>;
             })}</tbody>
           </AdminTable>

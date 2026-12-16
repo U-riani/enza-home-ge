@@ -12,6 +12,7 @@ import { identity } from "@/lib/staff-admin";
 import { productForEdit } from "@/lib/products-admin";
 import { OVERRIDABLE_FIELDS } from "@/lib/overrides";
 import { ProductErpMapping } from "@/components/admin/ProductErpMapping";
+import { ProductIdentityEditor } from "@/components/admin/ProductIdentityEditor";
 import { ProductEditor, type FieldState } from "@/components/admin/ProductEditor";
 import { ProductExtras } from "@/components/admin/ProductExtras";
 import { ProductSizeGroup } from "@/components/admin/ProductSizeGroup";
@@ -98,8 +99,8 @@ export default async function AdminProduct({
         <div className="flex flex-wrap items-center gap-4">
           <ProductThumbnail src={edit.effectiveGallery[0] ?? null} large/>
           <div className="min-w-0 flex-1">
-            <AdminPageHeader title={edit.overrides.name_ka?.value ?? edit.product.name_ka ?? edit.product.sku}
-              description={<>SKU: {edit.product.sku} <span className="ml-2"><AdminStatus tone={edit.product.is_visible && edit.product.is_active ? "success" : "neutral"}>{!edit.product.is_active ? "არააქტიური" : edit.product.is_visible ? "ხილული" : "დამალული"}</AdminStatus></span></>}
+            <AdminPageHeader title={edit.overrides.name_ka?.value ?? edit.product.name_ka ?? edit.product.barcode ?? "პროდუქტი"}
+              description={<>შტრიხკოდი: {edit.product.barcode ?? "მიუნიჭებელი"} · არტიკული: {edit.product.artic ?? "—"} · დაჯგუფების კოდი: {edit.product.grouping_code ?? "—"} <span className="ml-2"><AdminStatus tone={edit.product.is_visible && edit.product.is_active ? "success" : "neutral"}>{!edit.product.is_active ? "არააქტიური" : edit.product.is_visible ? "ხილული" : "დამალული"}</AdminStatus></span></>}
               actions={<Link href={`/p/${edit.product.slug}`} className="ad-button ad-button-secondary" target="_blank" rel="noreferrer">საიტზე ნახვა ↗</Link>}/>
           </div>
         </div>
@@ -108,11 +109,11 @@ export default async function AdminProduct({
       {edit.extrasError && <ReadFailure what="ფერები, კატეგორიები და დამატებითი მონაცემები" error={edit.extrasError}/>}
       <AdminCard>
         <AdminTabs tabs={[
-          {id:"info",label:"ძირითადი ინფორმაცია",content:<div className="grid gap-4"><ProductVisibility sku={edit.product.sku} isVisible={edit.product.is_visible} isActive={edit.product.is_active}/><ProductEditor sku={edit.product.sku} fields={fields}/></div>},
+          {id:"info",label:"ძირითადი ინფორმაცია",content:<div className="grid gap-4"><ProductIdentityEditor key={edit.product.id} productId={edit.product.id} initial={{barcode:edit.product.barcode,artic:edit.product.artic,grouping_code:edit.product.grouping_code}}/><ProductVisibility sku={edit.product.sku} isVisible={edit.product.is_visible} isActive={edit.product.is_active}/><ProductEditor sku={edit.product.sku} fields={fields}/></div>},
           {id:"photos",label:"ფოტოები",content:<div className="space-y-4"><ProductStorageGallery key={edit.product.id} productId={edit.product.id} origin={process.env.NEXT_PUBLIC_SUPABASE_URL} effectiveGallery={edit.effectiveGallery}/><details className="border border-line p-3"><summary className="cursor-pointer text-[13px] font-medium">ძველი გალერეა / გარე ბმულები (წყაროები)</summary><ProductPhoto sku={edit.product.sku} adminUrls={photos} cataloguePreviews={edit.cataloguePreviews} adminPreviews={edit.adminPreviews} imageLinksError={edit.imageLinksError}/></details></div>},
           {id:"categories",label:"კატეგორიები და ფერები",content:<ProductExtras sku={edit.product.sku} colours={edit.colours} categories={edit.categories} extra={edit.extra} homeCategoryId={edit.product.admin_category_id ?? edit.product.category_id} importCategoryId={edit.product.category_id} subSlugs={edit.product.admin_subcategory_slugs ?? edit.product.subcategory_slugs ?? []} movedByHand={edit.product.admin_category_id !== null}/>},
           {id:"sizes",label:"ზომები",content:<ProductSizeGroup sku={edit.product.sku} group={edit.product.variant_group} size={edit.overrides.size?.value ?? edit.product.size ?? null} members={edit.members}/>},
-          {id:"erp",label:"ERP ბმულები",content:<ProductErpMapping key={edit.product.sku} sku={edit.product.sku}/>},
+          {id:"erp",label:"ERP ბმულები",content:<ProductErpMapping key={edit.product.sku} sku={edit.product.sku} barcode={edit.product.barcode} artic={edit.product.artic}/>},
           {id:"english",label:"თარგმანი",content:<ProductEnglish sku={edit.product.sku} slug={edit.product.slug} fields={english}/>},
         ]}/>
       </AdminCard>

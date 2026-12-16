@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {HOST,TABLES,sourceSettings,localSettings,readTable,validateSnapshot,copyLocal} from '../scripts/sync-local-erp-source.mjs';
+import {HOST,TABLES,sourceSettings,legacySourceSettings,localSettings,readTable,validateSnapshot,copyLocal} from '../scripts/sync-local-erp-source.mjs';
 const url=`https://${HOST}`;
 const source=sourceSettings({ENZA_SOURCE_SUPABASE_URL:url,ENZA_SOURCE_SUPABASE_KEY:'sb_secret_test'});
 const date='2026-12-16T08:00:00Z';
@@ -14,6 +14,13 @@ test('source host, key role and ref are constrained',()=>{
   assert.throws(()=>sourceSettings({ENZA_SOURCE_SUPABASE_URL:url,ENZA_SOURCE_SUPABASE_KEY:jwt('anon',HOST.split('.')[0])}));
   assert.throws(()=>sourceSettings({ENZA_SOURCE_SUPABASE_URL:url,ENZA_SOURCE_SUPABASE_KEY:jwt('service_role','wrong')}));
   assert.match(sourceSettings({ENZA_SOURCE_SUPABASE_URL:url,ENZA_SOURCE_SUPABASE_KEY:jwt('service_role',HOST.split('.')[0])}).headers.Authorization,/^Bearer /);
+});
+test('reuse legacy URL and explicit service credential, never fall back to anon',()=>{
+  const env={LEGACY_SUPABASE_URL:url,LEGACY_SUPABASE_ANON_KEY:'anon-for-legacy-export'};
+  assert.throws(()=>legacySourceSettings(env),/Set ENZA_SOURCE_SUPABASE_KEY/);
+  assert.equal(legacySourceSettings({...env,ENZA_SOURCE_SUPABASE_KEY:'sb_secret_erp'}).headers.apikey,'sb_secret_erp');
+  assert.equal(legacySourceSettings({LEGACY_SUPABASE_URL:url,LEGACY_SUPABASE_SERVICE_ROLE_KEY:'sb_secret_existing'}).headers.apikey,'sb_secret_existing');
+  assert.throws(()=>legacySourceSettings({...env,ENZA_SOURCE_SUPABASE_KEY:'sb_secret_erp',LEGACY_SUPABASE_SERVICE_ROLE_KEY:'sb_secret_other'}),/Conflicting/);
 });
 test('local connection is strictly loopback',()=>{
   assert.equal(localSettings({}).port,54322);

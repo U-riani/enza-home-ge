@@ -17,7 +17,7 @@ export function sourceSettings(env) {
   const u = new URL(env.ENZA_SOURCE_SUPABASE_URL || '');
   if (u.origin !== `https://${HOST}` || u.pathname !== '/' || u.search || u.hash || u.username || u.password) throw Error('Only the confirmed hosted ENZA project is allowed');
   const key = (env.ENZA_SOURCE_SUPABASE_KEY || '').trim();
-  if (!key || /\s/.test(key)) throw Error('Set ENZA_SOURCE_SUPABASE_KEY in .env.enza-source.local');
+  if (!key || /\s/.test(key)) throw Error('Set ENZA_SOURCE_SUPABASE_KEY or LEGACY_SUPABASE_SERVICE_ROLE_KEY in .env.legacy.local');
   const headers = { apikey:key, Accept:'application/json', Prefer:'count=exact' };
   if (key.split('.').length === 3) {
     let claims; try { claims = JSON.parse(Buffer.from(key.split('.')[1], 'base64url')); } catch { throw Error('Invalid legacy API key format'); }
@@ -25,6 +25,16 @@ export function sourceSettings(env) {
     headers.Authorization = 'Bearer '+key;
   } else if (!key.startsWith('sb_secret_')) throw Error('Expected a server-only service_role or secret API key');
   return { origin:u.origin, headers };
+}
+// Reuse the legacy hosted project URL without granting the legacy exporter extra access.
+export function legacySourceSettings(env) {
+  const key = (env.ENZA_SOURCE_SUPABASE_KEY || '').trim();
+  const legacyKey = (env.LEGACY_SUPABASE_SERVICE_ROLE_KEY || '').trim();
+  if (key && legacyKey && key !== legacyKey) throw Error('Conflicting ERP service credentials in .env.legacy.local; configure one');
+  return sourceSettings({
+    ENZA_SOURCE_SUPABASE_URL: env.LEGACY_SUPABASE_URL,
+    ENZA_SOURCE_SUPABASE_KEY: key || legacyKey,
+  });
 }
 export function localSettings(env) {
   const u = new URL(env.LOCAL_DATABASE_URL || 'postgresql://postgres:postgres@127.0.0.1:54322/postgres');
@@ -100,7 +110,7 @@ export async function copyLocal(client,data,apply,log=console.log) {
 async function main() {
   const args=process.argv.slice(2); if(args.length>1||args.some(a=>a!=='--apply')) throw Error('Usage: node scripts/sync-local-erp-source.mjs [--apply]');
   const {parse}=await import('dotenv'); const {default:pg}=await import('pg');
-  const source=sourceSettings(parse(await readFile('.env.enza-source.local','utf8')));
+  const source=legacySourceSettings(parse(await readFile('.env.legacy.local','utf8')));
   const local=localSettings(parse(await readFile('.env.local','utf8')));
   console.log(`Source: ${HOST} | GET only | destination: local PostgreSQL ${local.host}:54322 | ${args.length?'APPLY':'DRY RUN'}`);
   const data={};

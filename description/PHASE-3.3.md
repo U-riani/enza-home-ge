@@ -21,4 +21,16 @@ The audit reads only local PostgreSQL via .env.local, in a repeatable-read read-
 
 3.3.2: review real audit, resolve conflicts explicitly, add new fields and implement safe transition from SKU to barcode without changing UUIDs or slugs. 3.3.3–3.3.8: migrate database functions and API lookups, admin and storefront terminology, all Excel imports/exports, image matching, carts and historical order snapshots; validate then retire legacy SKU dependencies. No in-place rename or replacement until data review. Keep Phase 3.2.8 and production checkout/automation paused. Do not run migrations against hosted production.
 
-This commit implements the audit only; application behavior and existing data are unchanged.
+## 3.3.2A: additive database foundation and reviewed barcode backfill
+
+Migration 0058 adds nullable text artic and grouping_code, nonunique indexes, and a restricted transition view. It does not change any existing data. Existing SKU remains for compatibility and the existing barcode uniqueness rule remains in force. Run the audit first and apply 0058 locally only.
+
+```powershell
+npx supabase migration up --local
+node --test tests/audit-product-identifiers.test.mjs tests/prepare-product-identity.test.mjs
+npm run test:component-db
+npm run audit:product-identifiers
+npm run prepare:product-identity
+```
+
+The plan reports classified rows and a SHA-256 fingerprint. Only missing barcodes with a unique exact ERP barcode match, no Artic match, no cross-product collision, no conflicting technical ERP link and no whitespace ambiguity are eligible. All other rows are left as-is; Artic and grouping candidates are informational only. Review the actual plan before any apply. After explicit review the operator may run `node scripts/prepare-product-identity.mjs --apply --plan=REVIEWED_SHA256` using the actual printed fingerprint. The command verifies the unchanged plan under locks, backfills only eligible null barcodes, and records the changes atomically in audit_log. It never changes SKU, existing barcodes, Artic, grouping code, UUIDs, URLs, prices or compositions. No hosted connections. Remaining identity conflicts and API/import cutover are subsequent steps. Do not run this apply command until the audit and plan have been reviewed.

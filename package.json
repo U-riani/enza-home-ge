@@ -23,7 +23,8 @@
     "test:product-media-library": "npx tsx --tsconfig tsconfig.json tests/product-media-library.test.ts",
     "test:product-gallery": "npx tsx --tsconfig tsconfig.json tests/product-gallery.test.ts",
     "test:composition-review": "npx tsx --tsconfig tsconfig.json tests/composition-review.test.ts",
-    "audit:product-identifiers": "node scripts/audit-product-identifiers.mjs"
+    "audit:product-identifiers": "node scripts/audit-product-identifiers.mjs",
+    "prepare:product-identity": "node scripts/prepare-product-identity.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

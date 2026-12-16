@@ -16,7 +16,7 @@ begin
     or has_function_privilege('anon','public.read_order_component_allocations(uuid)','EXECUTE') then
     raise exception 'component permissions unsafe';
   end if;
-  delete from public.erp_component_feed;
+  delete from public.erp_component_feed where singleton=true;
   v_feed:=jsonb_build_object('complete',true,'captured_at',now()::text,
     'items',jsonb_build_array(jsonb_build_object('erp_id',a,'barcode','0001','internal_code','TABLE','secondary_barcode','001','master_product_id','MASTER','name','Top'),
       jsonb_build_object('erp_id',b,'barcode','0002','internal_code','TABLE','secondary_barcode','002','master_product_id','MASTER','name','Leg')),

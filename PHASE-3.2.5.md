@@ -8,7 +8,7 @@ Pull dev-refactor. Migrations 0054 and 0055 are the previously distributed files
 
 Run `npx supabase migration up --local`. The local schema must contain all four source tables. Existing local rows in these four tables are intentionally replaced by the command when `--apply` is passed. It preserves hosted timestamps by inserting rows rather than updating them; the warehouse seed names are replaced by the hosted names. It refuses replacement if external foreign keys reference the four tables. It is intended for a disposable development environment only, using the standard local schema.
 
-Reuse `.env.legacy.local` in the repository root (already ignored by the repo's .env* rule). Do not commit or share this file. Keep the existing legacy credential for catalogue export:
+Reuse `.env.legacy.local` (template: `.env.legacy.local.example`) in the repository root (already ignored by the repo's .env* rule). Do not commit or share this file. Keep the existing legacy credential for catalogue export:
 
 ```dotenv
 LEGACY_SUPABASE_URL=https://oewhykebzkeilkvlifhi.supabase.co

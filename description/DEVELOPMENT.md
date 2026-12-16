@@ -2,7 +2,7 @@
 
 ## Setup
 
-Use Node.js 22, npm and a separate Supabase development project. Run `npm ci` and `npm run dev` from the repository root. Development and start scripts use port 3200. Keep `.env.local` untracked and obtain credentials through authorized service administrators.
+Use Node.js 22, npm and a separate Supabase development project. Run `npm ci` and `npm run dev` from the repository root. Development and start scripts use port 3200. Keep `.env.local` untracked, use `.env.local.example` as its template, and obtain credentials through authorized service administrators. Hosted catalogue and ERP reads use `.env.legacy.local` with `.env.legacy.local.example`. The old company mirror configuration is archived.
 
 ## Environment variables
 

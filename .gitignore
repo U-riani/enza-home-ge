@@ -20,13 +20,12 @@ node_modules/
 /AGENTS.md
 
 # Reproducible local setup; never track real credentials or CLI links.
-!.env.example
+!.env.local.example
 /supabase/.temp/
 
-!.env.erp.example
 /erp-local-exports/
 
-!.env.legacy.example
+!.env.legacy.local.example
 /legacy-exports/
 
 /.venv-media/

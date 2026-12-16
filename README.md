@@ -15,7 +15,14 @@ npm ci
 npm run dev
 ```
 
-Open http://localhost:3200. Configure a separate development environment in `.env.local` before exercising database-backed features. Never use production credentials for local testing.
+Open http://localhost:3200. Keep only these active environment files and matching templates in the website root:
+
+| Private file (ignored) | Tracked template | Purpose |
+| --- | --- | --- |
+| `.env.local` | `.env.local.example` | Local website and database |
+| `.env.legacy.local` | `.env.legacy.local.example` | Authorized hosted ENZA source reads |
+
+Copy a template only for a new setup; never overwrite working credentials. Never use production credentials as the local website database. The hosted ENZA source is used only by explicit GET-only import commands. The former GTEX mirror configuration is archived; see [historical mirror setup](description/REFACTOR.md#historical-company-mirror-configuration).
 
 ```bash
 npm test

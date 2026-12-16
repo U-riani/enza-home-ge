@@ -15,6 +15,9 @@ export async function POST(req: Request) {
   const gate = await requirePermission("catalogue.import");
   if (!gate.ok) return NextResponse.json({ error: gate.error }, { status: gate.status });
 
+  const origin=process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/,"");
+  if(origin!=="http://127.0.0.1:54321"&&origin!=="http://localhost:54321")return NextResponse.json({error:"ახალი იმპორტი მხოლოდ ლოკალურადაა დაშვებული."},{status:403});
+
   let body: { batchId?: string };
   try {
     body = (await req.json()) as typeof body;

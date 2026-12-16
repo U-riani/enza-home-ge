@@ -14,7 +14,7 @@ import {
 type Counts = {
   total: number; created: number; updated: number;
   unchanged: number; invalid: number; duplicate: number;
-  media?: {matched_products:number;images:number;missing_products:number;extra_images:number;sample:{sku:string;status:string;images:number;paths:string[];has_gallery:boolean;extra:number}[]};
+  media?: {matched_products:number;images:number;missing_products:number;extra_images:number;sample:{sku:string;barcode?:string;status:string;images:number;paths:string[];has_gallery:boolean;extra:number}[]};
 };
 
 type Staged = {
@@ -25,7 +25,7 @@ type Staged = {
 };
 
 type ProblemRow = {
-  row_number: number; sku: string | null; name_ka: string | null;
+  row_number: number; sku: string | null; barcode: string | null; name_ka: string | null;
   status: string | null; message: string | null;
 };
 
@@ -60,7 +60,7 @@ export function ProductMasterImport({ apexMapped, apexTotal, coverageKnown = tru
       const sheet = await readWorkbook(file);
       const parse = parseProductMasterSheet(sheet);
       if (parse.missingRequired) {
-        setError("SKU-ის სვეტი ვერ ვიპოვე — სათაურების სტრიქონში უნდა ერქვას SKU ან არტიკული.");
+        setError(parse.error ?? "შტრიხკოდის სვეტი ვერ მოიძებნა — გამოიყენეთ ახალი შაბლონი (Barcode / შტრიხკოდი).");
         setBusy(null);
         return;
       }
@@ -147,9 +147,7 @@ export function ProductMasterImport({ apexMapped, apexTotal, coverageKnown = tru
           {coverageKnown ? `${formatNumber(apexMapped)} / ${formatNumber(apexTotal)} პროდუქტზე.` : "მონაცემები ვერ ჩაიტვირთა."}
         </p>
         <p className="mt-1 text-black/70">
-          სპეციფიკაციის §10-ით APEX-სა და საიტს შორის ერთადერთი დასაშვები კავშირი
-          `apex_product_code`-ია. სანამ ის ცარიელია, ERP-ის ინტეგრაციას შესაერთებელი
-          არაფერი აქვს — ეს ატვირთვა სწორედ ამ სვეტს ავსებს.
+          არსებული ტექნიკური ERP ბმულები ინფორმაციისთვისაა. ახალი იმპორტი იყენებს მხოლოდ შტრიხკოდს, არტიკულსა და დაჯგუფების კოდს; ERP შემადგენლობა ცალკე იმართება.
         </p>
       </div>
 
@@ -203,10 +201,10 @@ export function ProductMasterImport({ apexMapped, apexTotal, coverageKnown = tru
           {staged.counts.media && (
             <div className="ad-card space-y-3">
               <p className="font-semibold text-[13px]">ფოტოების ავტომატური მიბმა — Supabase Storage</p>
-              <p className="text-[12px]">SKU-ის მიხედვით დაემატება {staged.counts.media.images} ფოტო {staged.counts.media.matched_products} პროდუქტს. ფოტოების გარეშე დარჩება {staged.counts.media.missing_products} პროდუქტი. არსებული გალერეა შენარჩუნდება — ახალი ფოტოები დაემატება ბოლოში.</p>
+              <p className="text-[12px]">შტრიხკოდის მიხედვით დაემატება {staged.counts.media.images} ფოტო {staged.counts.media.matched_products} პროდუქტს. ფოტოების გარეშე დარჩება {staged.counts.media.missing_products} პროდუქტი. არსებული გალერეა შენარჩუნდება — ახალი ფოტოები დაემატება ბოლოში.</p>
               {staged.counts.media.extra_images>0&&<AdminAlert tone="warning">{staged.counts.media.extra_images} ფოტო გამოტოვებულია (მაქსიმუმ 12 ახალი ფოტო თითო პროდუქტზე ერთ იმპორტში).</AdminAlert>}
-              <div className="ad-table-frame overflow-x-auto max-h-[300px]"><table className="ad-table"><thead><tr><th>SKU</th><th>ახალი ფოტოები</th><th>გალერეა</th></tr></thead><tbody>
-                {staged.counts.media.sample.map(r=><tr key={r.sku}><td>{r.sku}</td><td>{r.images}{r.paths.length>0&&<details><summary className="cursor-pointer text-[11px]">ფაილები</summary>{r.paths.map(p=><div className="break-all text-[11px]" key={p}>{p}</div>)}</details>}</td><td>{r.has_gallery?"არსებული შენარჩუნდება":r.images?"ახალი გალერეა":"ფოტო არ არის"}{r.extra>0?" · გამოტოვებული: "+r.extra:""}</td></tr>)}
+              <div className="ad-table-frame overflow-x-auto max-h-[300px]"><table className="ad-table"><thead><tr><th>შტრიხკოდი</th><th>ახალი ფოტოები</th><th>გალერეა</th></tr></thead><tbody>
+                {staged.counts.media.sample.map(r=><tr key={r.sku}><td>{r.barcode ?? "—"}</td><td>{r.images}{r.paths.length>0&&<details><summary className="cursor-pointer text-[11px]">ფაილები</summary>{r.paths.map(p=><div className="break-all text-[11px]" key={p}>{p}</div>)}</details>}</td><td>{r.has_gallery?"არსებული შენარჩუნდება":r.images?"ახალი გალერეა":"ფოტო არ არის"}{r.extra>0?" · გამოტოვებული: "+r.extra:""}</td></tr>)}
               </tbody></table></div>
               <p className="ad-hint">ნაჩვენებია მაქსიმუმ 100 პროდუქტი. ფოტოები ემატება მხოლოდ დადასტურების შემდეგ.</p>
             </div>
@@ -220,7 +218,7 @@ export function ProductMasterImport({ apexMapped, apexTotal, coverageKnown = tru
                 {problems.map((p) => (
                   <li key={p.row_number} className="flex gap-3 px-4 py-2">
                     <span className="w-12 shrink-0 text-black/55">#{p.row_number}</span>
-                    <span className="w-32 shrink-0 font-medium">{p.sku ?? "—"}</span>
+                    <span className="w-32 shrink-0 font-medium">{p.barcode ?? "—"}</span>
                     <span className="font-light text-black/70">{p.message}</span>
                   </li>
                 ))}

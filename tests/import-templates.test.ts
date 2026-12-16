@@ -100,8 +100,8 @@ for (const kind of Object.keys(TEMPLATES) as TemplateKind[]) {
     real.rows.length, 1);
   const row = real.rows[0];
   check("product master: the example's values land in the right fields",
-    [row.sku, row.apexProductCode, row.category, row.subcategories, row.isVisible, row.isActive],
-    ["1249754", "APX-0001", "bedroom", ["beds"], false, true]);
+    [row.barcode, row.artic, row.groupingCode, row.category, row.subcategories, row.isVisible, row.isActive],
+    ["1249754", "ART-001", "GROUP-001", "bedroom", ["beds"], false, true]);
   check("product master: expanded template values map correctly",
     [row.nameEn,row.subtitleEn,row.descriptionEn,row.colourEn,row.collection,row.size,row.variantGroup,row.badge,row.badgeEn],
     ["SOMNI headboard","Grey velvet","Upholstered headboard for a 160 cm bed.","Grey","SOMNI","160x10x120 cm","somni-headboard","ახალი","New"]);
@@ -109,7 +109,7 @@ for (const kind of Object.keys(TEMPLATES) as TemplateKind[]) {
     [row.name !== null, row.subtitle !== null, row.description !== null,
      row.brand, row.material, row.colour !== null, row.barcode,
      row.seoTitle !== null, row.seoDescription !== null],
-    [true, true, true, "Enza Home", "ხე / ხავერდი", true, "8697595901234", true, true]);
+    [true, true, true, "Enza Home", "ხე / ხავერდი", true, "1249754", true, true]);
 }
 
 // --------------------------------------------------- 2. the full import

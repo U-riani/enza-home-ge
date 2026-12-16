@@ -10,11 +10,8 @@ import { isSampleIdentifier } from "./sample-row";
  * we define (§8). Keeping them apart means a change to the Product Master
  * template cannot disturb an import of prices.
  *
- * Identity follows the project's long-standing rule: `არტიკული` /
- * `შტრიხკოდი` / `Item ID` are all the SKU. `შიდა კოდი` is a Yataş ERP code and
- * is NOT the APEX code — the APEX column is named for APEX and nothing else,
- * because joining on the wrong identifier is how a catalogue silently attaches
- * one product's data to another.
+ * Barcode is the sole commercial lookup key. Artic and grouping code are
+ * independent optional values. Legacy SKU/APEX templates are not accepted.
  */
 
 /**
@@ -28,9 +25,9 @@ import { isSampleIdentifier } from "./sample-row";
  */
 export type MasterRow = {
   rowNumber: number;
-  sku?: string | null;
-  apexProductCode?: string | null;
   barcode?: string | null;
+  artic?: string | null;
+  groupingCode?: string | null;
   name?: string | null;
   subtitle?: string | null;
   description?: string | null;
@@ -56,9 +53,9 @@ export type MasterRow = {
 };
 
 export const MASTER_FIELDS = {
-  sku: ["sku", "არტიკული", "შტრიხკოდი", "item id", "itemid", "კოდი", "product code"],
-  apexProductCode: ["apex", "apex code", "apex კოდი", "apex product code", "apexproductcode", "apex_product_code"],
-  barcode: ["barcode", "ბარკოდი", "ean", "ean13"],
+  barcode: ["barcode", "შტრიხკოდი"],
+  artic: ["artic", "artic code", "არტიკული"],
+  groupingCode: ["grouping_code", "grouping code", "დაჯგუფების კოდი"],
   name: ["name ka", "name", "დასახელება", "სახელი", "product name", "name_ka", "наименование"],
   subtitle: ["subtitle ka", "subtitle_ka", "subtitle", "ქვესათაური", "short description", "მოკლე აღწერა"],
   description: ["description ka", "description", "აღწერა", "description_ka", "full description"],
@@ -104,12 +101,13 @@ export type MasterSheetParse = {
   missingRequired: boolean;
   headerRow: number;
   skipped: number;
+  error?: string;
 };
 
 /**
  * Finds the header row and maps the columns.
  *
- * The header is the first row that carries a recognisable SKU column: owner
+ * The header is the first row that carries a recognisable Barcode column: owner
  * files routinely open with a title row, a logo row or a blank one, and
  * assuming row 1 is the header is how an import reads a company name as a
  * product.
@@ -127,7 +125,10 @@ export function parseProductMasterSheet(sheet: Sheet): MasterSheetParse {
       const idx = row.findIndex((cell) => aliases.includes(norm(cell) as never));
       if (idx !== -1) found[field] = idx;
     }
-    if (found.sku !== undefined) {
+    if (found.barcode !== undefined) {
+      const legacy = new Set(["sku","item id","itemid","კოდი","product code","ბარკოდი","apex","apex code","apex კოდი","apex product code","apexproductcode","apex_product_code"]);
+      if(row.some(c=>legacy.has(norm(c))) || fields.some(([field,aliases])=>["barcode","artic","groupingCode"].includes(field)&&row.filter(c=>aliases.includes(norm(c) as never)).length>1))
+        return {rows:[],mapping:{},missingRequired:true,headerRow:i+1,skipped:0,error:"გამოიყენეთ ახალი შაბლონი — ძველი ან განმეორებული კოდის სვეტები დაუშვებელია."};
       headerRow = i;
       columns = found;
       break;
@@ -158,14 +159,16 @@ export function parseProductMasterSheet(sheet: Sheet): MasterSheetParse {
     // a wholly empty line is spreadsheet padding, not a rejected product
     if (row.every((c) => String(c ?? "").trim() === "")) { skipped += 1; continue; }
 
-    const sku = cell(row, "sku"); // Exact website SKU; preserve leading zeroes.
+    // Code cells retain their exact text. Invalid whitespace is rejected by the server.
+    const code = (field:MasterField) => columns[field]===undefined ? null : String(row[columns[field]!]??"") || null;
+    const barcode = code("barcode");
     /**
      * The downloadable sample's own row, skipped by name — never staged,
      * never reported as a problem. See `sample-row.ts`: this import is the
      * reason that refusal exists, because an identifier it does not know is
      * CREATED rather than rejected.
      */
-    if (isSampleIdentifier(sku)) { skipped += 1; continue; }
+    if (isSampleIdentifier(barcode ?? "")) { skipped += 1; continue; }
 
     const subs = cell(row, "subcategories")
       .split(/[,;|]/)
@@ -174,9 +177,9 @@ export function parseProductMasterSheet(sheet: Sheet): MasterSheetParse {
 
     rows.push({
       rowNumber: i + 1,
-      sku: sku || null,
-      apexProductCode: cell(row, "apexProductCode") || null,
-      barcode: cell(row, "barcode") || null,
+      barcode,
+      artic: code("artic"),
+      groupingCode: code("groupingCode"),
       name: cell(row, "name") || null,
       subtitle: cell(row, "subtitle") || null,
       description: cell(row, "description") || null,

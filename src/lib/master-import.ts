@@ -47,6 +47,7 @@ export type ImportBatch = {
 export type StagedRow = {
   row_number: number;
   sku: string | null;
+  barcode: string | null;
   apex_product_code: string | null;
   name_ka: string | null;
   status: string | null;
@@ -67,7 +68,7 @@ const text = (v: unknown, max = 400): string | null => {
 export async function createBatch(fileName: string, by: string, mode: "full" | "partial") {
   const rows = await insertAdmin<{ id: string }[]>(
     "import_batches",
-    { file_name: fileName.slice(0, 200), uploaded_by: by.slice(0, 80), mode },
+    { file_name: fileName.slice(0, 200), uploaded_by: by.slice(0, 80), mode, barcode_identity: true },
     true,
   );
   return rows[0].id;
@@ -80,9 +81,10 @@ export async function stageRows(batchId: string, rows: MasterRow[]): Promise<num
       batch_id: batchId,
       row_number: r.rowNumber,
       raw: r.raw ?? {},
-      sku: exactText(r.sku),
-      apex_product_code: text(r.apexProductCode, 60),
-      barcode: text(r.barcode, 60),
+      sku: null, // resolved by the database, never supplied by the workbook
+      barcode: r.barcode ?? null,
+      artic: r.artic ?? null,
+      grouping_code: r.groupingCode ?? null,
       name_ka: text(r.name, 300),
       subtitle_ka: text(r.subtitle, 300),
       description_ka: text(r.description, 4000),
@@ -112,11 +114,11 @@ export async function stageRows(batchId: string, rows: MasterRow[]): Promise<num
 }
 
 export function previewBatch(batchId: string) {
-  return rpcAdmin<ImportCounts>("preview_master_with_storage", { p_batch: batchId });
+  return rpcAdmin<ImportCounts>("preview_barcode_master", { p_batch: batchId });
 }
 
 export function applyBatch(batchId: string, by: string) {
-  return rpcAdmin<{ created: number; updated: number; images_attached: number }>("apply_master_with_storage", {
+  return rpcAdmin<{ created: number; updated: number; images_attached: number }>("apply_barcode_master", {
     p_batch: batchId,
     p_by: by,
   });
@@ -140,7 +142,7 @@ export function listBatches(limit = 20) {
 export function listProblemRows(batchId: string, limit = 100) {
   return selectAdmin<StagedRow[]>(
     `import_rows?batch_id=eq.${batchId}&status=in.(invalid,duplicate)` +
-      `&select=row_number,sku,apex_product_code,name_ka,status,message` +
+      `&select=row_number,sku,barcode,apex_product_code,name_ka,status,message` +
       `&order=row_number&limit=${limit}`,
   );
 }
@@ -148,7 +150,7 @@ export function listProblemRows(batchId: string, limit = 100) {
 export function listSampleRows(batchId: string, status: string, limit = 20) {
   return selectAdmin<StagedRow[]>(
     `import_rows?batch_id=eq.${batchId}&status=eq.${status}` +
-      `&select=row_number,sku,apex_product_code,name_ka,status,message` +
+      `&select=row_number,sku,barcode,apex_product_code,name_ka,status,message` +
       `&order=row_number&limit=${limit}`,
   );
 }

@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { requirePermission } from "@/lib/staff-admin";
+import { isBusinessCode } from "@/modules/catalogue/product-identity";
 import { AdminDbError } from "@/lib/admin-db";
-import { createBatch, previewBatch, stageRows, type MasterRow } from "@/lib/master-import";
+import { cancelBatch, createBatch, previewBatch, stageRows, type MasterRow } from "@/lib/master-import";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -21,6 +22,9 @@ export async function POST(req: Request) {
   const gate = await requirePermission("catalogue.import");
   if (!gate.ok) return NextResponse.json({ error: gate.error }, { status: gate.status });
 
+  const origin=process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/,"");
+  if(origin!=="http://127.0.0.1:54321"&&origin!=="http://localhost:54321")return NextResponse.json({error:"ახალი იმპორტი მხოლოდ ლოკალურადაა დაშვებული."},{status:403});
+
   let body: { fileName?: string; mode?: string; rows?: MasterRow[] };
   try {
     body = (await req.json()) as typeof body;
@@ -28,7 +32,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "არასწორი მოთხოვნა." }, { status: 400 });
   }
 
-  const rows = Array.isArray(body.rows) ? body.rows : [];
+  const rows = Array.isArray(body?.rows) ? body.rows : [];
   if (rows.length === 0) {
     return NextResponse.json({ error: "ფაილში ვერცერთი სტრიქონი ვერ წავიკითხე." }, { status: 400 });
   }
@@ -36,8 +40,14 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "ფაილი ძალიან დიდია (20,000 სტრიქონზე მეტი)." }, { status: 413 });
   }
 
+  const seen=new Set<string>();
+  for(const r of rows){
+    if(!r||typeof r!=="object"||!Number.isSafeInteger(r.rowNumber)||r.rowNumber<1||Object.hasOwn(r,"sku")||Object.hasOwn(r,"apexProductCode")||!isBusinessCode(r.barcode)||r.barcode.length>60||[r.artic,r.groupingCode].some(v=>v!=null&&!isBusinessCode(v))||seen.has(r.barcode))return NextResponse.json({error:"არასწორი ან განმეორებული შტრიხკოდი / პროდუქტის კოდი. გამოიყენეთ ახალი შაბლონი.",row:r?.rowNumber},{status:400});
+    seen.add(r.barcode);
+  }
+  let batchId: string | undefined;
   try {
-    const batchId = await createBatch(
+    batchId = await createBatch(
       body.fileName ?? "upload.xlsx",
       gate.by,
       body.mode === "full" ? "full" : "partial",
@@ -46,6 +56,7 @@ export async function POST(req: Request) {
     const counts = await previewBatch(batchId);
     return NextResponse.json({ batchId, counts });
   } catch (err) {
+    if(batchId)await cancelBatch(batchId).catch(()=>{});
     const message = err instanceof AdminDbError ? err.message : "ატვირთვა ვერ მოხერხდა.";
     return NextResponse.json({ error: message }, { status: 503 });
   }

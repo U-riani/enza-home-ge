@@ -45,7 +45,7 @@ export default async function AdminProductMaster() {
   const failure = firstError(coverageRead, batchesRead);
 
   return <div className="ad-page">
-    <AdminPageHeader title="პროდუქტები" description="Product Master — პროდუქტის ძირითადი მონაცემები და APEX-ის კოდები."/>
+    <AdminPageHeader title="პროდუქტები" description="Product Master — პროდუქტის ძირითადი მონაცემები, შტრიხკოდი, არტიკული და დაჯგუფების კოდი."/>
     {failure && <ReadFailure what="პროდუქტები და იმპორტის ისტორია" error={failure}/>}
     <AdminStats items={[
       {label:"სულ პროდუქტი",value:coverage?.products??"—",icon:"package"},

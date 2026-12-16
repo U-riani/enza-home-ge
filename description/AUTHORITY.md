@@ -1,3 +1,5 @@
+> **Current product-code contract:** [Phase 3.3](PHASE-3.3.md) supersedes the historical SKU identity rule below. Do not apply historical SKU aliases or zero-stripping to the new business codes.
+
 > Original field-level authority decisions. Historical filenames and figures are retained for provenance; verify current implementation and approved business rules before changing data.
 
 # SOURCE AUTHORITY MATRIX

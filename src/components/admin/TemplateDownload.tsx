@@ -76,21 +76,22 @@ export function TemplateDownload({ kind, modern = false }: { kind: TemplateKind;
           onClick={() => setShown((v) => !v)}
           className={modern?"ad-button ad-button-ghost":"text-[12px] font-light underline underline-offset-4"}
         >
-          {shown ? "სვეტების დამალვა" : `სვეტები (${template.columns.length})`}
+          {shown ? "დეტალების დამალვა" : kind==="product-master"?"შაბლონის სტრუქტურა":`სვეტები (${template.columns.length})`}
         </button>
       </div>
 
       {(!modern||shown)&&<div><p className="mt-2 text-[12px] font-light leading-5 text-black/70">{template.hint}</p>
-      <p className="mt-1 text-[12px] font-light leading-5 text-black/70">
+      {kind==="product-master"?<p className="mt-1 text-[12px] font-light leading-5 text-black/70">სამი ფურცელი: Products, Variants, Components. ორი პროდუქტის შევსებული მაგალითი მოცემულია EXAMPLE- კოდებით; შეცვალეთ ყველა დაკავშირებული კოდი რეალური მნიშვნელობით ან წაშალეთ მაგალითები.</p>:<p className="mt-1 text-[12px] font-light leading-5 text-black/70">
         ფაილში პირველი სტრიქონი სათაურებია, მეორე — <strong className="font-medium text-black">შევსებული
         მაგალითი</strong>. მაგალითის იდენტიფიკატორი „{template.columns[0].sample}“-ია და
         იმპორტი მას გამორიცხავს, ანუ შემთხვევით ვერ აიტვირთება — მაგრამ რეალურ
         ატვირთვამდე მაინც ჩაანაცვლეთ ან წაშალეთ.
-      </p>
+      </p>}
       </div>}
       {error && <p className="mt-2 text-[12px] text-sale">{error}</p>}
 
-      {shown && (
+      {shown && kind==="product-master" && <div className="mt-3 space-y-2 text-[12px]"><p><strong>Products:</strong> variant group, name, საერთო აღწერა, კატეგორია, SEO.</p><p><strong>Variants:</strong> barcode, variant group, artic, grouping code, ფერი, ზომა, ხილვადობა.</p><p><strong>Components:</strong> barcode (ვარიანტის), component barcode (ERP), required quantity.</p></div>}
+      {shown && kind!=="product-master" && (
         <table className="mt-3 w-full border-collapse text-[12px]">
           <thead>
             <tr className="border-y border-line text-left">

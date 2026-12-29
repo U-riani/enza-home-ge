@@ -2,6 +2,7 @@ import { requirePermission } from "@/lib/staff-admin";
 import {
   TEMPLATE_PERMISSION, TEMPLATES, templateSheet, type TemplateKind,
 } from "@/lib/import/templates";
+import { productFamilyTemplateSheets } from "@/lib/import/product-family-workbook";
 import { XLSX_CONTENT_TYPE, xlsxFile } from "@/lib/xlsx";
 
 export const runtime = "nodejs";
@@ -40,7 +41,7 @@ export async function GET(req: Request) {
 
   const template = TEMPLATES[kind];
   const [headers, ...rows] = templateSheet(kind);
-  const bytes = xlsxFile([{ name: template.sheetName, headers, rows }]);
+  const bytes = xlsxFile(kind==="product-master"?productFamilyTemplateSheets():[{ name: template.sheetName, headers, rows }]);
 
   /**
    * Two names, because most of these files are called Georgian things.

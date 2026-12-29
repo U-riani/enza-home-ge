@@ -112,3 +112,11 @@ export async function readWorkbookDetailed(
 export async function readWorkbook(file: File): Promise<Sheet> {
   return (await readWorkbookDetailed(file, "all")).sheet;
 }
+
+/** Preserve sheet boundaries for Product Master. Other importers keep their existing modes. */
+export async function readNamedWorkbook(file: File): Promise<{name:string;sheet:Sheet}[]> {
+  if (/\\.csv$/i.test(file.name)) return [{name:"Product Master",sheet:parseCsv(await file.text())}];
+  const xlsx=await loadXlsx();
+  const wb=xlsx.read(await file.arrayBuffer(),{type:"array"});
+  return wb.SheetNames.map(name=>({name,sheet:xlsx.utils.sheet_to_json(wb.Sheets[name],{header:1,raw:false,defval:""})}));
+}

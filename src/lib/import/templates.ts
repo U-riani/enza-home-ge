@@ -114,7 +114,7 @@ export const TEMPLATES: Record<TemplateKind, ImportTemplate> = {
     title: "პროდუქტების მართვა (Product Master)",
     fileName: "product-master-ნიმუში.xlsx",
     sheetName: "Product Master",
-    hint: "ერთი არტიკული = ერთი პროდუქტი. შემადგენლობისთვის გაიმეორეთ პროდუქტის შტრიხკოდი და არტიკული, მიუთითეთ განსხვავებული ERP კომპონენტი და საჭირო რაოდენობა. დამოუკიდებელი პროდუქტისთვის დატოვეთ კომპონენტის სვეტები ცარიელი.",
+    hint: "Products / Variants / Components — ერთი პროდუქტის ჯგუფი, რამდენიმე გასაყიდი ვარიანტი, თითოეული თავისი ERP შემადგენლობით. EXAMPLE- კოდები მხოლოდ ნიმუშებია.",
     columns: [
       { header: headerOf(MASTER_FIELDS.barcode, "შტრიხკოდი"), sample: SAMPLE_ID, note: "სავალდებულო — ტექსტი, მაქსიმუმ 60 სიმბოლო" },
       { header: headerOf(MASTER_FIELDS.artic, "არტიკული"), sample: "ART-001", note: "არჩევითი — შემადგენლობის კოდი" },

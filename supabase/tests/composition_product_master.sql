@@ -30,7 +30,7 @@ begin
   insert into public.import_batches(file_name,uploaded_by,mode,barcode_identity) values('unverified','test','partial',true) returning id into batch;
   insert into public.import_rows(batch_id,row_number,barcode,artic,requested_components) values(batch,2,bc,art,p);
   update public.erp_items set source_present=false where erp_id=b;
-  begin perform public.preview_composition_master(batch);raise exception 'unverified item accepted'; exception when others then if sqlerrm not like 'ERP_COMPONENT_NOT_VERIFIED_OR_ARTIC_MISMATCH:%' then raise; end if; end;
+  begin perform public.preview_composition_master(batch);raise exception 'unverified item accepted'; exception when others then if sqlerrm not like 'ERP_COMPONENT_NOT_VERIFIED:%' then raise; end if; end;
   if has_function_privilege('anon','public.preview_composition_master(uuid)','EXECUTE') or has_function_privilege('service_role','public.apply_barcode_master(uuid,text)','EXECUTE') then raise exception 'unsafe permissions'; end if;
   raise notice 'Composition Product Master preview, single product, draft, collision, stale plan, source and permissions passed';
 end $$;

@@ -4,6 +4,8 @@ import {
   templateSheet,
   type TemplateKind,
 } from "@/lib/import/templates";
+import { parseProductFamilyWorkbook,productFamilyTemplateSheets } from "@/lib/import/product-family-workbook";
+import { groupMasterRows } from "@/lib/import/master-compositions";
 import { parseProductMasterSheet } from "@/lib/import/productMaster";
 import { parsePriceSheet } from "@/lib/import/price";
 import { parseStockFeedSheet } from "@/lib/import/stockFeed";
@@ -224,5 +226,13 @@ for (const kind of Object.keys(TEMPLATES) as TemplateKind[]) {
     /Content-Disposition.*\.xlsx/.test(route), true);
 }
 
+{
+  const sheets=productFamilyTemplateSheets().map(s=>({name:s.name,sheet:[s.headers,...s.rows]}));
+  check("family workbook: untouched examples cannot import",parseProductFamilyWorkbook(sheets).rows.length,0);
+  const real=sheets.map(s=>({name:s.name,sheet:s.sheet.map(r=>r.map(x=>x.replace(/^EXAMPLE-/,"TEST-")))}));
+  const rows=groupMasterRows(parseProductFamilyWorkbook(real).rows);
+  check("family workbook: three sellable variants, two families", [rows.length,new Set(rows.map(r=>r.variantGroup)).size],[3,2]);
+  check("family workbook: quantities",[rows[0].components.length,rows[2].components[1].required_quantity],[2,4]);
+}
 console.log(`\nimport-templates: ${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

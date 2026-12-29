@@ -22,3 +22,9 @@ const parsed=parseProductMasterSheet([["Barcode","Artic","Component Barcode","Re
 assert.equal(groupMasterRows(parsed.rows).length,1);
 assert.equal(groupMasterRows(parsed.rows)[0].components[1].required_quantity,2);
 console.log("Composition Product Master grouping and input validation passed");
+
+const families=groupMasterRows([{...a,variantGroup:"somni"},{...b,barcode:"SET-002",variantGroup:"somni"}]);
+assert.equal(families.length,2);
+assert.throws(()=>groupMasterRows([{...a,variantGroup:"somni"},{...b,barcode:"SET-002",variantGroup:"other"}]));
+
+assert.equal(groupMasterRows([{...a,artic:null},{...b,artic:null}]).length,1);

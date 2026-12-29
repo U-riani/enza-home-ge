@@ -5,10 +5,11 @@ import { AdminAlert } from "./ui/primitives";
 import { useState } from "react";
 import { formatNumber } from "@/lib/format";
 import { useRouter } from "next/navigation";
-import { readWorkbook } from "@/lib/import/readWorkbook";
+import { readNamedWorkbook } from "@/lib/import/readWorkbook";
+import { parseProductFamilyWorkbook } from "@/lib/import/product-family-workbook";
 import type { CompositionPlanItem } from "@/lib/import/master-compositions";
 import {
-  parseProductMasterSheet, MASTER_FIELDS,
+  MASTER_FIELDS,
   type MasterField, type MasterSheetParse,
 } from "@/lib/import/productMaster";
 
@@ -59,8 +60,7 @@ export function ProductMasterImport({ apexMapped, apexTotal, coverageKnown = tru
     setApplied(null);
     setProblems([]);setProblemReadFailed(false);
     try {
-      const sheet = await readWorkbook(file);
-      const parse = parseProductMasterSheet(sheet);
+      const parse = parseProductFamilyWorkbook(await readNamedWorkbook(file));
       if (parse.missingRequired) {
         setError(parse.error ?? "შტრიხკოდის სვეტი ვერ მოიძებნა — გამოიყენეთ ახალი შაბლონი (Barcode / შტრიხკოდი).");
         setBusy(null);
@@ -150,7 +150,7 @@ export function ProductMasterImport({ apexMapped, apexTotal, coverageKnown = tru
           {coverageKnown ? `${formatNumber(apexMapped)} / ${formatNumber(apexTotal)} პროდუქტზე.` : "მონაცემები ვერ ჩაიტვირთა."}
         </p>
         <p className="mt-1 text-black/70">
-          ერთი არტიკული — ერთი პროდუქტი. რამდენიმე კომპონენტისთვის გაიმეორეთ პროდუქტის შტრიხკოდი და არტიკული, კომპონენტის შტრიხკოდი და რაოდენობა შეავსეთ ცალ-ცალკე. ინახება მხოლოდ მონახაზი; დასადასტურებლად გახსენით ERP შემადგენლობა.
+          Products — პროდუქტის ჯგუფი; Variants — გასაყიდი ვარიანტები; Components — ERP კომპონენტები და რაოდენობა. ერთ არტიკულს შეიძლება ჰქონდეს რამდენიმე ვარიანტი ერთ ჯგუფში. ინახება მხოლოდ მონახაზი; დასადასტურებლად გახსენით ERP შემადგენლობა.
         </p>
       </div>
 
@@ -207,7 +207,7 @@ export function ProductMasterImport({ apexMapped, apexTotal, coverageKnown = tru
               <p className="ad-hint">ეს არის სრული მონახაზი, არა ავტომატური დამტკიცება. არსებული მონახაზის ცვლილება ნაჩვენებია ქვემოთ; დამტკიცებული ვერსია უცვლელი დარჩება.</p>
               <div className="ad-table-frame overflow-auto max-h-[420px]">
                 <table className="ad-table"><thead><tr><th>პროდუქტის შტრიხკოდი / არტიკული</th><th>არსებული მონახაზი</th><th>შემოთავაზებული კომპონენტები</th><th>მდგომარეობა</th></tr></thead>
-                <tbody>{staged.counts.compositions.map(c=><tr key={c.barcode}><td>{c.barcode}<div className="ad-hint">{c.artic}</div></td><td>{c.before?.components.length?c.before.components.map(x=><div key={x.erp_id}>{x.barcode??"—"} · {x.name} × {x.required_quantity}</div>):"—"}</td><td>{c.components.map(x=><div key={x.erp_id}>{x.barcode} · {x.name} × {x.required_quantity}</div>)}</td><td>{c.changed?"შეინახება მონახაზი":"უცვლელი"}</td></tr>)}</tbody></table>
+                <tbody>{staged.counts.compositions.map(c=><tr key={c.barcode}><td>{c.barcode}<div className="ad-hint">{c.artic??"—"}</div></td><td>{c.before?.components.length?c.before.components.map(x=><div key={x.erp_id}>{x.barcode??"—"} · {x.name} × {x.required_quantity}</div>):"—"}</td><td>{c.components.map(x=><div key={x.erp_id}>{x.barcode} · {x.name} × {x.required_quantity}{x.artic_mismatch&&<div className="text-amber-700 text-[11px]">ERP არტიკული: {x.internal_code??"—"} (განსხვავდება — გადაამოწმეთ)</div>}</div>)}</td><td>{c.changed?"შეინახება მონახაზი":"უცვლელი"}</td></tr>)}</tbody></table>
               </div>
             </div>
           )}

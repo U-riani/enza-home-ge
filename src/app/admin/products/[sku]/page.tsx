@@ -22,6 +22,7 @@ import { ProductVisibility } from "@/components/admin/ProductVisibility";
 import { ProductEnglish, type EnglishState } from "@/components/admin/ProductEnglish";
 import { ENGLISH_FIELDS, GEORGIAN_TWIN } from "@/lib/english";
 import { photoList } from "@/lib/product-photos";
+import { formatDateTime } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
@@ -102,6 +103,10 @@ export default async function AdminProduct({
             <AdminPageHeader title={edit.overrides.name_ka?.value ?? edit.product.name_ka ?? edit.product.barcode ?? "პროდუქტი"}
               description={<>შტრიხკოდი: {edit.product.barcode ?? "მიუნიჭებელი"} · არტიკული: {edit.product.artic ?? "—"} · დაჯგუფების კოდი: {edit.product.grouping_code ?? "—"} <span className="ml-2"><AdminStatus tone={edit.product.is_visible && edit.product.is_active ? "success" : "neutral"}>{!edit.product.is_active ? "არააქტიური" : edit.product.is_visible ? "ხილული" : "დამალული"}</AdminStatus></span></>}
               actions={<Link href={`/p/${edit.product.slug}`} className="ad-button ad-button-secondary" target="_blank" rel="noreferrer">საიტზე ნახვა ↗</Link>}/>
+            <dl className="mt-3 flex flex-wrap gap-x-8 gap-y-2 text-[12px]">
+              <div><dt className="ad-hint">დამატების თარიღი</dt><dd className="font-medium tabular-nums">{formatDateTime(edit.product.created_at)}</dd></div>
+              <div><dt className="ad-hint">განახლების თარიღი</dt><dd className="font-medium tabular-nums">{formatDateTime(edit.product.updated_at)}</dd></div>
+            </dl>
           </div>
         </div>
       </AdminCard>

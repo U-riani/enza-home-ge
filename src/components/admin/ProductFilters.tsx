@@ -81,6 +81,13 @@ export function ProductFilters({
         <AdminSelect id="finder-correction" label="შესწორება" value={filter.correction ?? ""} onChange={e=>set("correction",e.target.value)}>
           <option value="">ყველა</option><option value="corrected">ტექსტურად შესწორებული</option><option value="original">შესწორების გარეშე</option>
         </AdminSelect>
+        <AdminSelect id="finder-sort" label="დალაგება" value={filter.sort ?? ""} onChange={e=>set("sort",e.target.value)}>
+          <option value="">ნაგულისხმევი</option>
+          <option value="created-desc">დამატების თარიღი — უახლესი</option>
+          <option value="created-asc">დამატების თარიღი — უძველესი</option>
+          <option value="updated-desc">განახლების თარიღი — უახლესი</option>
+          <option value="updated-asc">განახლების თარიღი — უძველესი</option>
+        </AdminSelect>
       </div>
       {advanced && <div className="mt-4 grid gap-4 border-t border-line pt-4">
         <div><div className="ad-toolbar"><strong className="text-[13px]">ზომები</strong>{filter.sizes.length>0 && <AdminButton variant="ghost" onClick={()=>go(p=>p.delete("size"))}>მოხსნა ({filter.sizes.length})</AdminButton>}</div>

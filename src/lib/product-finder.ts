@@ -38,6 +38,8 @@ export type FinderRow = {
   artic?: string | null;
   grouping_code?: string | null;
   productId?: string;
+  createdAt?: string | null;
+  updatedAt?: string | null;
   active?: boolean;
   /** with corrections applied */
   name: string;
@@ -68,6 +70,9 @@ export type FinderRow = {
   textHit: boolean;
 };
 
+export const FINDER_SORTS = ["created-desc", "created-asc", "updated-desc", "updated-asc"] as const;
+export type FinderSort = typeof FINDER_SORTS[number];
+
 export type FinderFilter = {
   /** 4.1 — product name or description (and SKU, which nobody wants to lose) */
   q: string;
@@ -81,6 +86,7 @@ export type FinderFilter = {
   colours: string[];
   visibility?: "visible" | "hidden";
   correction?: "corrected" | "original";
+  sort?: FinderSort;
   page: number;
 };
 
@@ -109,6 +115,7 @@ export function parseFinderFilter(params: URLSearchParams): FinderFilter {
   const page = Math.floor(Number(params.get("page"))) || 1;
   const visibility = params.get("visibility");
   const correction = params.get("correction");
+  const sort = FINDER_SORTS.find(value => value === params.get("sort"));
   return {
     q: (params.get("q") ?? "").replace(/\s+/g, " ").trim().slice(0, 200),
     category: (params.get("cat") ?? "").trim().slice(0, 60),
@@ -119,6 +126,7 @@ export function parseFinderFilter(params: URLSearchParams): FinderFilter {
     colours: params.getAll("colour").map((c) => c.trim()).filter(Boolean).slice(0, 15),
     ...(visibility === "visible" || visibility === "hidden" ? { visibility } : {}),
     ...(correction === "corrected" || correction === "original" ? { correction } : {}),
+    ...(sort ? { sort } : {}),
     page: Math.max(1, Math.min(page, 500)),
   };
 }
@@ -133,6 +141,7 @@ export function finderParams(f: FinderFilter): string {
   for (const c of f.colours) p.append("colour", c);
   if (f.visibility) p.set("visibility", f.visibility);
   if (f.correction) p.set("correction", f.correction);
+  if (f.sort) p.set("sort", f.sort);
   if (f.page > 1) p.set("page", String(f.page));
   const s = p.toString();
   return s ? `?${s}` : "";
@@ -151,7 +160,7 @@ export function wantsDescriptionSearch(q: string): boolean {
 }
 
 export function finderIsEmpty(f: FinderFilter): boolean {
-  return !f.q && !f.category && !f.sub && f.sizes.length === 0 && f.colours.length === 0 && !f.visibility && !f.correction;
+  return !f.q && !f.category && !f.sub && f.sizes.length === 0 && f.colours.length === 0 && !f.visibility && !f.correction && !f.sort;
 }
 
 /** The colour families a product belongs to, from every name it carries. */
@@ -195,6 +204,20 @@ function matches(r: FinderRow, f: FinderFilter, except?: Dimension): boolean {
 
 export function applyFinderFilter(rows: FinderRow[], f: FinderFilter): FinderRow[] {
   return rows.filter((r) => matches(r, f));
+}
+
+/** Sort the full filtered result before paging. Unknown dates stay last in both directions. */
+export function sortFinderRows(rows: FinderRow[], sort?: FinderSort): FinderRow[] {
+  if (!sort) return rows;
+  const field = sort.startsWith("created") ? "createdAt" : "updatedAt";
+  const direction = sort.endsWith("asc") ? 1 : -1;
+  return rows.map(row => ({ row, time: Date.parse(row[field] ?? "") })).sort((a,b) => {
+    const aValid = Number.isFinite(a.time), bValid = Number.isFinite(b.time);
+    if (aValid !== bValid) return aValid ? -1 : 1;
+    if (aValid && bValid && a.time !== b.time) return direction * (a.time - b.time);
+    // Stable, unique legacy key keeps equal timestamps deterministic across pages.
+    return a.row.sku < b.row.sku ? -1 : a.row.sku > b.row.sku ? 1 : 0;
+  }).map(entry => entry.row);
 }
 
 export type Facet = { value: string; label: string; count: number };

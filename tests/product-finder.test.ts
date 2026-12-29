@@ -1,7 +1,7 @@
 import {
   EMPTY_FINDER, FINDER_PER_PAGE, applyFinderFilter, familiesOf, finderFacets,
   finderIsEmpty, finderPage, finderPages, finderParams, foldSize,
-  parseFinderFilter, wantsDescriptionSearch, type FinderFilter, type FinderRow,
+  parseFinderFilter, sortFinderRows, wantsDescriptionSearch, type FinderFilter, type FinderRow,
 } from "@/lib/product-finder";
 
 /**
@@ -30,6 +30,8 @@ function row(over: Partial<FinderRow> & { sku: string }): FinderRow {
   const name = over.name ?? over.sku;
   return {
     sku: over.sku,
+    createdAt: over.createdAt,
+    updatedAt: over.updatedAt,
     name,
     size: over.size ?? "",
     colours: over.colours ?? [],
@@ -199,6 +201,24 @@ check("a page past the end is empty, not wrapped", finderPage(many, 9), []);
 check("130 products are three pages", finderPages(130), 3);
 check("an empty result is still one page", finderPages(0), 1);
 
+// ---- date sorting before paging, stable ties and unknown dates ----------
+const dated = [
+  row({sku:"D",createdAt:null,updatedAt:"invalid"}),
+  row({sku:"C",createdAt:"2026-12-29T10:00:00+04:00",updatedAt:"2026-12-28T09:00:00Z"}),
+  row({sku:"B",createdAt:"2026-12-29T06:00:00Z",updatedAt:"2026-12-29T12:00:00Z"}),
+  row({sku:"A",createdAt:"2026-12-28T12:00:00Z",updatedAt:"2026-12-29T12:00:00Z"}),
+];
+check("default order stays unchanged",skus(sortFinderRows(dated)),["D","C","B","A"]);
+check("newest added first with stable ties",skus(sortFinderRows(dated,"created-desc")),["B","C","A","D"]);
+check("oldest added first with unknown dates last",skus(sortFinderRows(dated,"created-asc")),["A","B","C","D"]);
+check("newest updated first",skus(sortFinderRows(dated,"updated-desc")),["A","B","C","D"]);
+check("oldest updated first",skus(sortFinderRows(dated,"updated-asc")),["C","A","B","D"]);
+check("sorting does not mutate the source",skus(dated),["D","C","B","A"]);
+check("sort survives filters and page in URL",round({q:"bed",sort:"updated-desc",page:3}),f({q:"bed",sort:"updated-desc",page:3}));
+check("invalid sort falls back to default",parseFinderFilter(new URLSearchParams("sort=bad")).sort,undefined);
+check("sorting can be cleared",finderIsEmpty(f({sort:"created-desc"})),false);
+const datedMany = Array.from({length:130},(_,i)=>row({sku:String(i).padStart(3,"0"),createdAt:new Date(Date.UTC(2026,0,1,0,i)).toISOString()}));
+check("sorting happens before paging",finderPage(sortFinderRows(datedMany,"created-desc"),1)[0].sku,"129");
 console.log(`\n  ${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);
 

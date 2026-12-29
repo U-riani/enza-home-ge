@@ -11,9 +11,10 @@ import { ADMIN_DB_READY } from "@/lib/admin-db";
 import { finderCatalogue, finderCovers, type FinderData } from "@/lib/products-admin";
 import {
   applyFinderFilter, finderFacets, finderPage, finderPages, finderParams,
-  parseFinderFilter,
+  parseFinderFilter, sortFinderRows,
 } from "@/lib/product-finder";
 import { ProductFilters } from "@/components/admin/ProductFilters";
+import { formatDateTime } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
@@ -86,7 +87,7 @@ export default async function AdminProducts({
    * walking the real screen, not by a test.
    */
   const current = Math.min(filter.page, pages);
-  const page = finderPage(found, current);
+  const page = finderPage(sortFinderRows(found, filter.sort), current);
   const { value: covers, error: coverError } = await read(finderCovers(page), new Map<string,string>());
   const countBase = applyFinderFilter(data.rows, { ...filter, visibility: undefined, correction: undefined });
   const visible = countBase.filter(r => r.visible).length;
@@ -122,7 +123,7 @@ export default async function AdminProducts({
       ) : (
         <>
           <AdminTable label="პროდუქტები" className="ad-products-table">
-            <thead><tr><th scope="col">პროდუქტი</th><th scope="col">კატეგორია</th><th scope="col">ზომა</th><th scope="col">ხილვადობა</th><th scope="col">შესწორება</th><th scope="col">ქმედება</th></tr></thead>
+            <thead><tr><th scope="col">პროდუქტი</th><th scope="col">კატეგორია</th><th scope="col">ზომა</th><th scope="col">ხილვადობა</th><th scope="col">შესწორება</th><th scope="col">დამატების თარიღი</th><th scope="col">განახლების თარიღი</th><th scope="col">ქმედება</th></tr></thead>
             <tbody>{page.map(p => {
               const href = `/admin/products/${encodeURIComponent(p.sku)}${finderParams({...filter,page:current})}`;
               return <tr key={p.sku}>
@@ -131,6 +132,8 @@ export default async function AdminProducts({
                 <td>{p.size || "—"}</td>
                 <td><AdminStatus tone={p.visible ? "success" : "neutral"}>{p.active===false ? "არააქტიური" : p.visible ? "ხილული" : "დამალული"}</AdminStatus></td>
                 <td>{p.corrected ? <AdminStatus tone="info">შესწორებული</AdminStatus> : <span className="ad-hint">—</span>}</td>
+                <td className="whitespace-nowrap tabular-nums">{formatDateTime(p.createdAt)}</td>
+                <td className="whitespace-nowrap tabular-nums">{formatDateTime(p.updatedAt)}</td>
                 <td><Link href={href} className="ad-button ad-button-secondary ad-button-icon" aria-label={`შესწორება: ${p.barcode ?? p.name}`} title="შესწორება"><AdminIcon name="edit"/></Link></td>
               </tr>;
             })}</tbody>

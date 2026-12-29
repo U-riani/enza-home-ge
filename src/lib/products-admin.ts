@@ -49,6 +49,8 @@ export type ProductRow = BaseFields & {
   barcode: string | null;
   artic: string | null;
   grouping_code: string | null;
+  created_at: string | null;
+  updated_at: string | null;
   slug: string;
   /** what the Excel Product Master last said */
   category_id: string | null;
@@ -112,7 +114,7 @@ const COLUMNS =
   // both sides of the category decision, so the screen can show them side by
   // side the way it already does for text
   "admin_category_id,admin_subcategory_slugs,admin_image_url,admin_image_urls," +
-  "is_visible,is_active,variant_group,admin_overrides";
+  "is_visible,is_active,variant_group,admin_overrides,created_at,updated_at";
 
 /** Everything one editor screen needs, in one pass. */
 export async function productForEdit(sku: string): Promise<ProductEdit | null> {
@@ -624,6 +626,8 @@ type FinderProductRow = BaseFields & {
   barcode?: string | null;
   artic?: string | null;
   grouping_code?: string | null;
+  created_at?: string | null;
+  updated_at?: string | null;
   colour_ka: string | null;
   is_visible: boolean;
   is_active: boolean;
@@ -658,7 +662,7 @@ export async function finderCatalogue(query = ""): Promise<FinderData> {
     selectAllAdminCached<FinderProductRow>(
       "products?select=id,sku,barcode,artic,grouping_code,name_ka,subtitle_ka,brand,material," +
         "colour_ka,size,badge_ka,seo_title,seo_description,is_visible,is_active," +
-        "effective_category_id,effective_subcategory_slugs,admin_overrides",
+        "effective_category_id,effective_subcategory_slugs,admin_overrides,created_at,updated_at",
       "sku", FINDER_TTL, ADMIN_CATALOGUE_TAG,
     ),
     selectAllAdminCached<CategoryRow>(
@@ -726,6 +730,8 @@ export async function finderCatalogue(query = ""): Promise<FinderData> {
       artic: p.artic ?? null,
       grouping_code: p.grouping_code ?? null,
       productId: p.id,
+      createdAt: p.created_at ?? null,
+      updatedAt: p.updated_at ?? null,
       active: p.is_active,
       name,
       size: foldSize(merged.size),

@@ -80,8 +80,9 @@ export function TemplateDownload({ kind, modern = false }: { kind: TemplateKind;
         </button>
       </div>
 
+      {kind==="product-master"&&<p className="mt-2 text-[12px] leading-5 text-black/70">ლოკალურ გარემოში ჩამოიტვირთება მზა სატესტო ფაილი (FORTUNA და SUPREME PEDIC), რეალური ERP კომპონენტებით და დამალული TEST- ვარიანტებით. მისი პირდაპირ ატვირთვა შეიძლება; დადასტურებამდე გადაამოწმეთ პრევიუ. განმეორებით ატვირთვა იმავე სატესტო კოდებს განაახლებს. სხვა გარემოში EXAMPLE- ნიმუშები მხოლოდ მაგალითებია.</p>}
       {(!modern||shown)&&<div><p className="mt-2 text-[12px] font-light leading-5 text-black/70">{template.hint}</p>
-      {kind==="product-master"?<p className="mt-1 text-[12px] font-light leading-5 text-black/70">სამი ფურცელი: Products, Variants, Components. ორი პროდუქტის შევსებული მაგალითი მოცემულია EXAMPLE- კოდებით; შეცვალეთ ყველა დაკავშირებული კოდი რეალური მნიშვნელობით ან წაშალეთ მაგალითები.</p>:<p className="mt-1 text-[12px] font-light leading-5 text-black/70">
+      {kind==="product-master"?<p className="mt-1 text-[12px] font-light leading-5 text-black/70">სამი ფურცელი: Products, Variants, Components. რეალური მონაცემებისთვის შეცვალეთ ერთმანეთთან დაკავშირებული ჯგუფები და კომერციული შტრიხკოდები; ERP კომპონენტის კოდი უნდა არსებობდეს ERP-ში.</p>:<p className="mt-1 text-[12px] font-light leading-5 text-black/70">
         ფაილში პირველი სტრიქონი სათაურებია, მეორე — <strong className="font-medium text-black">შევსებული
         მაგალითი</strong>. მაგალითის იდენტიფიკატორი „{template.columns[0].sample}“-ია და
         იმპორტი მას გამორიცხავს, ანუ შემთხვევით ვერ აიტვირთება — მაგრამ რეალურ

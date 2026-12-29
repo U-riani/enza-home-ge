@@ -69,7 +69,7 @@ export function ProductMasterImport({ apexMapped, apexTotal, coverageKnown = tru
         return;
       }
       if (parse.rows.length === 0) {
-        setError("ფაილში ვერცერთი სტრიქონი ვერ წავიკითხე.");
+        setError(parse.skipped>0?"იმპორტისთვის მონაცემები არ არის — ნიმუშის (EXAMPLE-) ან ცარიელი სტრიქონები გამოტოვებულია. შეცვალეთ ნიმუშის კოდები რეალური კოდებით, ან ჩამოტვირთეთ ლოკალური სატესტო ფაილი.":"ფაილში მონაცემების სტრიქონები არ არის — შეავსეთ შაბლონი.");
         setBusy(null);
         return;
       }

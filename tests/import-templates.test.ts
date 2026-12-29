@@ -5,7 +5,7 @@ import {
   type TemplateKind,
 } from "@/lib/import/templates";
 import { databaseImportMessage, excelColumn, WorkbookCellError, locateMasterError, previewRowMessage } from "@/lib/import/master-import-errors";
-import { parseProductFamilyWorkbook,productFamilyTemplateSheets } from "@/lib/import/product-family-workbook";
+import { parseProductFamilyWorkbook,productFamilyTemplateSheets,localProductFamilyTemplateSheets } from "@/lib/import/product-family-workbook";
 import { groupMasterRows } from "@/lib/import/master-compositions";
 import { parseProductMasterSheet } from "@/lib/import/productMaster";
 import { parsePriceSheet } from "@/lib/import/price";
@@ -257,6 +257,16 @@ for (const kind of Object.keys(TEMPLATES) as TemplateKind[]) {
   check("category error points to Products",previewRowMessage(parsed,row.rowNumber,"კატეგორია ვერ მოიძებნა: bad").startsWith("Products!G2"),true);
   check("shared name maps to Products",locateMasterError(parsed,row.rowNumber,"name","test").startsWith("Products!B2"),true);
   check("variant barcode maps to Variants even for second component",locateMasterError(parsed,row.rowNumber,"barcode","test").startsWith("Variants!A2"),true);
+}
+{
+  const sheets=localProductFamilyTemplateSheets().map(s=>({name:s.name,sheet:[s.headers,...s.rows]}));
+  const parsed=parseProductFamilyWorkbook(sheets);
+  const rows=groupMasterRows(parsed.rows);
+  check("local template parses directly without editing",parsed.rows.length,4);
+  check("local template contains two families and three variants",[new Set(rows.map(r=>r.variantGroup)).size,rows.length],[2,3]);
+  check("local template uses verified physical component barcodes",rows.flatMap(r=>r.components.map(c=>c.barcode)),["1369551","1369552","1492285","1492319"]);
+  check("local template variants are hidden and use separate test codes",rows.every(r=>r.isVisible===false&&r.barcode?.startsWith("TEST-TEMPLATE-")&&!r.artic),true);
+  check("local template bed composition has two components",rows[2].components.map(c=>c.required_quantity),[1,1]);
 }
 console.log(`\nimport-templates: ${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

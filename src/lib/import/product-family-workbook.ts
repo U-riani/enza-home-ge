@@ -187,3 +187,34 @@ export function productFamilyTemplateSheets(){
   const sheet=(name:string,fields:readonly MasterField[],rows:Cells[])=>({name,headers:fields.map(header),rows:rows.map(r=>fields.map(f=>r[f]??""))});
   return [sheet("Products",shared,productRows),sheet("Variants",variant,variantRows),sheet("Components",component,componentRows)];
 }
+
+// Local-only, explicitly test-labelled examples. The component barcodes
+// were confirmed in the local ERP query. Leave website Artic blank so
+// these examples don't claim an Artic already assigned to a real family.
+// Existing TEST-FORTUNA-* / TEST-PEDIC-* rows are not reused.
+export function localProductFamilyTemplateSheets(){
+  const products:Cells[]=[
+    {variantGroup:"test-template-fortuna",name:"TEST — FORTUNA 3-ადგილიანი გასაშლელი დივანი",nameEn:"TEST — FORTUNA 3 Seater Sofa Bed",category:"soft",brand:"Enza Home",collection:"FORTUNA"},
+    {variantGroup:"test-template-pedic",name:"TEST — SUPREME PEDIC საწოლი",nameEn:"TEST — SUPREME PEDIC Bed",category:"bedroom",brand:"Enza Home",collection:"SUPREME PEDIC"},
+  ];
+  const variants:Cells[]=[
+    {barcode:"TEST-TEMPLATE-FORTUNA-206",variantGroup:"test-template-fortuna",groupingCode:"TEST-TEMPLATE-FORTUNA",colour:"ლურჯი",colourEn:"Blue",isVisible:"არა",isActive:"დიახ"},
+    {barcode:"TEST-TEMPLATE-FORTUNA-201",variantGroup:"test-template-fortuna",groupingCode:"TEST-TEMPLATE-FORTUNA",colour:"ლურჯი",colourEn:"Blue",isVisible:"არა",isActive:"დიახ"},
+    {barcode:"TEST-TEMPLATE-PEDIC-160",variantGroup:"test-template-pedic",groupingCode:"TEST-TEMPLATE-PEDIC",colour:"ნაცრისფერი",colourEn:"Grey",size:"160x200 cm",isVisible:"არა",isActive:"დიახ"},
+  ];
+  const components:Cells[]=[
+    {barcode:"TEST-TEMPLATE-FORTUNA-206",componentBarcode:"1369551",componentQuantity:"1"},
+    {barcode:"TEST-TEMPLATE-FORTUNA-201",componentBarcode:"1369552",componentQuantity:"1"},
+    {barcode:"TEST-TEMPLATE-PEDIC-160",componentBarcode:"1492285",componentQuantity:"1"},
+    {barcode:"TEST-TEMPLATE-PEDIC-160",componentBarcode:"1492319",componentQuantity:"1"},
+  ];
+  const sheet=(name:string,fields:readonly MasterField[],rows:Cells[],notes:string[])=>({
+    name,headers:[...fields.map(header),"შენიშვნა"],
+    rows:rows.map((r,i)=>[...fields.map(f=>r[f]??""),notes[i]??""]),
+  });
+  return [
+    sheet("Products",shared,products,["ლოკალური ტესტი — ორი ERP ვარიანტი; არ გამოიყენოთ რეალურ კატალოგში.","ლოკალური ტესტი — ბაზა და საწოლის თავი; არ გამოიყენოთ რეალურ კატალოგში."]),
+    sheet("Variants",variant,variants,["ERP არტიკული 10706; AR:206 — ზომა და სხვა განსხვავებები გადასამოწმებელია.","ERP არტიკული 10706; AR:201 — ზომა და სხვა განსხვავებები გადასამოწმებელია.","ERP არტიკული 12020; 160x200 სმ. სატესტო არტიკული ცარიელია, რათა არსებული ჯგუფები არ შეიცვალოს."]),
+    sheet("Components",component,components,["FORTUNA AR:206","FORTUNA AR:201","SUPREME PEDIC BASE 160X200","SUPREME PEDIC HEADBOARD 160"]),
+  ];
+}

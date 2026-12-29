@@ -1,6 +1,8 @@
-import { MASTER_FIELDS, parseProductMasterSheet, type MasterField, type MasterSheetParse } from "./productMaster";
+import { MASTER_FIELDS, boolOrNull, parseProductMasterSheet, type MasterField, type MasterSheetParse } from "./productMaster";
 import type { Sheet } from "./parse";
 import { isBusinessCode } from "@/modules/catalogue/product-identity";
+import { isSampleIdentifier } from "./sample-row";
+import { WorkbookCellError, describeCell, excelColumn, type CellLocation, type RowLocations, type WorkbookLocations } from "./master-import-errors";
 
 // Three logical sheets. Shared metadata is copied into the existing sellable
 // rows, linked by variant_group. No separate family table or automatic BOM.
@@ -20,70 +22,146 @@ const georgian:Partial<Record<MasterField,string>>={
 const header=(f:MasterField)=>georgian[f]??MASTER_FIELDS[f][0];
 type Cells=Partial<Record<MasterField,string>>;
 type NamedSheet={name:string;sheet:Sheet};
-function table(sheet:Sheet, fields:readonly MasterField[], required:readonly MasterField[], name:string):Cells[]{
+type LocatedRow={cells:Cells;locations:RowLocations};
+function table(sheet:Sheet, fields:readonly MasterField[], required:readonly MasterField[], name:string):LocatedRow[]{
   const h=sheet[0]??[];
   const cols=new Map<MasterField,number>();
+  const atHeader=(i:number):CellLocation=>({sheet:name,row:1,column:i,header:String(h[i]??""),value:String(h[i]??"")});
   for(const f of fields){
     const matches=h.map((v,i)=>(MASTER_FIELDS[f] as readonly string[]).includes(norm(v))?i:-1).filter(i=>i>=0);
-    if(matches.length>1)throw Error(name+": duplicate column "+f);
+    if(matches.length>1)throw new WorkbookCellError(atHeader(matches[1]),"განმეორებული სათაური; პირველად მითითებულია "+excelColumn(matches[0])+"1.");
     if(matches.length)cols.set(f,matches[0]);
   }
-  if(required.some(f=>!cols.has(f)))throw Error(name+": missing required columns");
-  // Unknown nonempty headers are rejected rather than silently losing data.
+  const missing=required.filter(f=>!cols.has(f));
+  if(missing.length)throw Error(name+" · სტრიქონი 1 — აკლია სავალდებულო სვეტი: "+missing.map(header).join(", "));
   const used=new Set(cols.values());
-  if(h.some((v,i)=>norm(v)!==""&&!used.has(i)&&norm(v)!=="შენიშვნა"))throw Error(name+": unknown column");
-  return sheet.slice(1).filter(r=>r.some(v=>String(v??"").trim()!=="")).map(r=>{
-    const cells:Cells={};
-    for(const [f,i] of cols)cells[f]=String(r[i]??"");
-    return cells;
-  });
+  const unknown=h.findIndex((v,i)=>norm(v)!==""&&!used.has(i)&&norm(v)!=="შენიშვნა");
+  if(unknown>=0)throw new WorkbookCellError(atHeader(unknown),"უცნობი სვეტი.");
+  const out:LocatedRow[]=[];
+  // Index BEFORE skipping blank rows: Excel row numbers must not shift.
+  for(let i=1;i<sheet.length;i++){
+    const r=sheet[i]??[];
+    if(!r.some(v=>String(v??"").trim()!==""))continue;
+    const cells:Cells={},locations:RowLocations={};
+    for(const [f,c] of cols){
+      const value=String(r[c]??"");
+      cells[f]=value;
+      locations[f]={sheet:name,row:i+1,column:c,header:String(h[c]),value};
+    }
+    const stray=r.findIndex((v,c)=>String(v??"").trim()!==""&&norm(h[c])==="");
+    if(stray>=0)throw new WorkbookCellError({sheet:name,row:i+1,column:stray,header:"(სათაურის გარეშე)",value:String(r[stray])},"მონაცემს სვეტის სათაური არ აქვს.");
+    out.push({cells,locations});
+  }
+  return out;
 }
-function key(v:string|undefined, name:string, max=200):string{
-  if(!isBusinessCode(v)||v.length>max)throw Error(name+": invalid or missing identifier");
+function fail(r:LocatedRow,field:MasterField,reason:string):never {
+  const c=r.locations[field];
+  if(c)throw new WorkbookCellError(c,reason);
+  throw Error(reason+" — აკლია სვეტი: "+header(field));
+}
+function key(r:LocatedRow,f:MasterField,max=200,min=1):string{
+  const v=r.cells[f];
+  if(!isBusinessCode(v)||v.length>max||v.length<min)
+    return fail(r,f,v==null||v===""?"სავალდებულო მნიშვნელობა აკლია.":v!==v.trim()?"კოდის დასაწყისში ან ბოლოში გამოტოვებული სივრცეა.":`კოდის სიგრძე უნდა იყოს ${min}–${max} სიმბოლო.`);
+  if(isSampleIdentifier(v))return fail(r,f,"ჩაანაცვლეთ ნიმუშის კოდი რეალური მნიშვნელობით.");
   return v;
+}
+function checkOptional(r:LocatedRow,f:MasterField){
+  if(r.cells[f]!=null&&r.cells[f]!=="")key(r,f);
+}
+const maxLengths:Partial<Record<MasterField,number>>={
+  name:300,subtitle:300,description:4000,brand:120,material:200,colour:120,
+  category:80,seoTitle:200,seoDescription:400,nameEn:200,subtitleEn:300,
+  descriptionEn:4000,colourEn:120,collection:120,size:120,badge:40,badgeEn:40
+};
+function checkLengths(r:LocatedRow){
+  for(const [f,max] of Object.entries(maxLengths) as [MasterField,number][]){
+    const value=r.cells[f]?.trim()??"";
+    if([...value].length>max)fail(r,f,"მაქსიმუმ "+max+" სიმბოლოა დაშვებული.");
+  }
+}
+function checkFlag(r:LocatedRow,f:"isVisible"|"isActive"){
+  const v=r.cells[f];
+  if(v&&v.trim()&&boolOrNull(v)===null)fail(r,f,"მიუთითეთ დიახ ან არა.");
 }
 export function parseProductFamilyWorkbook(sheets:NamedSheet[]):MasterSheetParse{
   const hasFamily=sheets.some(s=>["products","variants","components"].includes(s.name.toLowerCase()));
   if(!hasFamily){
     if(sheets.length!==1)throw Error("Product Master: use one legacy sheet or Products / Variants / Components.");
-    return parseProductMasterSheet(sheets[0].sheet);
+    const {name,sheet}=sheets[0], parsed=parseProductMasterSheet(sheet);
+    const locations:WorkbookLocations={};
+    const h=sheet[parsed.headerRow-1]??[];
+    for(const r of parsed.rows){
+      const cols:RowLocations={};
+      for(const f of Object.keys(parsed.mapping) as MasterField[]){
+        const c=h.findIndex(v=>(MASTER_FIELDS[f] as readonly string[]).includes(norm(v)));
+        if(c>=0)cols[f]={sheet:name,row:r.rowNumber,column:c,header:String(h[c]),value:String(sheet[r.rowNumber-1]?.[c]??"")};
+      }
+      locations[r.rowNumber]=cols;
+    }
+    return {...parsed,locations};
   }
-  const get=(name:string)=>{const found=sheets.filter(s=>s.name.toLowerCase()===name.toLowerCase());if(found.length!==1)throw Error("Missing or duplicate sheet: "+name);return found[0].sheet;};
+  const get=(name:string)=>{const found=sheets.filter(s=>s.name.toLowerCase()===name.toLowerCase());if(found.length!==1)throw Error("Missing or duplicate sheet: "+name);return found[0];};
   if(sheets.length!==3)throw Error("Use exactly Products, Variants and Components sheets.");
-  const products=table(get("Products"),shared,["variantGroup","name"],"Products");
-  const variants=table(get("Variants"),variant,["barcode","variantGroup"],"Variants");
-  const components=table(get("Components"),component,component,"Components");
-  const families=new Map<string,Cells>(), variantsByCode=new Map<string,Cells>(), parts=new Map<string,Cells[]>();
+  const pSheet=get("Products"),vSheet=get("Variants"),cSheet=get("Components");
+  const products=table(pSheet.sheet,shared,["variantGroup","name"],pSheet.name);
+  const variants=table(vSheet.sheet,variant,["barcode","variantGroup"],vSheet.name);
+  const components=table(cSheet.sheet,component,component,cSheet.name);
+  const families=new Map<string,LocatedRow>(), variantsByCode=new Map<string,LocatedRow>(), parts=new Map<string,LocatedRow[]>();
   let skipped=0;
   for(const p of products){
-    const id=key(p.variantGroup,"Products",80);
+    const id=key(p,"variantGroup",80,2);
     if(example(id)){skipped++;continue;}
-    if(families.has(id)||!p.name?.trim())throw Error("Products: duplicate group or missing name: "+id);
+    const previous=families.get(id);
+    if(previous)fail(p,"variantGroup","განმეორებული ჯგუფი. პირველი: "+describeCell(previous.locations.variantGroup!));
+    if(!p.cells.name?.trim())fail(p,"name","პროდუქტის დასახელება სავალდებულოა.");
+    checkLengths(p);
     families.set(id,p);
   }
   for(const v of variants){
-    const id=key(v.barcode,"Variants",60), family=key(v.variantGroup,"Variants",80);
+    const id=key(v,"barcode",60), family=key(v,"variantGroup",80,2);
     if(example(id)&&example(family)){skipped++;continue;}
-    if(example(id)||example(family))throw Error("Variants: replace both sample references: "+id);
-    if(!families.has(family)||variantsByCode.has(id))throw Error("Variants: unknown family or duplicate barcode: "+id);
-    variantsByCode.set(id,{...families.get(family),...v});
+    if(example(id))fail(v,"barcode","ჩაანაცვლეთ ნიმუშის შტრიხკოდი.");
+    if(example(family))fail(v,"variantGroup","ჩაანაცვლეთ ნიმუშის ჯგუფი.");
+    const product=families.get(family);
+    if(!product)fail(v,"variantGroup","ასეთი ჯგუფი Products ფურცელზე არ არის.");
+    const previous=variantsByCode.get(id);
+    if(previous)fail(v,"barcode","განმეორებული შტრიხკოდი. პირველი: "+describeCell(previous.locations.barcode!));
+    checkOptional(v,"artic");checkOptional(v,"groupingCode");
+    checkFlag(v,"isVisible");checkFlag(v,"isActive");checkLengths(v);
+    variantsByCode.set(id,{cells:{...product!.cells,...v.cells},locations:{...product!.locations,...v.locations}});
   }
   for(const c of components){
-    const id=key(c.barcode,"Components",60), physical=key(c.componentBarcode,"Components");
+    const id=key(c,"barcode",60), physical=key(c,"componentBarcode");
     if(example(id)&&example(physical)){skipped++;continue;}
-    if(example(id)||example(physical)||!variantsByCode.has(id))throw Error("Components: unknown variant or sample reference: "+id);
+    if(example(id)||!variantsByCode.has(id))fail(c,"barcode","ასეთი ვარიანტი Variants ფურცელზე არ არის.");
+    if(example(physical))fail(c,"componentBarcode","ჩაანაცვლეთ ნიმუშის ERP შტრიხკოდი.");
+    if(id===physical)fail(c,"componentBarcode","ERP და კომერციული შტრიხკოდი უნდა განსხვავდებოდეს.");
+    const quantity=c.cells.componentQuantity??"";
+    if(!/^[1-9][0-9]{0,4}$/.test(quantity)||Number(quantity)>10000)fail(c,"componentQuantity","მიუთითეთ მთელი რაოდენობა 1–10000.");
     const list=parts.get(id)??[];
+    const previous=list.find(p=>p.cells.componentBarcode===physical);
+    if(previous)fail(c,"componentBarcode","განმეორებული კომპონენტი. პირველი: "+describeCell(previous.locations.componentBarcode!));
+    if(list.length>=100)fail(c,"componentBarcode","ერთ ვარიანტზე მაქსიმუმ 100 კომპონენტია დაშვებული.");
+    if(variantsByCode.has(physical))fail(c,"componentBarcode","ERP კომპონენტი ამავე ფაილში კომერციულ ვარიანტადაც არის მითითებული.");
     list.push(c);parts.set(id,list);
   }
-  const usedFamilies=new Set([...variantsByCode.values()].map(v=>v.variantGroup));
-  for(const id of families.keys())if(!usedFamilies.has(id))throw Error("Products: no variant for "+id);
+  const usedFamilies=new Set([...variantsByCode.values()].map(v=>v.cells.variantGroup));
+  for(const [id,p] of families)if(!usedFamilies.has(id))fail(p,"variantGroup","ამ ჯგუფისთვის Variants ფურცელზე ვარიანტი არ არის.");
   const rows:string[][]=[all.map(header)];
+  const locations:WorkbookLocations={};
   for(const [id,v] of variantsByCode){
-    for(const c of parts.get(id)??[{}]){const row={...v,...c};rows.push(all.map(f=>row[f]??""));}
+    for(const c of parts.get(id)??[{cells:{},locations:{}}]){
+      const row={...v.cells,...c.cells};
+      rows.push(all.map(f=>row[f]??""));
+      // Component barcode/quantity refer to Components; commercial fields
+      // always refer to Variants or Products, not the flattened staging row.
+      locations[rows.length]={...v.locations,...c.locations,barcode:v.locations.barcode};
+    }
   }
   if(rows.length>20001)throw Error("Product Master: maximum 20,000 component/variant rows.");
   const parsed=parseProductMasterSheet(rows);
-  return {...parsed,skipped:parsed.skipped+skipped};
+  return {...parsed,locations,skipped:parsed.skipped+skipped};
 }
 
 // Reserved EXAMPLE-* identifiers are never staged. Replace all references

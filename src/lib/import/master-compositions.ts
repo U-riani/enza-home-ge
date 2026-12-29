@@ -1,4 +1,5 @@
-import type { MasterRow } from "./productMaster";
+import type { MasterRow, MasterField } from "./productMaster";
+import { MasterFieldError } from "./master-import-errors";
 import { isBusinessCode } from "@/modules/catalogue/product-identity";
 import { isSampleIdentifier } from "./sample-row";
 
@@ -19,25 +20,27 @@ const metadata = ["groupingCode","name","subtitle","description","brand","materi
 export function groupMasterRows(rows: MasterRow[]): GroupedMasterRow[] {
   const groups = new Map<string,GroupedMasterRow>();
   const byArtic = new Map<string,GroupedMasterRow>();
-  const fail = (r:MasterRow,message:string):never => {throw new Error(`სტრიქონი ${r?.rowNumber ?? "?"}: ${message}`);};
+  const fail = (r:MasterRow,message:string,field:MasterField="barcode"):never => {throw new MasterFieldError(r?.rowNumber ?? 0,field,message);};
   for(const r of rows){
     if(!r||typeof r!=="object"||!Number.isSafeInteger(r.rowNumber)||r.rowNumber<1||
       Object.hasOwn(r,"sku")||Object.hasOwn(r,"apexProductCode")||Object.hasOwn(r,"components"))
       fail(r,"არასწორი სტრიქონი ან ძველი შაბლონი.");
     const barcode=r.barcode;
     if(!isBusinessCode(barcode)||barcode.length>60||isSampleIdentifier(barcode)||/^EXAMPLE-/i.test(barcode))
-      throw new Error(`სტრიქონი ${r.rowNumber}: არასწორი პროდუქტის შტრიხკოდი.`);
-    if(r.variantGroup!=null&&(!isBusinessCode(r.variantGroup)||r.variantGroup.length<2||r.variantGroup.length>80||/^EXAMPLE-/i.test(r.variantGroup)))fail(r,"არასწორი ვარიანტის ჯგუფი.");
-    if([r.artic,r.groupingCode].some(v=>v!=null&&!isBusinessCode(v)))fail(r,"არასწორი არტიკული ან დაჯგუფების კოდი.");
+      return fail(r,"არასწორი პროდუქტის შტრიხკოდი.","barcode");
+    if(r.variantGroup!=null&&(!isBusinessCode(r.variantGroup)||r.variantGroup.length<2||r.variantGroup.length>80||/^EXAMPLE-/i.test(r.variantGroup)))fail(r,"არასწორი ვარიანტის ჯგუფი.","variantGroup");
+    if(r.artic!=null&&!isBusinessCode(r.artic))fail(r,"არასწორი არტიკული.","artic");
+    if(r.groupingCode!=null&&!isBusinessCode(r.groupingCode))fail(r,"არასწორი დაჯგუფების კოდი.","groupingCode");
     const artic=r.artic ?? null;
     const hasComponent=r.componentBarcode!=null || r.componentQuantity!=null;
     let component:ImportComponent|undefined;
     if(hasComponent){
       const code=r.componentBarcode, quantity=r.componentQuantity;
-      if(!isBusinessCode(code)||isSampleIdentifier(code)||/^EXAMPLE-/i.test(code)||code===barcode||
-        typeof quantity!=="string"||!/^[1-9][0-9]{0,4}$/.test(quantity)||Number(quantity)>10000)
-        throw new Error(`სტრიქონი ${r.rowNumber}: შემადგენლობისთვის მიუთითეთ განსხვავებული ERP კომპონენტის შტრიხკოდი და მთელი რაოდენობა (1–10000).`);
-      if(r.isVisible===true)fail(r,"შემადგენლობის იმპორტით გამოქვეყნება დაუშვებელია.");
+      if(!isBusinessCode(code)||isSampleIdentifier(code)||/^EXAMPLE-/i.test(code)||code===barcode)
+        return fail(r,"მიუთითეთ განსხვავებული ERP კომპონენტის შტრიხკოდი.","componentBarcode");
+      if(typeof quantity!=="string"||!/^[1-9][0-9]{0,4}$/.test(quantity)||Number(quantity)>10000)
+        return fail(r,"მიუთითეთ მთელი რაოდენობა 1–10000.","componentQuantity");
+      if(r.isVisible===true)fail(r,"შემადგენლობის იმპორტით გამოქვეყნება დაუშვებელია.","isVisible");
       component={barcode:code,required_quantity:Number(quantity)};
     }
     const existing=groups.get(barcode);
@@ -47,14 +50,14 @@ export function groupMasterRows(rows: MasterRow[]): GroupedMasterRow[] {
       continue;
     }
     if(!component||!existing.components.length||(existing.artic??null)!==artic)
-      throw new Error(`სტრიქონი ${r.rowNumber}: განმეორებული შტრიხკოდი — მხოლოდ ერთი შემადგენლობის კომპონენტების სტრიქონებზეა დაშვებული.`);
+      return fail(r,"განმეორებული შტრიხკოდი — მხოლოდ ერთი შემადგენლობის კომპონენტების სტრიქონებზეა დაშვებული.","barcode");
     if(existing.components.some(c=>c.barcode===component!.barcode)||existing.components.length>=100)
-      fail(r,"განმეორებული კომპონენტი ან 100-ზე მეტი კომპონენტი.");
+      fail(r,"განმეორებული კომპონენტი ან 100-ზე მეტი კომპონენტი.","componentBarcode");
     for(const key of metadata){
       const next=r[key], current=existing[key];
       if(next==null)continue;
       if(current!=null&&JSON.stringify(current)!==JSON.stringify(next))
-        fail(r,`პროდუქტის მონაცემები განსხვავდება: ${key}. შეავსეთ მხოლოდ პირველ სტრიქონზე ან მიუთითეთ იდენტური მნიშვნელობა.`);
+        fail(r,`პროდუქტის მონაცემები განსხვავდება: ${key}. შეავსეთ მხოლოდ პირველ სტრიქონზე ან მიუთითეთ იდენტური მნიშვნელობა.`,key);
       // Fields share their original runtime types; no coercion or overwrite.
       Object.assign(existing,{[key]:next});
     }
@@ -63,11 +66,14 @@ export function groupMasterRows(rows: MasterRow[]): GroupedMasterRow[] {
   for(const product of groups.values()){
     if(product.artic){
       const other=byArtic.get(product.artic);
-      if(other&&(!product.variantGroup||other.variantGroup!==product.variantGroup))fail(product,`არტიკული ${product.artic}: სხვადასხვა ვარიანტისთვის მიუთითეთ ერთი საერთო ვარიანტის ჯგუფი.`);
+      if(other&&(!product.variantGroup||other.variantGroup!==product.variantGroup))fail(product,`არტიკული ${product.artic}: სხვადასხვა ვარიანტისთვის მიუთითეთ ერთი საერთო ვარიანტის ჯგუფი.`,"variantGroup");
       byArtic.set(product.artic,product);
     }
     for(const component of product.components){
-      if(groups.has(component.barcode))fail(product,"ERP კომპონენტი იმავე ფაილში ცალკე პროდუქტადაც არის მითითებული.");
+      if(groups.has(component.barcode)){
+        const source=rows.find(r=>r.barcode===product.barcode&&r.componentBarcode===component.barcode)??product;
+        fail(source,"ERP კომპონენტი იმავე ფაილში ცალკე პროდუქტადაც არის მითითებული.","componentBarcode");
+      }
     }
   }
   return [...groups.values()];

@@ -7,6 +7,8 @@ import { formatNumber } from "@/lib/format";
 import { useRouter } from "next/navigation";
 import { readNamedWorkbook } from "@/lib/import/readWorkbook";
 import { parseProductFamilyWorkbook } from "@/lib/import/product-family-workbook";
+import { groupMasterRows } from "@/lib/import/master-compositions";
+import { MasterFieldError, locateMasterError, databaseImportMessage, masterRowReference, previewRowMessage } from "@/lib/import/master-import-errors";
 import type { CompositionPlanItem } from "@/lib/import/master-compositions";
 import {
   MASTER_FIELDS,
@@ -72,15 +74,19 @@ export function ProductMasterImport({ apexMapped, apexTotal, coverageKnown = tru
         return;
       }
 
+      // Preflight with the same validator the server uses. Keep physical
+      // workbook coordinates in this browser; the API still validates again.
+      try { groupMasterRows(parse.rows); }
+      catch(e){if(e instanceof MasterFieldError)throw Error(locateMasterError(parse,e.rowNumber,e.field,e.reason));throw e;}
       setBusy(`${parse.rows.length} სტრიქონი იტვირთება…`);
       const res = await fetch("/api/admin/master/upload", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ fileName: file.name, mode: "partial", rows: parse.rows }),
       });
-      const data = (await res.json()) as { batchId?: string; counts?: Counts; error?: string };
+      const data = (await res.json()) as { batchId?: string; counts?: Counts; error?: string; issue?: {rowNumber:number;field:MasterField;reason:string} };
       if (!res.ok || !data.batchId || !data.counts) {
-        setError(data.error ?? "ატვირთვა ვერ მოხერხდა.");
+        setError(data.issue?locateMasterError(parse,data.issue.rowNumber,data.issue.field,data.issue.reason):databaseImportMessage(data.error??"ატვირთვა ვერ მოხერხდა.",parse));
         setBusy(null);
         return;
       }
@@ -110,7 +116,7 @@ export function ProductMasterImport({ apexMapped, apexTotal, coverageKnown = tru
       });
       const data = (await res.json()) as { ok?: boolean; created?: number; updated?: number; images_attached?: number; drafts_saved?: number; error?: string };
       if (!res.ok || !data.ok) {
-        setError(data.error ?? "დადასტურება ვერ მოხერხდა.");
+        setError(databaseImportMessage(data.error??"დადასტურება ვერ მოხერხდა.",staged.parse));
         return;
       }
       setApplied({ created: data.created ?? 0, updated: data.updated ?? 0, images_attached: data.images_attached??0, drafts_saved: data.drafts_saved??0 });
@@ -157,7 +163,7 @@ export function ProductMasterImport({ apexMapped, apexTotal, coverageKnown = tru
       <ImportSteps step={applied?4:busy==="ინახება…"?3:staged?2:1}/>
       {!staged && <ImportDropzone onFile={onFile} disabled={Boolean(busy)} progress={busy}/>}
       {staged&&busy&&<p role="status" className="ad-hint">{busy}</p>}
-      {error&&<AdminAlert tone="danger">{error}</AdminAlert>}
+      {error&&<AdminAlert tone="danger"><div className="break-words whitespace-pre-wrap">{error}</div></AdminAlert>}
       {staged&&problemReadFailed&&!busy&&<AdminAlert tone="warning">შემოწმების დეტალები ვერ ჩაიტვირთა. გააუქმეთ იმპორტი და ატვირთეთ ფაილი ხელახლა.</AdminAlert>}
       {applied && (
         <div className="ad-alert ad-alert-success">
@@ -230,9 +236,9 @@ export function ProductMasterImport({ apexMapped, apexTotal, coverageKnown = tru
               <ul className="max-h-[300px] divide-y divide-line overflow-y-auto text-[12px]">
                 {problems.map((p) => (
                   <li key={p.row_number} className="flex gap-3 px-4 py-2">
-                    <span className="w-12 shrink-0 text-black/55">#{p.row_number}</span>
+                    <span className="min-w-[100px] shrink-0 text-black/55">{masterRowReference(staged.parse,p.row_number)}</span>
                     <span className="w-32 shrink-0 font-medium">{p.barcode ?? "—"}</span>
-                    <span className="font-light text-black/70">{p.message}</span>
+                    <span className="font-light text-black/70">{previewRowMessage(staged.parse,p.row_number,p.message)}</span>
                   </li>
                 ))}
               </ul>

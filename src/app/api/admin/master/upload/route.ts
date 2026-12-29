@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { requirePermission } from "@/lib/staff-admin";
 import { groupMasterRows } from "@/lib/import/master-compositions";
+import { MasterFieldError } from "@/lib/import/master-import-errors";
 import { AdminDbError } from "@/lib/admin-db";
 import { cancelBatch, createBatch, previewBatch, stageRows, type MasterRow } from "@/lib/master-import";
 
@@ -44,7 +45,7 @@ export async function POST(req: Request) {
   try {
     products=groupMasterRows(rows);
   } catch(err) {
-    return NextResponse.json({error:err instanceof Error?err.message:"არასწორი შაბლონი."},{status:400});
+    return NextResponse.json({error:err instanceof Error?err.message:"არასწორი შაბლონი.",...(err instanceof MasterFieldError?{issue:{rowNumber:err.rowNumber,field:err.field,reason:err.reason}}:{})},{status:400});
   }
   if(products.some(p=>p.components.length)){
     const edit=await requirePermission("catalogue.edit");

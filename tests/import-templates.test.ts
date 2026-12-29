@@ -4,6 +4,7 @@ import {
   templateSheet,
   type TemplateKind,
 } from "@/lib/import/templates";
+import { databaseImportMessage, excelColumn, WorkbookCellError, locateMasterError, previewRowMessage } from "@/lib/import/master-import-errors";
 import { parseProductFamilyWorkbook,productFamilyTemplateSheets } from "@/lib/import/product-family-workbook";
 import { groupMasterRows } from "@/lib/import/master-compositions";
 import { parseProductMasterSheet } from "@/lib/import/productMaster";
@@ -233,6 +234,29 @@ for (const kind of Object.keys(TEMPLATES) as TemplateKind[]) {
   const rows=groupMasterRows(parseProductFamilyWorkbook(real).rows);
   check("family workbook: three sellable variants, two families", [rows.length,new Set(rows.map(r=>r.variantGroup)).size],[3,2]);
   check("family workbook: quantities",[rows[0].components.length,rows[2].components[1].required_quantity],[2,4]);
+}
+{
+  const sheets=()=>productFamilyTemplateSheets().map(s=>({name:s.name,sheet:[s.headers,...s.rows].map(r=>r.map(x=>x.replace(/^EXAMPLE-/,"TEST-")))}));
+  const issue=(edit:(s:ReturnType<typeof sheets>)=>void)=>{
+    const s=sheets();edit(s);
+    try{parseProductFamilyWorkbook(s);return "NO ERROR";}catch(e){return e instanceof WorkbookCellError?e.cell.sheet+"!"+excelColumn(e.cell.column)+e.cell.row:String(e);}
+  };
+  check("blank barcode after blank row retains physical address",issue(s=>{s[1].sheet.splice(2,0,[]);s[1].sheet[3][0]="";}),"Variants!A4");
+  check("missing family points to family column",issue(s=>{s[1].sheet[2][1]="";}),"Variants!B3");
+  check("duplicate barcode points to repeated cell",issue(s=>{s[1].sheet[2][0]=s[1].sheet[1][0];}),"Variants!A3");
+  check("wrong family points to referencing cell",issue(s=>{s[1].sheet[2][1]="UNKNOWN";}),"Variants!B3");
+  check("bad quantity points to Components",issue(s=>{s[2].sheet[4][2]="1.5";}),"Components!C5");
+  check("missing component points to Components",issue(s=>{s[2].sheet[3][1]="";}),"Components!B4");
+  check("unknown header reports original column",issue(s=>{s[1].sheet[0].push("Oops");}),"Variants!J1");
+  check("reordered columns retain physical address",issue(s=>{for(const r of s[1].sheet){[r[0],r[1]]=[r[1],r[0]];}s[1].sheet[2][1]="";}),"Variants!B3");
+  check("oversized variant size reports cell",issue(s=>{s[1].sheet[2][6]="x".repeat(121);}),"Variants!G3");
+  check("Excel column beyond Z",excelColumn(26),"AA");
+  const parsed=parseProductFamilyWorkbook(sheets());
+  const row=parsed.rows[1];
+  check("ERP rejection maps to real component cell",databaseImportMessage(JSON.stringify({message:`ERP_COMPONENT_NOT_VERIFIED: component ${row.componentBarcode} for variant ${row.barcode} (missing, ambiguous or absent in ERP)`}),parsed).startsWith("Components!B3"),true);
+  check("category error points to Products",previewRowMessage(parsed,row.rowNumber,"კატეგორია ვერ მოიძებნა: bad").startsWith("Products!G2"),true);
+  check("shared name maps to Products",locateMasterError(parsed,row.rowNumber,"name","test").startsWith("Products!B2"),true);
+  check("variant barcode maps to Variants even for second component",locateMasterError(parsed,row.rowNumber,"barcode","test").startsWith("Variants!A2"),true);
 }
 console.log(`\nimport-templates: ${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

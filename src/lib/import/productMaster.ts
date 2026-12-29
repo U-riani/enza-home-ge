@@ -1,5 +1,6 @@
 import type { Sheet } from "./parse";
 import { isSampleIdentifier } from "./sample-row";
+import type { WorkbookLocations } from "./master-import-errors";
 
 
 /**
@@ -90,7 +91,7 @@ const norm = (v: unknown) => String(v ?? "").trim().toLowerCase().replace(/\s+/g
 const TRUE_WORDS = new Set(["1", "true", "yes", "y", "დიახ", "ki", "ჩართული", "visible", "x"]);
 const FALSE_WORDS = new Set(["0", "false", "no", "n", "არა", "გამორთული", "hidden"]);
 
-function boolOrNull(raw: string): boolean | null {
+export function boolOrNull(raw: string): boolean | null {
   const v = norm(raw);
   if (!v) return null;
   if (TRUE_WORDS.has(v)) return true;
@@ -106,6 +107,8 @@ export type MasterSheetParse = {
   headerRow: number;
   skipped: number;
   error?: string;
+  /** Original workbook cell coordinates, kept in the browser only. */
+  locations?: WorkbookLocations;
 };
 
 /**

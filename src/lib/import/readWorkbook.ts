@@ -21,7 +21,7 @@ type XlsxGlobal = {
     SheetNames: string[];
     Sheets: Record<string, unknown>;
   };
-  utils: { sheet_to_json: (ws: unknown, opts: { header: 1; raw: boolean; defval: string }) => Sheet };
+  utils: { sheet_to_json: (ws: unknown, opts: { header: 1; raw: boolean; defval: string; blankrows?: boolean; range?: string }) => Sheet };
 };
 
 let loader: Promise<XlsxGlobal> | null = null;
@@ -115,8 +115,14 @@ export async function readWorkbook(file: File): Promise<Sheet> {
 
 /** Preserve sheet boundaries for Product Master. Other importers keep their existing modes. */
 export async function readNamedWorkbook(file: File): Promise<{name:string;sheet:Sheet}[]> {
-  if (/\\.csv$/i.test(file.name)) return [{name:"Product Master",sheet:parseCsv(await file.text())}];
+  if (/\.csv$/i.test(file.name)) return [{name:"Product Master",sheet:parseCsv(await file.text())}];
   const xlsx=await loadXlsx();
   const wb=xlsx.read(await file.arrayBuffer(),{type:"array"});
-  return wb.SheetNames.map(name=>({name,sheet:xlsx.utils.sheet_to_json(wb.Sheets[name],{header:1,raw:false,defval:""})}));
+  return wb.SheetNames.map(name=>{
+    const ws=wb.Sheets[name] as {"!ref"?:string};
+    const end=ws["!ref"]?.split(":").at(-1);
+    // SheetJS defaults to the used range. Anchor it to A1 so original Excel
+    // coordinates remain correct even with leading blank rows or columns.
+    return {name,sheet:end?xlsx.utils.sheet_to_json(ws,{header:1,raw:false,defval:"",blankrows:true,range:"A1:"+end}):[]};
+  });
 }

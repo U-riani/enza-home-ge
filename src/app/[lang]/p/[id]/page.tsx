@@ -6,7 +6,7 @@ import { productImage } from "@/data/product-shape";
 import {
   forListing, getCatalogue, getProductBySlug, getProductsIn, getSizeSiblings,
 } from "@/lib/catalogue";
-import { variantAxes } from "@/lib/variants";
+import { variantAxes, variantFallbackOptions } from "@/lib/variants";
 import { productTitle } from "@/lib/share";
 import { localeMeta } from "@/lib/page-meta";
 import { categoryBySlug, categoryTree, trailIn } from "@/lib/taxonomy";
@@ -116,7 +116,8 @@ export default async function ProductPage({ params }: Params) {
    * and the figures on the page are always that product's own. Empty for
    * everything ungrouped, and the buy box then draws no row at all.
    */
-  const axes = variantAxes(await getSizeSiblings(product), product.sku);
+  const siblings=await getSizeSiblings(product);
+  const axes = {...variantAxes(siblings, product.sku), alternatives:variantFallbackOptions(siblings,product.sku),grouped:siblings.length>1};
 
   const seed = await liveStockFor([product.sku, ...related.map((r) => r.sku)]);
   const commercial = commercialStateForQuantity(
@@ -169,7 +170,7 @@ export default async function ProductPage({ params }: Params) {
         <div className="grid gap-8 pb-12 xl:grid-cols-[minmax(0,851fr)_minmax(0,383fr)] xl:gap-11">
           <ProductGallery images={product.images} alt={`${t(product.name)} ${t(product.subtitle)}`.trim()} />
           <div className="min-w-0">
-            <ProductBuyBox product={product} axes={axes} />
+            <ProductBuyBox key={product.sku} product={product} axes={axes} />
           </div>
         </div>
       </section>

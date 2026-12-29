@@ -1,5 +1,5 @@
 import {
-  addressableSkus, axesKey, reachableFrom, variantAxes, variantCards, variantOrder, variantFactsOf,
+  addressableSkus, axesKey, reachableFrom, variantAxes, variantCards, variantOrder, variantFactsOf, variantFallbackOptions,
   type VariantFacts,
 } from "@/lib/variants";
 
@@ -237,5 +237,8 @@ const configured = [
 check("configured sizes are independently selectable",variantAxes(configured,"F1").sizes.map(o=>[o.value,o.sku]),[["200x90","F1"],["220x100","F2"]]);
 check("listing and detail use the same size even without dimensions",variantFactsOf({sku:"F2",id:"fortuna-2",variantGroup:"fortuna",sizeName:"220x100"}).size,"220x100");
 check("legacy products keep their dimension fallback",variantFactsOf({sku:"L",id:"legacy",dimensions:{size:"160x200"}}).size,"160x200");
+check("duplicate legacy configurations have explicit fallback links",variantFallbackOptions([p("A","g","M","Blue"),p("B","g","M","Blue")],"A").map(x=>x.sku),["A","B"]);
+check("normal family has no fallback row",variantFallbackOptions([p("A","g","M","Blue"),p("B","g","L","Blue")],"A"),[]);
+check("size fallback displays the actual alternate colour",variantAxes([p("A","g","M","Blue"),p("B","g","L","Grey")],"A").sizes.find(x=>x.sku==="B")?.otherValue,"Grey");
 console.log(`\n  ${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

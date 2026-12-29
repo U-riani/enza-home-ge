@@ -35,13 +35,14 @@ export function ProductBuyBox({
    * for on 2026-11-14 („50 სმ ღირს 60 ლარი, 100 სმ სხვა ფასია"). Empty on
    * every ungrouped product, and then this column renders as it did before.
    */
-  axes?: { sizes: AxisOption[]; colours: AxisOption[] };
+  axes?: { sizes: AxisOption[]; colours: AxisOption[]; alternatives?: AxisOption[]; grouped?: boolean };
 }) {
   const t = useT();
   const { toggleWishlist, isWished, addToCart } = useStore();
   const { delivery } = useSiteConfig();
   const { open } = useOrder();
-  const [color, setColor] = useState(product.colors[0]?.name);
+  const [swatch, setColor] = useState(product.colors[0]?.name);
+  const color=axes.grouped?(product.colourName||product.colors[0]?.name):swatch;
   const [qty, setQty] = useState(1);
 
   // §17: the prerendered page carries the Master file's lead-time wording, and
@@ -110,6 +111,7 @@ export function ProductBuyBox({
       {[
         [t("ზომა"), axes.sizes] as const,
         [t("ფერი"), axes.colours] as const,
+        [t("ვარიანტი"), axes.alternatives??[]] as const,
       ].map(([label, options]) => options.length > 0 && (
         <div key={label} className="mt-6">
           <p className="mb-2 text-[12px] font-medium">
@@ -135,7 +137,7 @@ export function ProductBuyBox({
                   prefetch={false}
                   className="flex h-11 min-w-[72px] items-center justify-center border border-line-strong px-3 text-[12px] font-light transition-colors hover:border-black"
                 >
-                  {t(o.value)}
+                  <span>{t(o.value)}{o.otherValue&&<small className="block text-black/60">{t(o.otherValue)}</small>}</span>
                 </Link>
               ),
             )}
@@ -143,7 +145,9 @@ export function ProductBuyBox({
         </div>
       ))}
 
-      {(axes.sizes.length > 0 || axes.colours.length > 0) && (
+      {axes.grouped&&axes.sizes.length===0&&(product.sizeName||product.dimensions.size)&&<p className="mt-4 text-[12px] font-medium">{t("ზომა")}: {product.sizeName||product.dimensions.size}</p>}
+      {axes.grouped&&axes.colours.length===0&&color&&<p className="mt-4 text-[12px] font-medium">{t("ფერი")}: {color}</p>}
+      {(axes.sizes.length > 0 || axes.colours.length > 0 || !!axes.alternatives?.length) && (
         <p className="mt-2 text-[11px] font-light text-black/55">
           {t("არჩევანის შეცვლით იმავე ნივთის სხვა ვარიანტზე გადადიხართ — ფასი და")}
           {t("მარაგი შესაბამისად იცვლება.")}
@@ -155,7 +159,7 @@ export function ProductBuyBox({
           navigates and one that only highlights a swatch, is a choice nobody
           can read. A product with several fabrics and no variant family keeps
           this row exactly as before. */}
-      {axes.colours.length === 0 && product.colors.length > 0 && (
+      {!axes.grouped && axes.colours.length === 0 && product.colors.length > 0 && (
         <div className="mt-6">
           <p className="mb-2 text-[12px] font-medium">
             {t("ფერი")}: <span className="font-light text-black/70">{color}</span>

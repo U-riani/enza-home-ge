@@ -199,3 +199,18 @@ export function withAdminImage(
 ): string[] {
   return withAdminImages([adminUrl], gallery);
 }
+
+/** Validate a whole edit before writing anything; restore remains explicit. */
+export function parseOverrideChanges(raw:unknown):Partial<Record<OverridableField,string>> {
+ if(!raw||typeof raw!=="object"||Array.isArray(raw))throw Error("არასწორი ცვლილებები.");
+ const entries=Object.entries(raw);
+ if(!entries.length||entries.length>OVERRIDABLE_FIELDS.length)throw Error("ცვლილებები არ არის.");
+ const out:Partial<Record<OverridableField,string>>={};
+ for(const [field,rawValue] of entries){
+  if(!FIELD_SET.has(field)||typeof rawValue!=="string")throw Error("დაუშვებელი ველი: "+field);
+  const value=rawValue.replace(/\s+/g," ").trim();
+  if(!value||value.length>OVERRIDE_MAX)throw Error(field+": მიუთითეთ 1–"+OVERRIDE_MAX+" სიმბოლო ან გამოიყენეთ იმპორტის დაბრუნება.");
+  out[field as OverridableField]=value;
+ }
+ return out;
+}

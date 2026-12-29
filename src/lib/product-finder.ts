@@ -37,6 +37,7 @@ export type FinderRow = {
   barcode?: string | null;
   artic?: string | null;
   grouping_code?: string | null;
+  variantGroup?: string | null;
   productId?: string;
   createdAt?: string | null;
   updatedAt?: string | null;
@@ -299,4 +300,13 @@ export function finderPage<T>(rows: T[], page: number): T[] {
 
 export function finderPages(total: number): number {
   return Math.max(1, Math.ceil(total / FINDER_PER_PAGE));
+}
+
+/** Group only filtered variants, never infer a family from names or Artic. The
+ * input is already sorted, so each family's first matching variant determines
+ * its position. Every matching variant is retained. */
+export function finderFamilies(rows:FinderRow[]):{key:string;members:FinderRow[]}[]{
+ const groups=new Map<string,{key:string;members:FinderRow[]}>();
+ for(const row of rows){const group=row.variantGroup?.trim();const key=group?"group:"+group:"sku:"+row.sku;const existing=groups.get(key);if(existing)existing.members.push(row);else groups.set(key,{key,members:[row]});}
+ return [...groups.values()];
 }

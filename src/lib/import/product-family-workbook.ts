@@ -98,6 +98,8 @@ export function parseProductFamilyWorkbook(sheets:NamedSheet[]):MasterSheetParse
         if(c>=0)cols[f]={sheet:name,row:r.rowNumber,column:c,header:String(h[c]),value:String(sheet[r.rowNumber-1]?.[c]??"")};
       }
       locations[r.rowNumber]=cols;
+      const cells:Cells={};for(const [f,c] of Object.entries(cols) as [MasterField,CellLocation][])cells[f]=c.value;
+      const located={cells,locations:cols};checkLengths(located);checkFlag(located,"isVisible");checkFlag(located,"isActive");
     }
     return {...parsed,locations};
   }
@@ -217,4 +219,14 @@ export function localProductFamilyTemplateSheets(){
     sheet("Variants",variant,variants,["ERP არტიკული 10706; AR:206 — ზომა და სხვა განსხვავებები გადასამოწმებელია.","ERP არტიკული 10706; AR:201 — ზომა და სხვა განსხვავებები გადასამოწმებელია.","ERP არტიკული 12020; 160x200 სმ. სატესტო არტიკული ცარიელია, რათა არსებული ჯგუფები არ შეიცვალოს."]),
     sheet("Components",component,components,["FORTUNA AR:206","FORTUNA AR:201","SUPREME PEDIC BASE 160X200","SUPREME PEDIC HEADBOARD 160"]),
   ];
+}
+
+/** A short local template for daily use; the original three sheets remain
+ * available for larger catalogues. One line per ERP part, repeat the same
+ * commercial barcode for a composed variant. */
+export function localSimpleProductTemplateSheets(){
+ const source=localProductFamilyTemplateSheets().map(s=>({name:s.name,sheet:[s.headers,...s.rows]}));
+ const rows=parseProductFamilyWorkbook(source).rows;
+ const fields:MasterField[]=["barcode","name","variantGroup","category","size","colour","componentBarcode","componentQuantity","artic","groupingCode","isVisible","isActive","nameEn","colourEn","description"];
+ return [{name:"Product Master",headers:fields.map(header),rows:rows.map(r=>fields.map(f=>{const v=r[f];return typeof v==="boolean"?(v?"დიახ":"არა"):Array.isArray(v)?v.join("; "):String(v??"");}))}];
 }

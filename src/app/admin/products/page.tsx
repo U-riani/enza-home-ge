@@ -1,3 +1,9 @@
+import { ErpBarcodeCheck } from "@/components/admin/ErpBarcodeCheck";
+import { ProductWorkspaceNav } from "@/components/admin/ProductWorkspaceNav";
+import { ProductMasterImport } from "@/components/admin/ProductMasterImport";
+import { TemplateDownload } from "@/components/admin/TemplateDownload";
+import { ProductImportHistory } from "@/components/admin/ProductImportHistory";
+import { selectAdmin } from "@/lib/admin-db";
 import { AdminPageHeader, AdminEmpty, AdminPagination, AdminStats, AdminTable, AdminStatus, AdminIcon } from "@/components/admin/ui/primitives";
 import { ProductThumbnail } from "@/components/admin/ui/ProductThumbnail";
 import { ExportButton } from "@/components/admin/ExportButton";
@@ -8,9 +14,9 @@ import { read } from "@/lib/admin-read";
 import { ReadFailure } from "@/components/admin/ReadFailure";
 import { identity } from "@/lib/staff-admin";
 import { ADMIN_DB_READY } from "@/lib/admin-db";
-import { finderCatalogue, finderCovers, type FinderData } from "@/lib/products-admin";
+import { finderCatalogue, finderCovers, productForEdit, type FinderData } from "@/lib/products-admin";
 import {
-  applyFinderFilter, finderFacets, finderPage, finderPages, finderParams,
+  applyFinderFilter, finderFacets, finderFamilies, FINDER_PER_PAGE, finderPages, finderParams,
   parseFinderFilter, sortFinderRows,
 } from "@/lib/product-finder";
 import { ProductFilters } from "@/components/admin/ProductFilters";
@@ -61,6 +67,20 @@ export default async function AdminProducts({
     else if (Array.isArray(value)) for (const v of value) params.append(key, v);
   }
   const filter = parseFinderFilter(params);
+  const canImport=can(who.role,"catalogue.import");
+  const view=params.get("view");
+  const local=["http://127.0.0.1:54321","http://localhost:54321"].includes(process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/,"")??"");
+  if(view==="new"||view==="import"||view==="history"){
+    if(!canImport)return <NoPermission/>;
+    const from=params.get("from");
+    const categoryRead=view==="new"?await read(selectAdmin<{slug:string;label_ka:string}[]>("product_categories?select=slug,label_ka&parent_id=is.null&order=sort_order,label_ka"),[]):null;
+    const source=view==="new"&&from?await read(productForEdit(from),null):null;
+    const p=source?.value;
+    const seed=p&&p.product.variant_group?{name:p.overrides.name_ka?.value??p.product.name_ka??"",nameEn:p.product.name_en??"",description:p.overrides.description_ka?.value??p.product.description_ka??"",category:p.categories.find(c=>c.id===(p.product.admin_category_id??p.product.category_id))?.slug,variantGroup:p.product.variant_group}:undefined;
+    return <div className="ad-page"><AdminPageHeader title="პროდუქტები"/><ProductWorkspaceNav view={view} canImport={canImport}/>
+      {view==="history"?<ProductImportHistory/>:!local?<div className="ad-alert ad-alert-warning">ახალი პროდუქტის დამატება და იმპორტი ამ ეტაპზე მხოლოდ ლოკალურ გარემოშია დაშვებული.</div>:view==="new"?(categoryRead?.error?<ReadFailure what="კატეგორიები" error={categoryRead.error}/>:source?.error?<ReadFailure what="პროდუქტის ოჯახი" error={source.error}/>:from&&!seed?<div className="ad-alert ad-alert-warning">არსებული ვარიანტის ჯგუფი ვერ მოიძებნა. ჯერ მიუთითეთ ჯგუფი პროდუქტის რედაქტორში.</div>:<ProductMasterImport key={from??"new"} manual categories={(categoryRead?.value??[]).map(c=>({slug:c.slug,label:c.label_ka}))} seed={seed}/>):<div className="grid gap-4"><TemplateDownload kind="product-master" modern/><ErpBarcodeCheck/><ProductMasterImport/></div>}
+    </div>;
+  }
 
   /**
    * 🔴 A failed read must not look like an empty catalogue.
@@ -79,7 +99,8 @@ export default async function AdminProducts({
   const facets = finderFacets(data.rows, filter, {
     categories: data.categories, subs: data.subs,
   });
-  const pages = finderPages(found.length);
+  const families=finderFamilies(sortFinderRows(found,filter.sort));
+  const pages = finderPages(families.length);
   /**
    * Clamped to what exists. `?page=400` on a 54-page list used to render an
    * empty `<ul>` with the total still saying 3,204 — a blank screen that reads
@@ -87,7 +108,8 @@ export default async function AdminProducts({
    * walking the real screen, not by a test.
    */
   const current = Math.min(filter.page, pages);
-  const page = finderPage(sortFinderRows(found, filter.sort), current);
+  const pageFamilies=families.slice((current-1)*FINDER_PER_PAGE,current*FINDER_PER_PAGE);
+  const page=pageFamilies.map(f=>f.members[0]);
   const { value: covers, error: coverError } = await read(finderCovers(page), new Map<string,string>());
   const countBase = applyFinderFilter(data.rows, { ...filter, visibility: undefined, correction: undefined });
   const visible = countBase.filter(r => r.visible).length;
@@ -102,19 +124,22 @@ export default async function AdminProducts({
         <ReadFailure what="აღწერებში ძებნა" error={data.textError} />
       )}
 
-      <AdminPageHeader title="პროდუქტის შესწორება"
-        description="ხელით შესწორებული მონაცემები ინახება ცალკე და მომდევნო Excel-იმპორტი მათ არ წაშლის. სიაში დამალული პროდუქტებიც ჩანს."
+      <AdminPageHeader title="პროდუქტები"
+        description="პროდუქტების ოჯახები, ვარიანტები და შემადგენლობა ერთ სივრცეში."
         actions={<div className="flex flex-wrap gap-2"><Link href="/admin/products/media-library" className="ad-button ad-button-secondary">მედია ბიბლიოთეკა</Link><Link href="/admin/products/media-bulk" className="ad-button ad-button-secondary">ფოტოების ატვირთვა</Link><ExportButton table="products" modern /></div>}
       />
 
+      <ProductWorkspaceNav view="list" canImport={canImport}/>
+      <details className="ad-card"><summary className="cursor-pointer font-medium">დამატებითი ხელსაწყოები</summary><div className="mt-3 flex flex-wrap gap-2"><Link href="/admin/products/variants" className="ad-button ad-button-secondary">ვარიანტების ჯგუფები</Link><Link href="/admin/bulk" className="ad-button ad-button-secondary">ძველი მასობრივი განახლება (SKU)</Link></div></details>
       {coverError && <ReadFailure what="პროდუქტების ფოტოები" error={coverError}/>}
       <AdminStats items={[
-        {label:"სულ (ფილტრების მიხედვით)", value:count(countBase.length), icon:"package"},
+        {label:"ვარიანტები (ფილტრების მიხედვით)", value:count(countBase.length), icon:"package"},
         {label:"ხილული", value:count(visible), icon:"check"},
         {label:"დამალული / არააქტიური", value:count(countBase.length-visible)},
         {label:"ტექსტურად შესწორებული", value:count(corrected), icon:"edit"},
       ]}/>
-      <ProductFilters facets={facets} total={found.length} shown={page.length} />
+      <ProductFilters facets={facets} total={found.length} shown={pageFamilies.reduce((n,f)=>n+f.members.length,0)} />
+      <p className="ad-hint">{families.length} პროდუქტი / ოჯახი · {found.length} შესაბამისი ვარიანტი</p>
 
       {found.length === 0 ? (
         <AdminEmpty title={error ? "პროდუქტების სია ვერ ჩაიტვირთა" : data.rows.length === 0 ? "პროდუქტი ჯერ არ არის." : "პროდუქტი ვერ მოიძებნა"}
@@ -124,13 +149,14 @@ export default async function AdminProducts({
         <>
           <AdminTable label="პროდუქტები" className="ad-products-table">
             <thead><tr><th scope="col">პროდუქტი</th><th scope="col">კატეგორია</th><th scope="col">ზომა</th><th scope="col">ხილვადობა</th><th scope="col">შესწორება</th><th scope="col">დამატების თარიღი</th><th scope="col">განახლების თარიღი</th><th scope="col">ქმედება</th></tr></thead>
-            <tbody>{page.map(p => {
+            <tbody>{pageFamilies.map(family => {
+              const p=family.members[0];
               const href = `/admin/products/${encodeURIComponent(p.sku)}${finderParams({...filter,page:current})}`;
               return <tr key={p.sku}>
-                <td><Link href={href} className="ad-product-cell"><ProductThumbnail src={p.productId ? covers.get(p.productId) : null}/><span className="min-w-0"><strong className="block break-words">{p.name}</strong><span className="ad-hint block">შტრიხკოდი: {p.barcode ?? "მიუნიჭებელი"}</span><span className="ad-hint block">არტიკული: {p.artic ?? "—"} · დაჯგუფება: {p.grouping_code ?? "—"}</span></span></Link></td>
+                <td><Link href={href} className="ad-product-cell"><ProductThumbnail src={p.productId ? covers.get(p.productId) : null}/><span className="min-w-0"><strong className="block break-words">{p.name}</strong><span className="ad-hint block">შტრიხკოდი: {p.barcode ?? "მიუნიჭებელი"}</span><span className="ad-hint block">არტიკული: {p.artic ?? "—"} · დაჯგუფება: {p.grouping_code ?? "—"}</span></span></Link>{family.members.length>1&&<details className="mt-2"><summary className="cursor-pointer text-xs font-medium">{family.members.length} ვარიანტი (ფილტრის მიხედვით)</summary><div className="grid gap-2 mt-2">{family.members.map(v=><Link key={v.sku} className="block border border-line p-2 text-xs" href={`/admin/products/${encodeURIComponent(v.sku)}${finderParams({...filter,page:current})}`}><strong>{v.size||"—"} · {v.colours.join(" / ")||"—"}</strong><div>{v.barcode??v.sku} · {v.visible?"ხილული":"დამალული"}</div><div className="ad-hint">{formatDateTime(v.createdAt)} / {formatDateTime(v.updatedAt)}</div></Link>)}</div></details>}</td>
                 <td>{data.categories.get(p.category) ?? (p.category || "—")}<div className="ad-hint">{p.subs.map(sub => data.subs.get(sub)?.label ?? sub).join(" · ")}</div></td>
-                <td>{p.size || "—"}</td>
-                <td><AdminStatus tone={p.visible ? "success" : "neutral"}>{p.active===false ? "არააქტიური" : p.visible ? "ხილული" : "დამალული"}</AdminStatus></td>
+                <td>{[...new Set(family.members.map(v=>v.size).filter(Boolean))].join(" · ")||"—"}</td>
+                <td><AdminStatus tone={family.members.some(v=>v.visible)?"success":"neutral"}>{family.members.length>1?`${family.members.filter(v=>v.visible).length}/${family.members.length} ხილული`:p.active===false?"არააქტიური":p.visible?"ხილული":"დამალული"}</AdminStatus></td>
                 <td>{p.corrected ? <AdminStatus tone="info">შესწორებული</AdminStatus> : <span className="ad-hint">—</span>}</td>
                 <td className="whitespace-nowrap tabular-nums">{formatDateTime(p.createdAt)}</td>
                 <td className="whitespace-nowrap tabular-nums">{formatDateTime(p.updatedAt)}</td>
@@ -140,7 +166,7 @@ export default async function AdminProducts({
           </AdminTable>
 
           {found.length > 0 && (
-            <AdminPagination page={current} pages={pages} summary={`${(current-1)*60+1}–${(current-1)*60+page.length} / ${found.length}`}
+            <AdminPagination page={current} pages={pages} summary={`${(current-1)*60+1}–${(current-1)*60+page.length} / ${families.length}`}
               previousHref={current > 1 ? `/admin/products${finderParams({ ...filter, page: current - 1 })}` : undefined}
               nextHref={current < pages ? `/admin/products${finderParams({ ...filter, page: current + 1 })}` : undefined}
             />

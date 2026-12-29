@@ -2,7 +2,7 @@ import { requirePermission } from "@/lib/staff-admin";
 import {
   TEMPLATE_PERMISSION, TEMPLATES, templateSheet, type TemplateKind,
 } from "@/lib/import/templates";
-import { productFamilyTemplateSheets, localProductFamilyTemplateSheets } from "@/lib/import/product-family-workbook";
+import { productFamilyTemplateSheets, localProductFamilyTemplateSheets, localSimpleProductTemplateSheets } from "@/lib/import/product-family-workbook";
 import { XLSX_CONTENT_TYPE, xlsxFile } from "@/lib/xlsx";
 
 export const runtime = "nodejs";
@@ -45,7 +45,7 @@ export async function GET(req: Request) {
   // Supabase environment. Elsewhere keep the non-importable reference sample.
   const origin=process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/,"");
   const local=origin==="http://127.0.0.1:54321"||origin==="http://localhost:54321";
-  const bytes = xlsxFile(kind==="product-master"?(local?localProductFamilyTemplateSheets():productFamilyTemplateSheets()):[{ name: template.sheetName, headers, rows }]);
+  const bytes = xlsxFile(kind==="product-master"?(local?(new URL(req.url).searchParams.get("layout")==="family"?localProductFamilyTemplateSheets():localSimpleProductTemplateSheets()):productFamilyTemplateSheets()):[{ name: template.sheetName, headers, rows }]);
 
   /**
    * Two names, because most of these files are called Georgian things.

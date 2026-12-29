@@ -178,11 +178,8 @@ export const NAV: {
     id: "catalogue",
     label: "კატალოგი",
     links: [
-      ["/admin/product-master", "პროდუქტები", "catalogue.view"],
-      ["/admin/bulk", "სრული იმპორტი", "catalogue.edit"],
-      ["/admin/products", "პროდუქტის შესწორება", "catalogue.edit"],
+      ["/admin/products", "პროდუქტები", "catalogue.edit"],
       ["/admin/categories", "კატეგორიები", "catalogue.edit"],
-      ["/admin/products/variants", "ზომების ჯგუფები", "catalogue.edit"],
       ["/admin/pricing", "ფასები", "pricing.view"],
       ["/admin/coverage", "ERP-ის დაფარვა", "catalogue.view"],
       ["/admin/promotions", "კამპანიები", "promotions.view"],

@@ -5,7 +5,7 @@ import {
   type TemplateKind,
 } from "@/lib/import/templates";
 import { databaseImportMessage, excelColumn, WorkbookCellError, locateMasterError, previewRowMessage } from "@/lib/import/master-import-errors";
-import { parseProductFamilyWorkbook,productFamilyTemplateSheets,localProductFamilyTemplateSheets } from "@/lib/import/product-family-workbook";
+import { parseProductFamilyWorkbook,productFamilyTemplateSheets,localProductFamilyTemplateSheets,localSimpleProductTemplateSheets } from "@/lib/import/product-family-workbook";
 import { groupMasterRows } from "@/lib/import/master-compositions";
 import { parseProductMasterSheet } from "@/lib/import/productMaster";
 import { parsePriceSheet } from "@/lib/import/price";
@@ -267,6 +267,12 @@ for (const kind of Object.keys(TEMPLATES) as TemplateKind[]) {
   check("local template uses verified physical component barcodes",rows.flatMap(r=>r.components.map(c=>c.barcode)),["1369551","1369552","1492285","1492319"]);
   check("local template variants are hidden and use separate test codes",rows.every(r=>r.isVisible===false&&r.barcode?.startsWith("TEST-TEMPLATE-")&&!r.artic),true);
   check("local template bed composition has two components",rows[2].components.map(c=>c.required_quantity),[1,1]);
+}
+{
+ const sheets=localSimpleProductTemplateSheets().map(s=>({name:s.name,sheet:[s.headers,...s.rows]}));
+ const rows=groupMasterRows(parseProductFamilyWorkbook(sheets).rows);
+ check("simple local workbook: one sheet, three variants, four components",[sheets.length,rows.length,rows.flatMap(r=>r.components).length],[1,3,4]);
+ check("simple local workbook: actual ERP barcodes",rows.flatMap(r=>r.components.map(c=>c.barcode)),["1369551","1369552","1492285","1492319"]);
 }
 console.log(`\nimport-templates: ${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

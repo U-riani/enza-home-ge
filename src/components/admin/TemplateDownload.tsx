@@ -34,11 +34,11 @@ export function TemplateDownload({ kind, modern = false }: { kind: TemplateKind;
   const [shown, setShown] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const download = async () => {
+  const download = async (family = false) => {
     setBusy(true);
     setError(null);
     try {
-      const res = await fetch(`/api/admin/templates?kind=${encodeURIComponent(kind)}`);
+      const res = await fetch(`/api/admin/templates?kind=${encodeURIComponent(kind)}${family?"&layout=family":""}`);
       if (!res.ok) {
         setError((await res.text()) || "ნიმუში ვერ ჩამოიტვირთა.");
         return;
@@ -46,7 +46,7 @@ export function TemplateDownload({ kind, modern = false }: { kind: TemplateKind;
       const url = URL.createObjectURL(await res.blob());
       const a = document.createElement("a");
       a.href = url;
-      a.download = template.fileName;
+      a.download = kind==="product-master"?(family?"product-master-family.xlsx":"product-master.xlsx"):template.fileName;
       document.body.appendChild(a);
       a.click();
       a.remove();
@@ -64,12 +64,13 @@ export function TemplateDownload({ kind, modern = false }: { kind: TemplateKind;
       <div className="flex flex-wrap items-center gap-3">
         <button
           type="button"
-          onClick={download}
+          onClick={()=>void download()}
           disabled={busy}
           className={modern?"ad-button ad-button-secondary":"eh-btn eh-btn--outlined !h-9 !px-4 !text-[12px] disabled:opacity-50"}
         >
           {busy ? "მზადდება…" : "Excel ნიმუშის ჩამოტვირთვა"}
         </button>
+        {kind==="product-master"&&<button type="button" disabled={busy} onClick={()=>void download(true)} className="ad-button ad-button-ghost">3 ფურცლიანი შაბლონი</button>}
         <button
           type="button"
           aria-expanded={shown}
@@ -82,7 +83,7 @@ export function TemplateDownload({ kind, modern = false }: { kind: TemplateKind;
 
       {kind==="product-master"&&<p className="mt-2 text-[12px] leading-5 text-black/70">ლოკალურ გარემოში ჩამოიტვირთება მზა სატესტო ფაილი (FORTUNA და SUPREME PEDIC), რეალური ERP კომპონენტებით და დამალული TEST- ვარიანტებით. მისი პირდაპირ ატვირთვა შეიძლება; დადასტურებამდე გადაამოწმეთ პრევიუ. განმეორებით ატვირთვა იმავე სატესტო კოდებს განაახლებს. სხვა გარემოში EXAMPLE- ნიმუშები მხოლოდ მაგალითებია.</p>}
       {(!modern||shown)&&<div><p className="mt-2 text-[12px] font-light leading-5 text-black/70">{template.hint}</p>
-      {kind==="product-master"?<p className="mt-1 text-[12px] font-light leading-5 text-black/70">სამი ფურცელი: Products, Variants, Components. რეალური მონაცემებისთვის შეცვალეთ ერთმანეთთან დაკავშირებული ჯგუფები და კომერციული შტრიხკოდები; ERP კომპონენტის კოდი უნდა არსებობდეს ERP-ში.</p>:<p className="mt-1 text-[12px] font-light leading-5 text-black/70">
+      {kind==="product-master"?<p className="mt-1 text-[12px] font-light leading-5 text-black/70">მარტივი შაბლონი: თითო ERP კომპონენტზე ერთი სტრიქონი; ერთი გასაყიდი ვარიანტის კომპონენტებს ერთი კომერციული შტრიხკოდი აქვთ. სხვადასხვა ზომა/ფერი — სხვადასხვა კომერციული შტრიხკოდი და ერთი ვარიანტის ჯგუფი. ERP კომპონენტი უნდა არსებობდეს ERP-ში.</p>:<p className="mt-1 text-[12px] font-light leading-5 text-black/70">
         ფაილში პირველი სტრიქონი სათაურებია, მეორე — <strong className="font-medium text-black">შევსებული
         მაგალითი</strong>. მაგალითის იდენტიფიკატორი „{template.columns[0].sample}“-ია და
         იმპორტი მას გამორიცხავს, ანუ შემთხვევით ვერ აიტვირთება — მაგრამ რეალურ

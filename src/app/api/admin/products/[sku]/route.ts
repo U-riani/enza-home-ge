@@ -3,13 +3,13 @@ import { revalidateTag } from "next/cache";
 import { refreshStorefront } from "@/lib/revalidate";
 import { requirePermission } from "@/lib/staff-admin";
 import { ADMIN_CATALOGUE_TAG, AdminDbError } from "@/lib/admin-db";
-import { OVERRIDABLE_FIELDS, OVERRIDE_MAX, type OverridableField } from "@/lib/overrides";
+import { OVERRIDABLE_FIELDS, OVERRIDE_MAX, parseOverrideChanges, type OverridableField } from "@/lib/overrides";
 import { visibilityBlock } from "@/lib/visibility";
 import { ENGLISH_MAX, isEnglishField } from "@/lib/english";
 import {
   addColour, addExtraCategory, clearHomeCategory, clearOverride,
   clearVariantGroup, productForEdit, removeColour,
-  removeExtraCategory, setAdminImages, setEnglish, setHomeCategory, setOverride,
+  removeExtraCategory, setAdminImages, setEnglish, setHomeCategory, setOverride, setOverridesBatch,
   setVariantGroup, setVisibility, VARIANT_GROUP_MAX,
 } from "@/lib/products-admin";
 import { cleanIncoming, imageListProblem } from "@/lib/product-photos";
@@ -45,6 +45,13 @@ export async function POST(req: Request, ctx: { params: Promise<{ sku: string }>
 
   try {
     switch (action) {
+      case "override.batch": {
+        if(body.expectedUpdatedAt!==null&&typeof body.expectedUpdatedAt!=="string")return NextResponse.json({error:"არასწორი ვერსია."},{status:400});
+        let changes:ReturnType<typeof parseOverrideChanges>;
+        try{changes=parseOverrideChanges(body.changes);}catch(e){return NextResponse.json({error:e instanceof Error?e.message:"არასწორი მონაცემები."},{status:400});}
+        await setOverridesBatch(sku,changes,body.expectedUpdatedAt as string|null,by);
+        break;
+      }
       case "override": {
         const field = String(body.field ?? "") as OverridableField;
         if (!OVERRIDABLE_FIELDS.includes(field)) {
@@ -252,6 +259,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ sku: string }>
      * the whole answer.
      */
     const raw = err instanceof Error ? err.message : "";
+    if(raw.includes("PRODUCT_EDIT_STALE"))return NextResponse.json({error:"პროდუქტი სხვა ცვლილებით განახლდა. გადაამოწმეთ და თავიდან გახსენით რედაქტორი."},{status:409});
     if (raw.includes("PRODUCT_INACTIVE")) {
       return NextResponse.json({ error: visibilityBlock("inactive") }, { status: 409 });
     }

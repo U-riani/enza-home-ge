@@ -175,10 +175,10 @@ export function insertAdmin<T>(table: string, rows: unknown, returning = false):
   });
 }
 
-export function updateAdmin<T>(path: string, patch: unknown): Promise<T> {
+export function updateAdmin<T>(path: string, patch: unknown, returning = false): Promise<T> {
   return request<T>(path, {
     method: "PATCH",
-    headers: headers({ Prefer: "return=minimal" }),
+    headers: headers({ Prefer: returning?"return=representation":"return=minimal" }),
     body: JSON.stringify(patch),
   });
 }

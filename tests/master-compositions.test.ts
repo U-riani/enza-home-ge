@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import {manualMasterParse,type ManualFamily} from "@/lib/import/manual-product";
 import { groupMasterRows } from "@/lib/import/master-compositions";
 import { parseProductMasterSheet } from "@/lib/import/productMaster";
 const row=(n:number,code:string,quantity="1")=>({rowNumber:n,barcode:"SET-001",artic:"ART-001",componentBarcode:code,componentQuantity:quantity});
@@ -28,3 +29,10 @@ assert.equal(families.length,2);
 assert.throws(()=>groupMasterRows([{...a,variantGroup:"somni"},{...b,barcode:"SET-002",variantGroup:"other"}]));
 
 assert.equal(groupMasterRows([{...a,artic:null},{...b,artic:null}]).length,1);
+
+const manual:ManualFamily={name:"Bed",nameEn:"",description:"",category:"bedroom",variantGroup:"",variants:[{id:1,barcode:"BED-1",size:"160x200",colour:"Grey",artic:"",groupingCode:"",parts:[{erpId:"A",barcode:"00001",name:"Head",quantity:"1"},{erpId:"B",barcode:"00002",name:"Base",quantity:"2"}]}]};
+const created=groupMasterRows(manualMasterParse(manual).rows);
+assert.equal(created.length,1);assert.equal(created[0].components.length,2);assert.equal(created[0].variantGroup,"family-BED-1");assert.equal(created[0].isVisible,false);
+assert.throws(()=>manualMasterParse({...manual,variants:[{...manual.variants[0],parts:[]}]}));
+assert.throws(()=>manualMasterParse({...manual,variants:[manual.variants[0],{...manual.variants[0],id:2,barcode:"BED-2"}]}));
+console.log("Manual product creation uses the same validated composition rows");

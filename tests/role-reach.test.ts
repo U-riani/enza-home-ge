@@ -94,7 +94,7 @@ check("every screen's gate is a real permission", unknown, []);
 const inMenu = new Set(NAV.flatMap((g) => g.links.map(([href]) => href)));
 check("the only screens outside the menu are the known ones",
   screens.map((s) => s.route).filter((r) => !inMenu.has(r)),
-  ["/admin/import", "/admin/inventory", "/admin/master", "/admin/products/:param"]);
+  ["/admin/bulk", "/admin/import", "/admin/inventory", "/admin/master", "/admin/product-master", "/admin/products/:param", "/admin/products/media-bulk", "/admin/products/media-library", "/admin/products/variants"].sort((a,b)=>a.localeCompare(b)));
 
 // ---- what the restricted roles can reach ----------------------------
 /** The six screens the owner named, in the two groups they named. */

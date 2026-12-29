@@ -227,6 +227,22 @@ export async function setOverride(
   await audit(sku, field, current[field]?.value ?? null, value, by);
 }
 
+/** Save all changed text fields in one product-row update. The edit timestamp
+ * prevents a stale open form from overwriting a newer correction. */
+export async function setOverridesBatch(sku:string,changes:Partial<Record<OverridableField,string>>,expectedUpdatedAt:string|null,by:string):Promise<void>{
+  const rows=await selectAdmin<ProductRow[]>(`products?sku=eq.${encodeURIComponent(sku)}&select=${COLUMNS}&limit=1`);
+  const row=rows[0];
+  if(!row)throw Error("PRODUCT_NOT_FOUND");
+  if(row.updated_at!==expectedUpdatedAt)throw Error("PRODUCT_EDIT_STALE");
+  const current=cleanOverrideMap(row.admin_overrides),next:OverrideMap={...current};
+  const entries=Object.entries(changes) as [OverridableField,string][];
+  for(const [field,value] of entries)next[field]=makeOverride(value,row[field]??null,by);
+  const version=expectedUpdatedAt===null?"is.null":"eq."+encodeURIComponent(expectedUpdatedAt);
+  const updated=await updateAdmin<{id:string}[]>(`products?id=eq.${row.id}&updated_at=${version}&select=id`,{admin_overrides:next},true);
+  if(updated.length!==1)throw Error("PRODUCT_EDIT_STALE");
+  for(const [field,value] of entries)await audit(sku,field,current[field]?.value??null,value,by);
+}
+
 /** Drops a correction, so the field falls back to what the importers wrote. */
 export async function clearOverride(
   sku: string, field: OverridableField, by: string,
@@ -645,6 +661,7 @@ type FinderProductRow = BaseFields & {
   barcode?: string | null;
   artic?: string | null;
   grouping_code?: string | null;
+  variant_group?: string | null;
   created_at?: string | null;
   updated_at?: string | null;
   colour_ka: string | null;
@@ -681,7 +698,7 @@ export async function finderCatalogue(query = ""): Promise<FinderData> {
     selectAllAdminCached<FinderProductRow>(
       "products?select=id,sku,barcode,artic,grouping_code,name_ka,subtitle_ka,brand,material," +
         "colour_ka,size,badge_ka,seo_title,seo_description,is_visible,is_active," +
-        "effective_category_id,effective_subcategory_slugs,admin_overrides,created_at,updated_at",
+        "effective_category_id,effective_subcategory_slugs,admin_overrides,created_at,updated_at,variant_group",
       "sku", FINDER_TTL, ADMIN_CATALOGUE_TAG,
     ),
     selectAllAdminCached<CategoryRow>(
@@ -748,6 +765,7 @@ export async function finderCatalogue(query = ""): Promise<FinderData> {
       barcode: p.barcode ?? null,
       artic: p.artic ?? null,
       grouping_code: p.grouping_code ?? null,
+      variantGroup: p.variant_group ?? null,
       productId: p.id,
       createdAt: p.created_at ?? null,
       updatedAt: p.updated_at ?? null,

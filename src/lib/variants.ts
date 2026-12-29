@@ -281,6 +281,7 @@ export type AxisOption = {
   sku: string;
   slug: string;
   current: boolean;
+  otherValue?: string;
 };
 
 /**
@@ -330,10 +331,11 @@ export function variantAxes(
       if (!value) continue;
       const exact = clean(otherOf(m)).toLowerCase() === wanted;
       const isCurrent = m.sku === currentSku;
-      const slot = slots.get(value);
+      const key=value.toLowerCase();
+      const slot = slots.get(key);
       if (slot && !isCurrent && !(exact && !slot.exact)) continue;
-      slots.set(value, {
-        option: { value, sku: m.sku, slug: m.slug, current: false },
+      slots.set(key, {
+        option: { value, sku: m.sku, slug: m.slug, current: false, ...(!exact&&!isCurrent?{otherValue:clean(otherOf(m))||"—"}:{}) },
         exact: exact || isCurrent,
       });
     }
@@ -414,4 +416,13 @@ export function variantLabel(line: {
     .map((v) => (typeof v === "string" ? v.trim() : ""))
     .filter(Boolean)
     .join(" · ");
+}
+
+/** Some legacy families contain variants with identical or missing axes.
+ * Keep them accessible by real identity rather than inventing a size/colour. */
+export function variantFallbackOptions(members:VariantFacts[],currentSku:string):AxisOption[]{
+ if(!members.some(m=>m.sku===currentSku))return [];
+ const reachable=reachableFrom(members,currentSku);
+ if(members.every(m=>reachable.has(m.sku)))return [];
+ return variantOrder(members).map(m=>({sku:m.sku,slug:m.slug,value:[clean(m.size),clean(m.colour),m.sku].filter(Boolean).join(" · "),current:m.sku===currentSku}));
 }

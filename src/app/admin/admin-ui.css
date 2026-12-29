@@ -184,3 +184,5 @@
 .admin-ui .ad-variant-add-row { display:flex; align-items:end; flex-wrap:wrap; gap:10px; }
 .admin-ui .ad-variant-add-row > .ad-field { flex:1; min-width:140px; }
 @media(max-width:900px){.admin-ui .ad-variant-layout{grid-template-columns:1fr}.admin-ui .ad-variant-list{max-height:36vh}}
+
+.admin-ui .ad-tab[data-active="true"]{color:var(--ad-primary);border-bottom-color:var(--ad-primary);font-weight:650;}

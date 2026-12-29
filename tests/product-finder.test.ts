@@ -1,7 +1,7 @@
 import {
   EMPTY_FINDER, FINDER_PER_PAGE, applyFinderFilter, familiesOf, finderFacets,
   finderIsEmpty, finderPage, finderPages, finderParams, foldSize,
-  parseFinderFilter, sortFinderRows, wantsDescriptionSearch, type FinderFilter, type FinderRow,
+  parseFinderFilter, sortFinderRows, finderFamilies, wantsDescriptionSearch, type FinderFilter, type FinderRow,
 } from "@/lib/product-finder";
 
 /**
@@ -30,6 +30,7 @@ function row(over: Partial<FinderRow> & { sku: string }): FinderRow {
   const name = over.name ?? over.sku;
   return {
     sku: over.sku,
+    variantGroup:over.variantGroup,
     createdAt: over.createdAt,
     updatedAt: over.updatedAt,
     name,
@@ -219,6 +220,8 @@ check("invalid sort falls back to default",parseFinderFilter(new URLSearchParams
 check("sorting can be cleared",finderIsEmpty(f({sort:"created-desc"})),false);
 const datedMany = Array.from({length:130},(_,i)=>row({sku:String(i).padStart(3,"0"),createdAt:new Date(Date.UTC(2026,0,1,0,i)).toISOString()}));
 check("sorting happens before paging",finderPage(sortFinderRows(datedMany,"created-desc"),1)[0].sku,"129");
+check("family list groups only explicit group keys, retains every variant",finderFamilies([row({sku:"X",variantGroup:"group-a"}),row({sku:"Y"}),row({sku:"Z",variantGroup:"group-a"})]).map(f=>f.members.map(r=>r.sku)),[["X","Z"],["Y"]]);
+check("same names without group remain separate",finderFamilies([row({sku:"1",name:"Bed"}),row({sku:"2",name:"Bed"})]).length,2);
 console.log(`\n  ${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);
 

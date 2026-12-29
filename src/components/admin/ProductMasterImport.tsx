@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+import { ManualProductForm, type ManualSeed } from "./ManualProductForm";
 import { ImportSteps, ImportDropzone } from "./ui/imports";
 import { AdminAlert } from "./ui/primitives";
 import { useState } from "react";
@@ -42,11 +44,7 @@ type ProblemRow = {
  * is therefore the classification of the very rows that will be written — not
  * a guess made before the upload.
  */
-export function ProductMasterImport({ apexMapped, apexTotal, coverageKnown = true }: {
-  apexMapped: number;
-  apexTotal: number;
-  coverageKnown?: boolean;
-}) {
+export function ProductMasterImport({ manual, categories = [], seed }: { manual?: boolean; categories?: {slug:string;label:string}[]; seed?:ManualSeed; apexMapped?:number;apexTotal?:number;coverageKnown?:boolean }) {
   const router = useRouter();
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -55,14 +53,15 @@ export function ProductMasterImport({ apexMapped, apexTotal, coverageKnown = tru
   const [problems, setProblems] = useState<ProblemRow[]>([]);
   const [applied, setApplied] = useState<{ created: number; updated: number; images_attached: number; drafts_saved: number } | null>(null);
 
-  const onFile = async (file: File) => {
+  const [manualVersion,setManualVersion]=useState(0);
+  const stage = async (load:()=>Promise<MasterSheetParse>, fileName:string, createOnly=false) => {
     if (busy || staged) return;
-    setBusy("ფაილი იკითხება…");
+    setBusy(manual?"მონაცემები მოწმდება…":"ფაილი იკითხება…");
     setError(null);
     setApplied(null);
     setProblems([]);setProblemReadFailed(false);
     try {
-      const parse = parseProductFamilyWorkbook(await readNamedWorkbook(file));
+      const parse = await load();
       if (parse.missingRequired) {
         setError(parse.error ?? "შტრიხკოდის სვეტი ვერ მოიძებნა — გამოიყენეთ ახალი შაბლონი (Barcode / შტრიხკოდი).");
         setBusy(null);
@@ -82,7 +81,7 @@ export function ProductMasterImport({ apexMapped, apexTotal, coverageKnown = tru
       const res = await fetch("/api/admin/master/upload", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ fileName: file.name, mode: "partial", rows: parse.rows }),
+        body: JSON.stringify({ fileName, mode: "partial", rows: parse.rows, createOnly }),
       });
       const data = (await res.json()) as { batchId?: string; counts?: Counts; error?: string; issue?: {rowNumber:number;field:MasterField;reason:string} };
       if (!res.ok || !data.batchId || !data.counts) {
@@ -90,7 +89,7 @@ export function ProductMasterImport({ apexMapped, apexTotal, coverageKnown = tru
         setBusy(null);
         return;
       }
-      setStaged({ batchId: data.batchId, counts: data.counts, parse, fileName: file.name });
+      setStaged({ batchId: data.batchId, counts: data.counts, parse, fileName });
 
       setProblemReadFailed(true);
       const problemResponse = await fetch(`/api/admin/master/rows?batchId=${data.batchId}`);
@@ -105,7 +104,7 @@ export function ProductMasterImport({ apexMapped, apexTotal, coverageKnown = tru
   };
 
   const apply = async () => {
-    if (!staged || busy || problemReadFailed) return;
+    if (!staged || busy || problemReadFailed || (manual&&staged.counts.created!==staged.counts.total)) return;
     setBusy("ინახება…");
     setError(null);
     try {
@@ -121,6 +120,7 @@ export function ProductMasterImport({ apexMapped, apexTotal, coverageKnown = tru
       }
       setApplied({ created: data.created ?? 0, updated: data.updated ?? 0, images_attached: data.images_attached??0, drafts_saved: data.drafts_saved??0 });
       setStaged(null);
+      if(manual)setManualVersion(v=>v+1);
       router.refresh();
     } catch (e) {
       setError(e instanceof Error ? e.message : "დადასტურების შედეგი ვერ წავიკითხეთ. გადაამოწმეთ იმპორტის ისტორია.");
@@ -145,23 +145,12 @@ export function ProductMasterImport({ apexMapped, apexTotal, coverageKnown = tru
   const willChange = staged ? staged.counts.created + staged.counts.updated : 0;
   const imagesToAttach=staged?.counts.media?.images??0;
   const draftChanges=staged?.counts.compositions?.filter(c=>c.changed).length??0;
-  const canApply=willChange>0||imagesToAttach>0||draftChanges>0;
+  const canApply=(willChange>0||imagesToAttach>0||draftChanges>0)&&(!manual||!!staged&&staged.counts.created===staged.counts.total);
 
   return (
     <div className="space-y-6">
-      {/* why this screen matters right now */}
-      <div className="ad-alert ad-alert-info">
-        <p>
-          <strong className="font-medium">APEX-ის კოდი:</strong>{" "}
-          {coverageKnown ? `${formatNumber(apexMapped)} / ${formatNumber(apexTotal)} პროდუქტზე.` : "მონაცემები ვერ ჩაიტვირთა."}
-        </p>
-        <p className="mt-1 text-black/70">
-          Products — პროდუქტის ჯგუფი; Variants — გასაყიდი ვარიანტები; Components — ERP კომპონენტები და რაოდენობა. ერთ არტიკულს შეიძლება ჰქონდეს რამდენიმე ვარიანტი ერთ ჯგუფში. ინახება მხოლოდ მონახაზი; დასადასტურებლად გახსენით ERP შემადგენლობა.
-        </p>
-      </div>
-
-      <ImportSteps step={applied?4:busy==="ინახება…"?3:staged?2:1}/>
-      {!staged && <ImportDropzone onFile={onFile} disabled={Boolean(busy)} progress={busy}/>}
+      {!manual&&<ImportSteps step={applied?4:busy==="ინახება…"?3:staged?2:1}/>}
+      {manual?<div hidden={Boolean(staged)}><ManualProductForm key={manualVersion} categories={categories} seed={seed} disabled={Boolean(busy)||Boolean(staged)} onPreview={parse=>void stage(async()=>parse,"ხელით დამატება",true)}/></div>:!staged&&<ImportDropzone onFile={file=>stage(async()=>parseProductFamilyWorkbook(await readNamedWorkbook(file)),file.name)} disabled={Boolean(busy)} progress={busy}/>}
       {staged&&busy&&<p role="status" className="ad-hint">{busy}</p>}
       {error&&<AdminAlert tone="danger"><div className="break-words whitespace-pre-wrap">{error}</div></AdminAlert>}
       {staged&&problemReadFailed&&!busy&&<AdminAlert tone="warning">შემოწმების დეტალები ვერ ჩაიტვირთა. გააუქმეთ იმპორტი და ატვირთეთ ფაილი ხელახლა.</AdminAlert>}
@@ -170,8 +159,9 @@ export function ProductMasterImport({ apexMapped, apexTotal, coverageKnown = tru
           <p className="font-medium">ჩატვირთვა დასრულდა.</p>
           <p className="mt-1 font-light text-black/70">
             განახლდა {applied.updated}, დაემატა {applied.created} (ახალი პროდუქტი იქმნება
-            დამალული — გამოაჩინეთ მას შემდეგ, რაც ფოტო და ფასი ექნება). მიება {applied.images_attached} ფოტო. შეინახა {applied.drafts_saved} ERP შემადგენლობის მონახაზი.
+            დამალული — შეამოწმეთ შემადგენლობა, ფოტოები და ფასი). მიება {applied.images_attached} ფოტო. შეინახა {applied.drafts_saved} ERP შემადგენლობის მონახაზი.
           </p>
+          <Link href="/admin/products?sort=created-desc" className="ad-button ad-button-secondary mt-3">პროდუქტების ნახვა</Link>
         </div>
       )}
 
@@ -191,8 +181,8 @@ export function ProductMasterImport({ apexMapped, apexTotal, coverageKnown = tru
             </div>
           </div>
 
-          <div className="ad-card">
-            <p className="text-[12px] font-semibold uppercase tracking-[0.04em]">ამოცნობილი სვეტები</p>
+          {!manual&&<details className="ad-card">
+            <summary className="cursor-pointer text-[12px] font-semibold">ამოცნობილი სვეტები</summary>
             <ul className="mt-2 grid gap-x-6 gap-y-1 text-[12px] font-light sm:grid-cols-2">
               {(Object.keys(MASTER_FIELDS) as MasterField[]).map((f) => (
                 <li key={f} className={staged.parse.mapping[f] ? "" : "text-black/55"}>
@@ -205,7 +195,7 @@ export function ProductMasterImport({ apexMapped, apexTotal, coverageKnown = tru
                 </li>
               ))}
             </ul>
-          </div>
+          </details>}
 
           {!!staged.counts.compositions?.length && (
             <div className="ad-card space-y-3">

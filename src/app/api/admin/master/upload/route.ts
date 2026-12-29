@@ -26,7 +26,7 @@ export async function POST(req: Request) {
   const origin=process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/,"");
   if(origin!=="http://127.0.0.1:54321"&&origin!=="http://localhost:54321")return NextResponse.json({error:"ახალი იმპორტი მხოლოდ ლოკალურადაა დაშვებული."},{status:403});
 
-  let body: { fileName?: string; mode?: string; rows?: MasterRow[] };
+  let body: { fileName?: string; mode?: string; rows?: MasterRow[]; createOnly?: boolean };
   try {
     body = (await req.json()) as typeof body;
   } catch {
@@ -60,6 +60,10 @@ export async function POST(req: Request) {
     );
     await stageRows(batchId, products);
     const counts = await previewBatch(batchId);
+    if(body.createOnly===true&&(counts.created!==products.length||counts.invalid||counts.duplicate||counts.updated||counts.unchanged)){
+      await cancelBatch(batchId);
+      return NextResponse.json({error:"ხელით დამატება მხოლოდ ახალ ვარიანტებს ქმნის. არსებული შტრიხკოდისთვის გახსენით პროდუქტის რედაქტორი; გადაამოწმეთ შევსებული ველები."},{status:409});
+    }
     return NextResponse.json({ batchId, counts });
   } catch (err) {
     if(batchId)await cancelBatch(batchId).catch(()=>{});

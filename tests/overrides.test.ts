@@ -1,5 +1,5 @@
 import {
-  OVERRIDABLE_FIELDS, OVERRIDE_MAX, applyOverrides, cleanOverrideMap,
+  OVERRIDABLE_FIELDS, OVERRIDE_MAX, applyOverrides, cleanOverrideMap, parseOverrideChanges,
   makeOverride, overrideDrift, withAdminImage,
 } from "@/lib/overrides";
 
@@ -112,5 +112,10 @@ check("http is refused", withAdminImage("http://cdn/x.jpg", GALLERY), GALLERY);
 check("a javascript: value is refused",
   withAdminImage("javascript:alert(1)", GALLERY), GALLERY);
 
+check("batch edit validates multiple allowed fields",parseOverrideChanges({name_ka:"  Bed  ",size:"160x200"}),{name_ka:"Bed",size:"160x200"});
+function refuses(raw:unknown){try{parseOverrideChanges(raw);return false;}catch{return true;}}
+check("batch edit refuses an unknown field",refuses({name_ka:"Bed",is_visible:"true"}),true);
+check("batch edit does not silently clear or truncate a value",refuses({name_ka:""}),true);
+check("batch edit refuses oversized corrections",refuses({size:"x".repeat(OVERRIDE_MAX+1)}),true);
 console.log(`\n  ${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

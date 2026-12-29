@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from "node:util";
 import {
   EMPTY_FINDER, FINDER_PER_PAGE, applyFinderFilter, familiesOf, finderFacets,
   finderIsEmpty, finderPage, finderPages, finderParams, foldSize,
@@ -215,7 +216,8 @@ check("oldest added first with unknown dates last",skus(sortFinderRows(dated,"cr
 check("newest updated first",skus(sortFinderRows(dated,"updated-desc")),["A","B","C","D"]);
 check("oldest updated first",skus(sortFinderRows(dated,"updated-asc")),["C","A","B","D"]);
 check("sorting does not mutate the source",skus(dated),["D","C","B","A"]);
-check("sort survives filters and page in URL",round({q:"bed",sort:"updated-desc",page:3}),f({q:"bed",sort:"updated-desc",page:3}));
+// Object property order is irrelevant to the filter URL round trip.
+check("sort survives filters and page in URL",isDeepStrictEqual(round({q:"bed",sort:"updated-desc",page:3}),f({q:"bed",sort:"updated-desc",page:3})),true);
 check("invalid sort falls back to default",parseFinderFilter(new URLSearchParams("sort=bad")).sort,undefined);
 check("sorting can be cleared",finderIsEmpty(f({sort:"created-desc"})),false);
 const datedMany = Array.from({length:130},(_,i)=>row({sku:String(i).padStart(3,"0"),createdAt:new Date(Date.UTC(2026,0,1,0,i)).toISOString()}));

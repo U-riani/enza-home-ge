@@ -66,8 +66,8 @@ export type Product = {
    */
   colourName?: string | null;
   /**
-   * The size the SIZE FILTER keys on — the published „ზომა" measurement when
-   * there is one, the ERP's label with any hand correction otherwise.
+   * Shared size for the filter and variant picker. Configured variant sizes
+   * and manual corrections win; otherwise the published measurement wins.
    *
    * 🔴 IT EXISTS BECAUSE `dimensions.size` IS NOT THE SAME ON EVERY PATH, and
    * that cost us a filter that lied. `dimensions` is filled from

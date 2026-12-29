@@ -89,8 +89,8 @@ export function compareSizes(a: string, b: string): number {
 /**
  * Which of the two sources a product's filterable size comes from.
  *
- * The product page shows `dimensions.size`, where a published „ზომა"
- * attribute wins over the ERP's one-line label. The filter has to agree with
+ * The published attribute wins by default. Explicit variant sizes and manual
+ * corrections opt into own-label precedence with preferOwn. The filter has to agree with
  * the page, so it resolves the same way — and this is a pure function so the
  * precedence is pinned by a test rather than by a comment inside a database
  * reader.
@@ -101,9 +101,9 @@ export function compareSizes(a: string, b: string): number {
 export function resolveSizeName(
   attribute: string | null | undefined,
   own: string | null | undefined,
+  preferOwn = false,
 ): string | null {
-  const a = (attribute ?? "").trim();
-  if (a) return a;
   const o = (own ?? "").trim();
-  return o || null;
+  const a = (attribute ?? "").trim();
+  return (preferOwn ? o || a : a || o) || null;
 }

@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
-export type Member = { sku: string; name_ka: string; size: string | null; slug: string };
+export type Member = { sku: string; barcode: string | null; name_ka: string; size: string | null; slug: string; visible: boolean };
 
 /**
  * The size family of one product (owner's item 5).
@@ -56,7 +56,8 @@ export function ProductSizeGroup({
   };
 
   const siblings = members.filter((m) => m.sku !== sku);
-  const sized = siblings.filter((m) => (m.size ?? "").trim());
+  const effectiveSize = members.find(m=>m.sku===sku)?.size ?? size;
+  const visibleSizes = new Set(members.filter(m=>m.visible).map(m=>(m.size??"").replace(/\s+/g," ").trim()).filter(Boolean));
 
   return (
     <section className="ad-editor-section">
@@ -72,10 +73,10 @@ export function ProductSizeGroup({
       <p className="mt-1 text-[11px] font-light leading-4 text-black/55">
         ერთი და იმავე ნივთის სხვადასხვა ზომა ცალკე პროდუქტია — თავისი კოდით,
         ფასით და მარაგით. ერთნაირი გასაღების მიცემით ისინი პროდუქტის გვერდზე
-        ზომების არჩევნად გამოჩნდება. ჯგუფს იმპორტი ვერ შეეხება.
+        ზომისა და ფერის არჩევანად გამოჩნდება. თითოეულ ვარიანტს მიუთითეთ თავისი ზომა.
       </p>
 
-      {!(size ?? "").trim() && (
+      {!(effectiveSize ?? "").trim() && (
         <p className="mt-2 border border-[#e6d9b8] bg-[#fdf8ec] px-2 py-1 text-[11px] font-light leading-4 text-[#7a5a12]">
           ამ პროდუქტს ზომა არ აქვს მითითებული, ამიტომ ჯგუფშიც უზომოდ დარჩება —
           ზომა ზემოთ, „size" ველში შეიტანეთ.
@@ -115,9 +116,10 @@ export function ProductSizeGroup({
         <>
           <p className="mt-4 text-[12px]">
             <span className="font-medium">ჯგუფში:</span> {members.length} პროდუქტი
-            {sized.length === 0 && siblings.length > 0 && (
+            <span className="ml-2 text-black/55">· საიტზე ხილული ზომები: {visibleSizes.size}</span>
+            {visibleSizes.size < 2 && siblings.length > 0 && (
               <span className="ml-2 text-[#7a5a12]">
-                ⚠︎ მეზობლებს ზომა არ აქვთ — არჩევანი არ გამოჩნდება
+                ⚠︎ ზომის არჩევანისთვის საჭიროა მინიმუმ ორი განსხვავებული ზომა ხილულ და აქტიურ ვარიანტებზე.
               </span>
             )}
             {siblings.length === 0 && (
@@ -129,11 +131,12 @@ export function ProductSizeGroup({
           <ul className="mt-2 space-y-1">
             {members.map((m) => (
               <li key={m.sku} className="flex flex-wrap items-center gap-3 text-[12px]">
-                <span className="w-20 shrink-0 font-light text-black/55">{m.sku}</span>
+                <span className="w-20 shrink-0 font-light text-black/55">{m.barcode ?? "—"}</span>
                 <span className="min-w-0 flex-1 truncate">{m.name_ka}</span>
                 <span className="font-medium">
                   {(m.size ?? "").trim() || <span className="font-light text-sale">ზომის გარეშე</span>}
                 </span>
+                <span className={m.visible?"text-[11px] text-green-700":"text-[11px] text-black/55"}>{m.visible?"ხილული":"დამალული / არააქტიური"}</span>
                 {m.sku === sku ? (
                   <span className="text-[11px] font-light text-black/55">ეს პროდუქტი</span>
                 ) : (

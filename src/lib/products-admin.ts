@@ -12,6 +12,8 @@ import {
   foldSize, wantsDescriptionSearch, type FinderRow,
 } from "@/lib/product-finder";
 import { addressableSkus, type VariantFacts } from "@/lib/variants";
+import { resolveSizeName } from "@/lib/size-filter";
+import { dimensionSlot, isBlankMeasurement } from "@/lib/dimensions";
 import { photoList, PHOTO_MAX } from "@/lib/product-photos";
 import { applyGalleryPreference, type GalleryPreference } from "@/lib/product-gallery";
 import { imagePreview, storageImageIndex, ownedImageIndex, type OwnedImage, type ImagePreview, type StorageImageLink } from "@/lib/product-image-storage";
@@ -87,7 +89,7 @@ export type ProductEdit = {
   categories: CategoryRow[];
   extra: string[];
   /** § item 5: the other products in this one's size family, if any. */
-  members: { sku: string; name_ka: string; size: string | null; slug: string }[];
+  members: { sku: string; barcode: string | null; name_ka: string; size: string | null; slug: string; visible: boolean }[];
   /**
    * The first photograph `product_images` holds, so the screen can show the
    * owner what they are replacing beside what they replaced it with.
@@ -327,11 +329,28 @@ export async function sizedProducts(): Promise<
 }
 
 /** The products already in one family, as the editor screen lists them. */
-export function variantGroupMembers(group: string) {
-  return selectAdmin<{ sku: string; name_ka: string; size: string | null; slug: string }[]>(
+export async function variantGroupMembers(group: string): Promise<ProductEdit["members"]> {
+  const members = await selectAdmin<(BaseFields & {
+    id: string; sku: string; barcode: string | null; name_ka: string; size: string | null; slug: string;
+    is_visible: boolean; is_active: boolean; admin_overrides: unknown;
+  })[]>(
     `products?variant_group=eq.${encodeURIComponent(group)}` +
-      "&select=sku,name_ka,size,slug&order=sku&limit=60",
+      "&select=id,sku,barcode,name_ka,size,slug,is_visible,is_active,admin_overrides&order=sku&limit=60",
   );
+  if (!members.length) return [];
+  const ids = members.map(m=>m.id).join(",");
+  const attrs = await selectAllAdmin<{product_id:string;key_ka:string;value_ka:string}>(
+    `product_attributes?product_id=in.(${ids})&group_name=eq.dimension&select=product_id,key_ka,value_ka`, "product_id,sort_order,id");
+  const sizes = new Map<string,string>();
+  for (const a of attrs) {
+    const slot=dimensionSlot(a.key_ka);
+    if(slot.kind==="slot" && slot.slot==="size" && !isBlankMeasurement(a.value_ka) && !sizes.has(a.product_id))sizes.set(a.product_id,a.value_ka);
+  }
+  return members.map(m=>{
+    const effective=applyOverrides(m,m.admin_overrides);
+    return {sku:m.sku,barcode:m.barcode,name_ka:effective.name_ka,size:resolveSizeName(sizes.get(m.id),effective.size,true),
+      slug:m.slug,visible:m.is_visible&&m.is_active};
+  });
 }
 
 /**

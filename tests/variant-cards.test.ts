@@ -1,5 +1,5 @@
 import {
-  addressableSkus, axesKey, reachableFrom, variantAxes, variantCards, variantOrder,
+  addressableSkus, axesKey, reachableFrom, variantAxes, variantCards, variantOrder, variantFactsOf,
   type VariantFacts,
 } from "@/lib/variants";
 
@@ -230,5 +230,12 @@ check("the axes key folds case and spacing",
   axesKey({ size: " 100X200 ", colour: "ლურჯი" }) === axesKey({ size: "100x200", colour: "ლურჯი" }),
   true);
 
+const configured = [
+  variantFactsOf({sku:"F1",id:"fortuna-1",variantGroup:"fortuna",dimensions:{size:"200x90"},sizeName:"200x90",colourName:"Blue"}),
+  variantFactsOf({sku:"F2",id:"fortuna-2",variantGroup:"fortuna",dimensions:{size:"200x90"},sizeName:"220x100",colourName:"Grey"}),
+];
+check("configured sizes are independently selectable",variantAxes(configured,"F1").sizes.map(o=>[o.value,o.sku]),[["200x90","F1"],["220x100","F2"]]);
+check("listing and detail use the same size even without dimensions",variantFactsOf({sku:"F2",id:"fortuna-2",variantGroup:"fortuna",sizeName:"220x100"}).size,"220x100");
+check("legacy products keep their dimension fallback",variantFactsOf({sku:"L",id:"legacy",dimensions:{size:"160x200"}}).size,"160x200");
 console.log(`\n  ${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

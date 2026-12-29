@@ -159,5 +159,9 @@ check("both sources normalise onto one chip",
   sizeValue(resolveSizeName("ერთადგილიანი 090x190 სმ", null)),
   sizeValue(resolveSizeName(null, "90x190")));
 
+check("configured variant size wins over a legacy attribute",resolveSizeName("200x90", "220x100", true),"220x100");
+check("manual override wins for an ungrouped product too",resolveSizeName("old size","new size",true),"new size");
+check("group with no configured size falls back to published measurement",resolveSizeName("160x200","  ",true),"160x200");
+
 console.log(`size-filter: ${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

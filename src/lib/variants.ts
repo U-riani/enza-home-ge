@@ -375,6 +375,7 @@ export function variantFactsOf(p: {
   id: string;
   variantGroup?: string | null;
   dimensions?: { size?: string };
+  sizeName?: string | null;
   colourName?: string | null;
   colors?: { name: string }[];
 }): VariantFacts {
@@ -382,7 +383,7 @@ export function variantFactsOf(p: {
     sku: p.sku,
     slug: p.id,
     group: p.variantGroup ?? null,
-    size: p.dimensions?.size ?? "",
+    size: (p.sizeName ?? "").trim() || p.dimensions?.size || "",
     colour: (p.colourName ?? "").trim() || p.colors?.[0]?.name || "",
   };
 }

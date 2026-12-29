@@ -11,7 +11,7 @@ import { localisedCatalogue, localisedCatalogueList } from "@/lib/catalogue-term
 import { currentLocale } from "@/lib/locale-server";
 import { colourFromName } from "@/lib/colour-names";
 import { georgianSpellings } from "@/lib/translit";
-import { applyOverrides, withAdminImages } from "@/lib/overrides";
+import { applyOverrides, cleanOverrideMap, withAdminImages } from "@/lib/overrides";
 import { resolveSizeName } from "@/lib/size-filter";
 import { photoList } from "@/lib/product-photos";
 import { applyGalleryPreference, type GalleryPreference } from "@/lib/product-gallery";
@@ -306,6 +306,13 @@ async function assemble(
     // admin — is built from `assemble`, so a correction applied here cannot
     // show up on one screen and not another.
     const r = { ...raw, ...applyOverrides(raw, raw.admin_overrides) };
+    // A configured variant size must not be hidden by a stale dimension attribute.
+    const preferOwnSize = Boolean(r.variant_group?.trim() || cleanOverrideMap(raw.admin_overrides).size);
+    const sizeName = resolveSizeName(sizeAttrBy.get(r.id), r.size, preferOwnSize);
+    const dimensions = withSize(dimBy.get(r.id) ?? {}, r.size);
+    const effectiveDimensions = preferOwnSize && r.size?.trim()
+      ? { ...dimensions, size: localisedCatalogue(locale, r.size.trim(), null) }
+      : dimensions;
     return {
     id: r.slug,                       // the URL segment; never regenerated
     sku: r.sku,
@@ -351,18 +358,17 @@ async function assemble(
     /**
      * The ERP's size, shown in the box that already has a row for it.
      *
-     * A dimension row wins: `product_attributes` is the published
-     * measurement, while `products.size` is the ERP's one-line label — and a
-     * hand correction wins over both, because `r` has already been merged.
+     * Configured variant sizes and manual corrections win; otherwise the
+     * published measurement takes precedence over the row label.
      */
-    dimensions: withSize(dimBy.get(r.id) ?? {}, r.size),
+    dimensions: effectiveDimensions,
     specs: specBy.get(r.id) ?? [],
     category: r.effective_category_id ? catSlug.get(r.effective_category_id) ?? "" : "",
     subcategories: r.effective_subcategory_slugs ?? [],
     variantGroup: r.variant_group ?? null,
     // resolved the same way the product page resolves the size it prints, so
     // a chip and the page it opens can never disagree
-    sizeName: resolveSizeName(sizeAttrBy.get(r.id), r.size),
+    sizeName,
     };
   });
 }

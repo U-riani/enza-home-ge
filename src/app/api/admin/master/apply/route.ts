@@ -35,6 +35,10 @@ export async function POST(req: Request) {
     if (batch.status !== "STAGED") {
       return NextResponse.json({ error: "ეს ფაილი უკვე დადასტურებულია." }, { status: 409 });
     }
+    if(batch.composition_import_plan?.length){
+      const edit=await requirePermission("catalogue.edit");
+      if(!edit.ok)return NextResponse.json({error:edit.error},{status:edit.status});
+    }
     const result = await applyBatch(batchId, gate.by);
     // an import rewrites names, sizes and categories wholesale — the finder's
     // cached catalogue read has to go with it, or the owner confirms an upload

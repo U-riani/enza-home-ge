@@ -28,6 +28,8 @@ export type MasterRow = {
   barcode?: string | null;
   artic?: string | null;
   groupingCode?: string | null;
+  componentBarcode?: string | null;
+  componentQuantity?: string | null;
   name?: string | null;
   subtitle?: string | null;
   description?: string | null;
@@ -56,6 +58,8 @@ export const MASTER_FIELDS = {
   barcode: ["barcode", "შტრიხკოდი"],
   artic: ["artic", "artic code", "არტიკული"],
   groupingCode: ["grouping_code", "grouping code", "დაჯგუფების კოდი"],
+  componentBarcode: ["component barcode", "component_barcode", "კომპონენტის შტრიხკოდი"],
+  componentQuantity: ["required quantity", "required_quantity", "საჭირო რაოდენობა"],
   name: ["name ka", "name", "დასახელება", "სახელი", "product name", "name_ka", "наименование"],
   subtitle: ["subtitle ka", "subtitle_ka", "subtitle", "ქვესათაური", "short description", "მოკლე აღწერა"],
   description: ["description ka", "description", "აღწერა", "description_ka", "full description"],
@@ -127,7 +131,7 @@ export function parseProductMasterSheet(sheet: Sheet): MasterSheetParse {
     }
     if (found.barcode !== undefined) {
       const legacy = new Set(["sku","item id","itemid","კოდი","product code","ბარკოდი","apex","apex code","apex კოდი","apex product code","apexproductcode","apex_product_code"]);
-      if(row.some(c=>legacy.has(norm(c))) || fields.some(([field,aliases])=>["barcode","artic","groupingCode"].includes(field)&&row.filter(c=>aliases.includes(norm(c) as never)).length>1))
+      if(row.some(c=>legacy.has(norm(c))) || fields.some(([field,aliases])=>["barcode","artic","groupingCode","componentBarcode","componentQuantity"].includes(field)&&row.filter(c=>aliases.includes(norm(c) as never)).length>1))
         return {rows:[],mapping:{},missingRequired:true,headerRow:i+1,skipped:0,error:"გამოიყენეთ ახალი შაბლონი — ძველი ან განმეორებული კოდის სვეტები დაუშვებელია."};
       headerRow = i;
       columns = found;
@@ -180,6 +184,8 @@ export function parseProductMasterSheet(sheet: Sheet): MasterSheetParse {
       barcode,
       artic: code("artic"),
       groupingCode: code("groupingCode"),
+      componentBarcode: code("componentBarcode"),
+      componentQuantity: code("componentQuantity"),
       name: cell(row, "name") || null,
       subtitle: cell(row, "subtitle") || null,
       description: cell(row, "description") || null,

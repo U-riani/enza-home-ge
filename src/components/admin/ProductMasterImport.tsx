@@ -6,6 +6,7 @@ import { useState } from "react";
 import { formatNumber } from "@/lib/format";
 import { useRouter } from "next/navigation";
 import { readWorkbook } from "@/lib/import/readWorkbook";
+import type { CompositionPlanItem } from "@/lib/import/master-compositions";
 import {
   parseProductMasterSheet, MASTER_FIELDS,
   type MasterField, type MasterSheetParse,
@@ -14,6 +15,7 @@ import {
 type Counts = {
   total: number; created: number; updated: number;
   unchanged: number; invalid: number; duplicate: number;
+  compositions?: CompositionPlanItem[];
   media?: {matched_products:number;images:number;missing_products:number;extra_images:number;sample:{sku:string;barcode?:string;status:string;images:number;paths:string[];has_gallery:boolean;extra:number}[]};
 };
 
@@ -48,7 +50,7 @@ export function ProductMasterImport({ apexMapped, apexTotal, coverageKnown = tru
   const [staged, setStaged] = useState<Staged | null>(null);
   const [problemReadFailed,setProblemReadFailed]=useState(false);
   const [problems, setProblems] = useState<ProblemRow[]>([]);
-  const [applied, setApplied] = useState<{ created: number; updated: number; images_attached: number } | null>(null);
+  const [applied, setApplied] = useState<{ created: number; updated: number; images_attached: number; drafts_saved: number } | null>(null);
 
   const onFile = async (file: File) => {
     if (busy || staged) return;
@@ -106,12 +108,12 @@ export function ProductMasterImport({ apexMapped, apexTotal, coverageKnown = tru
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ batchId: staged.batchId }),
       });
-      const data = (await res.json()) as { ok?: boolean; created?: number; updated?: number; images_attached?: number; error?: string };
+      const data = (await res.json()) as { ok?: boolean; created?: number; updated?: number; images_attached?: number; drafts_saved?: number; error?: string };
       if (!res.ok || !data.ok) {
         setError(data.error ?? "დადასტურება ვერ მოხერხდა.");
         return;
       }
-      setApplied({ created: data.created ?? 0, updated: data.updated ?? 0, images_attached: data.images_attached??0 });
+      setApplied({ created: data.created ?? 0, updated: data.updated ?? 0, images_attached: data.images_attached??0, drafts_saved: data.drafts_saved??0 });
       setStaged(null);
       router.refresh();
     } catch (e) {
@@ -136,7 +138,8 @@ export function ProductMasterImport({ apexMapped, apexTotal, coverageKnown = tru
 
   const willChange = staged ? staged.counts.created + staged.counts.updated : 0;
   const imagesToAttach=staged?.counts.media?.images??0;
-  const canApply=willChange>0||imagesToAttach>0;
+  const draftChanges=staged?.counts.compositions?.filter(c=>c.changed).length??0;
+  const canApply=willChange>0||imagesToAttach>0||draftChanges>0;
 
   return (
     <div className="space-y-6">
@@ -147,7 +150,7 @@ export function ProductMasterImport({ apexMapped, apexTotal, coverageKnown = tru
           {coverageKnown ? `${formatNumber(apexMapped)} / ${formatNumber(apexTotal)} პროდუქტზე.` : "მონაცემები ვერ ჩაიტვირთა."}
         </p>
         <p className="mt-1 text-black/70">
-          არსებული ტექნიკური ERP ბმულები ინფორმაციისთვისაა. ახალი იმპორტი იყენებს მხოლოდ შტრიხკოდს, არტიკულსა და დაჯგუფების კოდს; ERP შემადგენლობა ცალკე იმართება.
+          ერთი არტიკული — ერთი პროდუქტი. რამდენიმე კომპონენტისთვის გაიმეორეთ პროდუქტის შტრიხკოდი და არტიკული, კომპონენტის შტრიხკოდი და რაოდენობა შეავსეთ ცალ-ცალკე. ინახება მხოლოდ მონახაზი; დასადასტურებლად გახსენით ERP შემადგენლობა.
         </p>
       </div>
 
@@ -161,7 +164,7 @@ export function ProductMasterImport({ apexMapped, apexTotal, coverageKnown = tru
           <p className="font-medium">ჩატვირთვა დასრულდა.</p>
           <p className="mt-1 font-light text-black/70">
             განახლდა {applied.updated}, დაემატა {applied.created} (ახალი პროდუქტი იქმნება
-            დამალული — გამოაჩინეთ მას შემდეგ, რაც ფოტო და ფასი ექნება). მიება {applied.images_attached} ფოტო.
+            დამალული — გამოაჩინეთ მას შემდეგ, რაც ფოტო და ფასი ექნება). მიება {applied.images_attached} ფოტო. შეინახა {applied.drafts_saved} ERP შემადგენლობის მონახაზი.
           </p>
         </div>
       )}
@@ -198,6 +201,16 @@ export function ProductMasterImport({ apexMapped, apexTotal, coverageKnown = tru
             </ul>
           </div>
 
+          {!!staged.counts.compositions?.length && (
+            <div className="ad-card space-y-3">
+              <p className="font-semibold text-[13px]">ERP შემადგენლობები — {staged.counts.compositions.length} პროდუქტი</p>
+              <p className="ad-hint">ეს არის სრული მონახაზი, არა ავტომატური დამტკიცება. არსებული მონახაზის ცვლილება ნაჩვენებია ქვემოთ; დამტკიცებული ვერსია უცვლელი დარჩება.</p>
+              <div className="ad-table-frame overflow-auto max-h-[420px]">
+                <table className="ad-table"><thead><tr><th>პროდუქტის შტრიხკოდი / არტიკული</th><th>არსებული მონახაზი</th><th>შემოთავაზებული კომპონენტები</th><th>მდგომარეობა</th></tr></thead>
+                <tbody>{staged.counts.compositions.map(c=><tr key={c.barcode}><td>{c.barcode}<div className="ad-hint">{c.artic}</div></td><td>{c.before?.components.length?c.before.components.map(x=><div key={x.erp_id}>{x.barcode??"—"} · {x.name} × {x.required_quantity}</div>):"—"}</td><td>{c.components.map(x=><div key={x.erp_id}>{x.barcode} · {x.name} × {x.required_quantity}</div>)}</td><td>{c.changed?"შეინახება მონახაზი":"უცვლელი"}</td></tr>)}</tbody></table>
+              </div>
+            </div>
+          )}
           {staged.counts.media && (
             <div className="ad-card space-y-3">
               <p className="font-semibold text-[13px]">ფოტოების ავტომატური მიბმა — Supabase Storage</p>
@@ -232,7 +245,7 @@ export function ProductMasterImport({ apexMapped, apexTotal, coverageKnown = tru
               disabled={Boolean(busy) || !canApply || problemReadFailed}
               className="ad-button ad-button-primary"
             >
-              {!canApply ? "ცვლილება არ არის" : "დადასტურება — "+willChange+" პროდუქტი / "+imagesToAttach+" ფოტო"}
+              {!canApply ? "ცვლილება არ არის" : "დადასტურება — "+willChange+" პროდუქტი / "+imagesToAttach+" ფოტო / "+draftChanges+" მონახაზი"}
             </button>
             <button onClick={() => void cancel()} disabled={Boolean(busy)} className="ad-button ad-button-secondary">
               გაუქმება

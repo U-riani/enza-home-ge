@@ -102,6 +102,7 @@ for (const kind of Object.keys(TEMPLATES) as TemplateKind[]) {
   check("product master: the example's values land in the right fields",
     [row.barcode, row.artic, row.groupingCode, row.category, row.subcategories, row.isVisible, row.isActive],
     ["1249754", "ART-001", "GROUP-001", "bedroom", ["beds"], false, true]);
+  check("product master: component fields mapped", [row.componentBarcode,row.componentQuantity],["ERP-BARCODE-001","1"]);
   check("product master: expanded template values map correctly",
     [row.nameEn,row.subtitleEn,row.descriptionEn,row.colourEn,row.collection,row.size,row.variantGroup,row.badge,row.badgeEn],
     ["SOMNI headboard","Grey velvet","Upholstered headboard for a 160 cm bed.","Grey","SOMNI","160x10x120 cm","somni-headboard","ახალი","New"]);

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { requirePermission } from "@/lib/staff-admin";
-import { isBusinessCode } from "@/modules/catalogue/product-identity";
+import { groupMasterRows } from "@/lib/import/master-compositions";
 import { AdminDbError } from "@/lib/admin-db";
 import { cancelBatch, createBatch, previewBatch, stageRows, type MasterRow } from "@/lib/master-import";
 
@@ -40,10 +40,15 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "ფაილი ძალიან დიდია (20,000 სტრიქონზე მეტი)." }, { status: 413 });
   }
 
-  const seen=new Set<string>();
-  for(const r of rows){
-    if(!r||typeof r!=="object"||!Number.isSafeInteger(r.rowNumber)||r.rowNumber<1||Object.hasOwn(r,"sku")||Object.hasOwn(r,"apexProductCode")||!isBusinessCode(r.barcode)||r.barcode.length>60||[r.artic,r.groupingCode].some(v=>v!=null&&!isBusinessCode(v))||seen.has(r.barcode))return NextResponse.json({error:"არასწორი ან განმეორებული შტრიხკოდი / პროდუქტის კოდი. გამოიყენეთ ახალი შაბლონი.",row:r?.rowNumber},{status:400});
-    seen.add(r.barcode);
+  let products;
+  try {
+    products=groupMasterRows(rows);
+  } catch(err) {
+    return NextResponse.json({error:err instanceof Error?err.message:"არასწორი შაბლონი."},{status:400});
+  }
+  if(products.some(p=>p.components.length)){
+    const edit=await requirePermission("catalogue.edit");
+    if(!edit.ok)return NextResponse.json({error:edit.error},{status:edit.status});
   }
   let batchId: string | undefined;
   try {
@@ -52,7 +57,7 @@ export async function POST(req: Request) {
       gate.by,
       body.mode === "full" ? "full" : "partial",
     );
-    await stageRows(batchId, rows);
+    await stageRows(batchId, products);
     const counts = await previewBatch(batchId);
     return NextResponse.json({ batchId, counts });
   } catch (err) {

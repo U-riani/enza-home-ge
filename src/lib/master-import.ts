@@ -1,6 +1,7 @@
 import "server-only";
 import { insertAdmin, rpcAdmin, selectAdmin, updateAdmin } from "@/lib/admin-db";
 import type { MasterRow } from "@/lib/import/productMaster";
+import type { GroupedMasterRow, CompositionPlanItem } from "@/lib/import/master-compositions";
 
 export type { MasterRow };
 
@@ -25,6 +26,7 @@ export type ImportCounts = {
   unchanged: number;
   invalid: number;
   duplicate: number;
+  compositions?: CompositionPlanItem[];
   media?: {matched_products:number;images:number;missing_products:number;extra_images:number;sample:{sku:string;status:string;images:number;paths:string[];has_gallery:boolean;extra:number}[]};
 };
 
@@ -42,6 +44,7 @@ export type ImportBatch = {
   rows_duplicate: number;
   created_at: string;
   applied_at: string | null;
+  composition_import_plan?: CompositionPlanItem[] | null;
 };
 
 export type StagedRow = {
@@ -74,7 +77,7 @@ export async function createBatch(fileName: string, by: string, mode: "full" | "
   return rows[0].id;
 }
 
-export async function stageRows(batchId: string, rows: MasterRow[]): Promise<number> {
+export async function stageRows(batchId: string, rows: GroupedMasterRow[]): Promise<number> {
   let written = 0;
   for (let i = 0; i < rows.length; i += CHUNK) {
     const chunk = rows.slice(i, i + CHUNK).map((r) => ({
@@ -85,6 +88,7 @@ export async function stageRows(batchId: string, rows: MasterRow[]): Promise<num
       barcode: r.barcode ?? null,
       artic: r.artic ?? null,
       grouping_code: r.groupingCode ?? null,
+      requested_components: r.components,
       name_ka: text(r.name, 300),
       subtitle_ka: text(r.subtitle, 300),
       description_ka: text(r.description, 4000),
@@ -114,11 +118,11 @@ export async function stageRows(batchId: string, rows: MasterRow[]): Promise<num
 }
 
 export function previewBatch(batchId: string) {
-  return rpcAdmin<ImportCounts>("preview_barcode_master", { p_batch: batchId });
+  return rpcAdmin<ImportCounts>("preview_composition_master", { p_batch: batchId });
 }
 
 export function applyBatch(batchId: string, by: string) {
-  return rpcAdmin<{ created: number; updated: number; images_attached: number }>("apply_barcode_master", {
+  return rpcAdmin<{ created: number; updated: number; images_attached: number; drafts_saved: number }>("apply_composition_master", {
     p_batch: batchId,
     p_by: by,
   });

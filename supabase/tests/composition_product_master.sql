@@ -21,7 +21,8 @@ begin
   begin perform public.preview_composition_master(batch);raise exception 'composition published through metadata'; exception when others then if sqlerrm not like 'COMPOSITION_PUBLICATION_NOT_ENABLED:%' then raise; end if; end;
   insert into public.import_batches(file_name,uploaded_by,mode,barcode_identity) values('duplicate artic','test','partial',true) returning id into batch;
   insert into public.import_rows(batch_id,row_number,barcode,artic,name_ka) values(batch,2,bc||'-other',art,'Duplicate');
-  begin perform public.preview_composition_master(batch);raise exception 'duplicate Artic accepted'; exception when others then if sqlerrm not like 'ARTIC_ALREADY_ASSIGNED:%' then raise; end if; end;
+  res:=public.preview_composition_master(batch);
+  if (res->>'created')::int<>1 then raise exception 'independent Artic rejected'; end if;
   insert into public.import_batches(file_name,uploaded_by,mode,barcode_identity) values('stale','test','partial',true) returning id into batch;
   insert into public.import_rows(batch_id,row_number,barcode,artic,requested_components) values(batch,2,bc,art,p);
   perform public.preview_composition_master(batch);

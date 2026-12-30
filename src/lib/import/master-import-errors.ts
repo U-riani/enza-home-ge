@@ -38,6 +38,13 @@ export function masterRowReference(parse:MasterSheetParse,row:number):string {
 export function databaseImportMessage(raw:string,parse:MasterSheetParse):string {
   let message=raw;
   try {const json=JSON.parse(raw);if(typeof json.message==="string")message=json.message;}catch{/* Non-JSON transport error. */}
+  const secondary=/^ERP_SECONDARY_INVALID: row (\d+): (.+)$/.exec(message);
+  if(secondary){
+    const number=Number(secondary[1]);
+    const row=parse.rows.find(r=>r.rowNumber===number);
+    const source=row?.secondaryCode?row:row?parse.rows.find(r=>r.barcode===row.barcode&&r.secondaryCode):undefined;
+    return locateMasterError(parse,source?.rowNumber??number,"secondaryCode","ERP დამატებითი კოდი ვერ დადასტურდა: "+secondary[2]);
+  }
   if(message.startsWith("ERP_COMPONENT_NOT_VERIFIED: component ")){
     // Match the exact pair, even when identifiers contain spaces.
     const matches=parse.rows.filter(r=>message===`ERP_COMPONENT_NOT_VERIFIED: component ${r.componentBarcode} for variant ${r.barcode} (missing, ambiguous or absent in ERP)`);

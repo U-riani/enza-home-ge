@@ -34,11 +34,11 @@ export function TemplateDownload({ kind, modern = false }: { kind: TemplateKind;
   const [shown, setShown] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const download = async (family = false) => {
+  const download = async (layout: "secondary"|"family"|"test" = "secondary") => {
     setBusy(true);
     setError(null);
     try {
-      const res = await fetch(`/api/admin/templates?kind=${encodeURIComponent(kind)}${family?"&layout=family":""}`);
+      const res = await fetch(`/api/admin/templates?kind=${encodeURIComponent(kind)}&layout=${layout}`);
       if (!res.ok) {
         setError((await res.text()) || "ნიმუში ვერ ჩამოიტვირთა.");
         return;
@@ -46,7 +46,7 @@ export function TemplateDownload({ kind, modern = false }: { kind: TemplateKind;
       const url = URL.createObjectURL(await res.blob());
       const a = document.createElement("a");
       a.href = url;
-      a.download = kind==="product-master"?(family?"product-master-family.xlsx":"product-master.xlsx"):template.fileName;
+      a.download = kind==="product-master"?(`product-master-${layout}.xlsx`):template.fileName;
       document.body.appendChild(a);
       a.click();
       a.remove();
@@ -68,9 +68,10 @@ export function TemplateDownload({ kind, modern = false }: { kind: TemplateKind;
           disabled={busy}
           className={modern?"ad-button ad-button-secondary":"eh-btn eh-btn--outlined !h-9 !px-4 !text-[12px] disabled:opacity-50"}
         >
-          {busy ? "მზადდება…" : "Excel ნიმუშის ჩამოტვირთვა"}
+          {busy ? "მზადდება…" : kind==="product-master"?"Secondary Code — შაბლონი":"Excel ნიმუშის ჩამოტვირთვა"}
         </button>
-        {kind==="product-master"&&<button type="button" disabled={busy} onClick={()=>void download(true)} className="ad-button ad-button-ghost">3 ფურცლიანი შაბლონი</button>}
+        {kind==="product-master"&&<button type="button" disabled={busy} onClick={()=>void download("family")} className="ad-button ad-button-ghost">3 ფურცლიანი შაბლონი</button>}
+        {kind==="product-master"&&<button type="button" disabled={busy} onClick={()=>void download("test")} className="ad-button ad-button-ghost">ERP სატესტო ნიმუში</button>}
         <button
           type="button"
           aria-expanded={shown}
@@ -81,9 +82,9 @@ export function TemplateDownload({ kind, modern = false }: { kind: TemplateKind;
         </button>
       </div>
 
-      {kind==="product-master"&&<p className="mt-2 text-[12px] leading-5 text-black/70">ლოკალურ გარემოში ჩამოიტვირთება მზა სატესტო ფაილი (FORTUNA და SUPREME PEDIC), რეალური ERP კომპონენტებით და დამალული TEST- ვარიანტებით. მისი პირდაპირ ატვირთვა შეიძლება; დადასტურებამდე გადაამოწმეთ პრევიუ. განმეორებით ატვირთვა იმავე სატესტო კოდებს განაახლებს. სხვა გარემოში EXAMPLE- ნიმუშები მხოლოდ მაგალითებია.</p>}
+      {kind==="product-master"&&<p className="mt-2 text-[12px] leading-5 text-black/70">ძირითადი შაბლონი — ერთი სტრიქონი თითო გასაყიდ ვარიანტზე. EXAMPLE- კოდები მხოლოდ ნიმუშებია: შეცვალეთ რეალური კომერციული, ჯგუფისა და ERP დამატებითი კოდებით. ლოკალური ERP სატესტო ნიმუში კვლავ ხელმისაწვდომია რეალური კომპონენტების შტრიხკოდებით.</p>}
       {(!modern||shown)&&<div><p className="mt-2 text-[12px] font-light leading-5 text-black/70">{template.hint}</p>
-      {kind==="product-master"?<p className="mt-1 text-[12px] font-light leading-5 text-black/70">მარტივი შაბლონი: თითო ERP კომპონენტზე ერთი სტრიქონი; ერთი გასაყიდი ვარიანტის კომპონენტებს ერთი კომერციული შტრიხკოდი აქვთ. სხვადასხვა ზომა/ფერი — სხვადასხვა კომერციული შტრიხკოდი და ერთი ვარიანტის ჯგუფი. ERP კომპონენტი უნდა არსებობდეს ERP-ში.</p>:<p className="mt-1 text-[12px] font-light leading-5 text-black/70">
+      {kind==="product-master"?<p className="mt-1 text-[12px] font-light leading-5 text-black/70">ERP დამატებითი კოდით კომპონენტები მოიძებნება ავტომატურად (რაოდენობა 1, პრევიუში შესამოწმებელი). სხვა რაოდენობის ან განსაკუთრებული კომპლექტისთვის გამოიყენეთ კომპონენტის შტრიხკოდი და საჭირო რაოდენობა — ერთი სტრიქონი თითო კომპონენტზე.</p>:<p className="mt-1 text-[12px] font-light leading-5 text-black/70">
         ფაილში პირველი სტრიქონი სათაურებია, მეორე — <strong className="font-medium text-black">შევსებული
         მაგალითი</strong>. მაგალითის იდენტიფიკატორი „{template.columns[0].sample}“-ია და
         იმპორტი მას გამორიცხავს, ანუ შემთხვევით ვერ აიტვირთება — მაგრამ რეალურ
@@ -92,7 +93,7 @@ export function TemplateDownload({ kind, modern = false }: { kind: TemplateKind;
       </div>}
       {error && <p className="mt-2 text-[12px] text-sale">{error}</p>}
 
-      {shown && kind==="product-master" && <div className="mt-3 space-y-2 text-[12px]"><p><strong>Products:</strong> variant group, name, საერთო აღწერა, კატეგორია, SEO.</p><p><strong>Variants:</strong> barcode, variant group, artic, grouping code, ფერი, ზომა, ხილვადობა.</p><p><strong>Components:</strong> barcode (ვარიანტის), component barcode (ERP), required quantity.</p></div>}
+      {shown && kind==="product-master" && <div className="mt-3 space-y-2 text-[12px]"><p><strong>ერთი ფურცელი:</strong> შტრიხკოდი, დასახელება, ვარიანტის ჯგუფი, კატეგორია, ზომა, ფერი, ERP დამატებითი კოდი. კომპონენტის შტრიხკოდი და რაოდენობა გამოიყენება ხელით განსაზღვრული შემადგენლობისთვის.</p><p><strong>Products:</strong> variant group, name, საერთო აღწერა, კატეგორია, SEO.</p><p><strong>Variants:</strong> barcode, variant group, artic, grouping code, secondary code, ფერი, ზომა, ხილვადობა.</p><p><strong>Components:</strong> barcode (ვარიანტის), component barcode (ERP), required quantity.</p></div>}
       {shown && kind!=="product-master" && (
         <table className="mt-3 w-full border-collapse text-[12px]">
           <thead>

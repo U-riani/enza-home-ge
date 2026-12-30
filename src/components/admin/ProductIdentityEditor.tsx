@@ -4,8 +4,8 @@ import {useRouter} from "next/navigation";
 import {AdminAlert,AdminButton,AdminInput,AdminStatus} from "./ui/primitives";
 import {PRODUCT_CODE_FIELDS,codesFromInputs,sameProductCodes,parseProductCodes,type ProductCodes,type ProductIdentity} from "@/modules/catalogue/product-identity";
 
-const LABELS={barcode:"შტრიხკოდი",artic:"არტიკული",grouping_code:"დაჯგუფების კოდი"} as const;
-const HINTS={barcode:"კომერციული პროდუქტის უნიკალური კოდი.",artic:"შემადგენლობის კოდი. შეიძლება რამდენიმე კომპონენტს აერთიანებდეს.",grouping_code:"დამატებითი დაჯგუფება — ამ ეტაპზე მხოლოდ მონაცემი."} as const;
+const LABELS={barcode:"შტრიხკოდი",artic:"არტიკული",grouping_code:"ERP დამატებითი კოდი / დაჯგუფება"} as const;
+const HINTS={barcode:"კომერციული პროდუქტის უნიკალური კოდი.",artic:"დამოუკიდებელი ERP არტიკული; არ განსაზღვრავს შემადგენლობას.",grouping_code:"ERP Secondary Code-ის მითითება. არსებული კოდის შეცვლა არ ცვლის შემადგენლობას ავტომატურად."} as const;
 const inputs=(c:ProductCodes)=>({barcode:c.barcode??"",artic:c.artic??"",grouping_code:c.grouping_code??""});
 const endpoint="/api/admin/products/identity";
 export function ProductIdentityEditor({productId,initial}:{productId:string;initial:ProductCodes}){

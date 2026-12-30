@@ -89,6 +89,7 @@ export async function stageRows(batchId: string, rows: GroupedMasterRow[]): Prom
       artic: r.artic ?? null,
       grouping_code: r.groupingCode ?? null,
       requested_components: r.components,
+      requested_secondary_code: r.secondaryCode ?? null,
       name_ka: text(r.name, 300),
       subtitle_ka: text(r.subtitle, 300),
       description_ka: text(r.description, 4000),

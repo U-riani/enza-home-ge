@@ -5,7 +5,7 @@ import {
   type TemplateKind,
 } from "@/lib/import/templates";
 import { databaseImportMessage, excelColumn, WorkbookCellError, locateMasterError, previewRowMessage } from "@/lib/import/master-import-errors";
-import { parseProductFamilyWorkbook,productFamilyTemplateSheets,localProductFamilyTemplateSheets,localSimpleProductTemplateSheets } from "@/lib/import/product-family-workbook";
+import { parseProductFamilyWorkbook,productFamilyTemplateSheets,localProductFamilyTemplateSheets,localSimpleProductTemplateSheets,secondaryProductTemplateSheets } from "@/lib/import/product-family-workbook";
 import { groupMasterRows } from "@/lib/import/master-compositions";
 import { parseProductMasterSheet } from "@/lib/import/productMaster";
 import { parsePriceSheet } from "@/lib/import/price";
@@ -247,7 +247,7 @@ for (const kind of Object.keys(TEMPLATES) as TemplateKind[]) {
   check("wrong family points to referencing cell",issue(s=>{s[1].sheet[2][1]="UNKNOWN";}),"Variants!B3");
   check("bad quantity points to Components",issue(s=>{s[2].sheet[4][2]="1.5";}),"Components!C5");
   check("missing component points to Components",issue(s=>{s[2].sheet[3][1]="";}),"Components!B4");
-  check("unknown header reports original column",issue(s=>{s[1].sheet[0].push("Oops");}),"Variants!J1");
+  check("unknown header reports original column",issue(s=>{s[1].sheet[0].push("Oops");}),"Variants!K1");
   check("reordered columns retain physical address",issue(s=>{for(const r of s[1].sheet){[r[0],r[1]]=[r[1],r[0]];}s[1].sheet[2][1]="";}),"Variants!B3");
   check("oversized variant size reports cell",issue(s=>{s[1].sheet[2][6]="x".repeat(121);}),"Variants!G3");
   check("Excel column beyond Z",excelColumn(26),"AA");
@@ -273,6 +273,14 @@ for (const kind of Object.keys(TEMPLATES) as TemplateKind[]) {
  const rows=groupMasterRows(parseProductFamilyWorkbook(sheets).rows);
  check("simple local workbook: one sheet, three variants, four components",[sheets.length,rows.length,rows.flatMap(r=>r.components).length],[1,3,4]);
  check("simple local workbook: actual ERP barcodes",rows.flatMap(r=>r.components.map(c=>c.barcode)),["1369551","1369552","1492285","1492319"]);
+}
+{
+ const sheets=secondaryProductTemplateSheets().map(s=>({name:s.name,sheet:[s.headers,...s.rows]}));
+ check("secondary reference samples are skipped",parseProductFamilyWorkbook(sheets).rows.length,0);
+ const real=sheets.map(s=>({name:s.name,sheet:s.sheet.map(r=>r.map(x=>x.replace(/^EXAMPLE-/,"ACTUAL-")))}));
+ const parsed=parseProductFamilyWorkbook(real),rows=groupMasterRows(parsed.rows);
+ check("secondary format: one row per variant and no explicit parts",[rows.length,rows.every(r=>r.secondaryCode===r.groupingCode&&!r.components.length)],[3,true]);
+ check("secondary error points to exact cell",databaseImportMessage(JSON.stringify({message:"ERP_SECONDARY_INVALID: row 3: No ERP components found for Secondary Code"}),parsed).startsWith("Product Master!G3"),true);
 }
 console.log(`\nimport-templates: ${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { AdminAlert, AdminButton, AdminInput, AdminTable } from "@/components/admin/ui/primitives";
 import { approvalProblem, sameComposition, type ApprovedComposition } from "@/modules/catalogue/composition-review";
+import { SecondaryCodePicker } from "./SecondaryCodePicker";
 import { ErpComponentBrowser } from "@/components/admin/ErpComponentBrowser";
 import { canAddErpItem } from "@/modules/catalogue/erp-browser";
 import type { ComponentDraft, DraftComponent, ErpItem } from "@/modules/catalogue/components";
@@ -14,7 +15,8 @@ async function request(url: string, init?: RequestInit) {
   if (!res.ok) throw new Error(data.error ?? "მოთხოვნა ვერ შესრულდა.");
   return data;
 }
-export function ProductErpMapping({ sku, barcode, artic }: { sku: string; barcode?: string | null; artic?: string | null }) {
+export function ProductErpMapping({ sku, barcode, artic, groupingCode }: { sku: string; barcode?: string | null; artic?: string | null; groupingCode?:string|null }) {
+  const [secondary,setSecondary]=useState(groupingCode??"");
   const [draft, setDraft] = useState<ComponentDraft | null>(null);
   const [saved, setSaved] = useState<ComponentDraft | null>(null);
   const [approved, setApproved] = useState<ApprovedComposition | null>(null);
@@ -87,6 +89,8 @@ export function ProductErpMapping({ sku, barcode, artic }: { sku: string; barcod
         </div>}
       </section>
       <p className="text-sm">შტრიხკოდი: {barcode ?? "მიუნიჭებელი"} · არტიკული: {artic ?? "—"} · {draft.components.length === 0 ? "ბმული არ არის" : draft.components.length === 1 && draft.components[0].required_quantity === 1 ? "მარტივი პროდუქტი" : "კომპოზიტური პროდუქტი"}</p>
+      <SecondaryCodePicker id="edit-secondary-code" code={secondary} onCode={setSecondary} disabled={busy} onLoad={items=>{if(draft.components.length&&!window.confirm("ჩავანაცვლოთ მიმდინარე მონახაზი ERP ჯგუფით?"))return false;change(items);return true;}}/>
+      <p className="ad-hint">მოძიება ცვლის მხოლოდ შეუნახავ შემადგენლობას. პროდუქტის დამატებითი კოდი ინახება პროდუქტის კოდების რედაქტორში.</p>
       <ErpComponentBrowser key={sku+":"+reload} selected={draft.components.map(c=>c.erp_id)} disabled={busy} onAdd={(item:ErpItem)=>{if(!busy&&canAddErpItem(item,draft.components.map(c=>c.erp_id)))change([...draft.components,{...item,required_quantity:1}]);}}/>
       <AdminTable label="ERP კომპონენტები">
         <thead><tr><th>პროდუქტი</th><th>შტრიხკოდი / არტიკული / დამატებითი ჯგუფი</th><th>რაოდენობა</th><th>მოქმედება</th></tr></thead>

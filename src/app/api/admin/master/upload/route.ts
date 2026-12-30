@@ -47,7 +47,7 @@ export async function POST(req: Request) {
   } catch(err) {
     return NextResponse.json({error:err instanceof Error?err.message:"არასწორი შაბლონი.",...(err instanceof MasterFieldError?{issue:{rowNumber:err.rowNumber,field:err.field,reason:err.reason}}:{})},{status:400});
   }
-  if(products.some(p=>p.components.length)){
+  if(products.some(p=>p.components.length||p.secondaryCode)){
     const edit=await requirePermission("catalogue.edit");
     if(!edit.ok)return NextResponse.json({error:edit.error},{status:edit.status});
   }

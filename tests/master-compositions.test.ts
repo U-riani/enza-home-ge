@@ -9,7 +9,7 @@ const grouped=groupMasterRows([a,b]);
 assert.equal(grouped.length,1);
 assert.equal(grouped[0].name,"Complete bed");
 assert.deepEqual(grouped[0].components,[{barcode:"0001",required_quantity:1},{barcode:"0002",required_quantity:2}]);
-assert.throws(()=>groupMasterRows([{...a,barcode:"0001",componentBarcode:null,componentQuantity:null},{...b,barcode:"0002",componentBarcode:null,componentQuantity:null}]),/არტიკული/);
+assert.equal(groupMasterRows([{...a,barcode:"0001",componentBarcode:null,componentQuantity:null},{...b,barcode:"0002",componentBarcode:null,componentQuantity:null}]).length,2);
 assert.throws(()=>groupMasterRows([a,{...b,name:"Different"}]),/განსხვავდება/);
 assert.throws(()=>groupMasterRows([a,{...b,componentBarcode:"0001"}]));
 assert.throws(()=>groupMasterRows([a,{...b,componentQuantity:null}]));
@@ -26,7 +26,7 @@ console.log("Composition Product Master grouping and input validation passed");
 
 const families=groupMasterRows([{...a,variantGroup:"somni"},{...b,barcode:"SET-002",variantGroup:"somni"}]);
 assert.equal(families.length,2);
-assert.throws(()=>groupMasterRows([{...a,variantGroup:"somni"},{...b,barcode:"SET-002",variantGroup:"other"}]));
+assert.equal(groupMasterRows([{...a,variantGroup:"somni"},{...b,barcode:"SET-002",variantGroup:"other"}]).length,2);
 
 assert.equal(groupMasterRows([{...a,artic:null},{...b,artic:null}]).length,1);
 
@@ -36,3 +36,11 @@ assert.equal(created.length,1);assert.equal(created[0].components.length,2);asse
 assert.throws(()=>manualMasterParse({...manual,variants:[{...manual.variants[0],parts:[]}]}));
 assert.throws(()=>manualMasterParse({...manual,variants:[manual.variants[0],{...manual.variants[0],id:2,barcode:"BED-2"}]}));
 console.log("Manual product creation uses the same validated composition rows");
+
+const auto=groupMasterRows([{rowNumber:2,barcode:"BED-AUTO",secondaryCode:"BED-SET",name:"Bed"}])[0];
+assert.equal(auto.groupingCode,"BED-SET");assert.equal(auto.secondaryCode,"BED-SET");assert.equal(auto.components.length,0);
+assert.throws(()=>groupMasterRows([{rowNumber:2,barcode:"BED-AUTO",secondaryCode:"SET",groupingCode:"OTHER"}]));
+assert.throws(()=>groupMasterRows([{rowNumber:2,barcode:"BED-AUTO",secondaryCode:"SET",isVisible:true}]));
+assert.equal(groupMasterRows([{rowNumber:2,barcode:"LEGACY",groupingCode:"old"}])[0].secondaryCode,undefined);
+assert.equal(manualMasterParse({...manual,variants:[{...manual.variants[0],secondaryCode:"SET",parts:[]}]}).rows[0].secondaryCode,"SET");
+console.log("Secondary Code import and independent Artic checks passed");

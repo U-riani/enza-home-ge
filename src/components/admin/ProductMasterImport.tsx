@@ -199,11 +199,11 @@ export function ProductMasterImport({ manual, categories = [], seed }: { manual?
 
           {!!staged.counts.compositions?.length && (
             <div className="ad-card space-y-3">
-              <p className="font-semibold text-[13px]">ERP შემადგენლობები — {staged.counts.compositions.length} პროდუქტი</p>
+              <p className="font-semibold text-[13px]">ERP შემადგენლობები — {staged.counts.compositions.length} პროდუქტი</p>{staged.counts.compositions.some(c=>c.source==="secondary")&&<AdminAlert tone="warning">დამატებითი კოდით მოძიებულ ყველა კომპონენტზე ნაგულისხმევი რაოდენობაა 1. გადაამოწმეთ სია და რაოდენობები. სხვა რაოდენობისთვის გამოიყენეთ კომპონენტის შტრიხკოდი და საჭირო რაოდენობა ან ხელით დამატება.</AdminAlert>}
               <p className="ad-hint">ეს არის სრული მონახაზი, არა ავტომატური დამტკიცება. არსებული მონახაზის ცვლილება ნაჩვენებია ქვემოთ; დამტკიცებული ვერსია უცვლელი დარჩება.</p>
               <div className="ad-table-frame overflow-auto max-h-[420px]">
                 <table className="ad-table"><thead><tr><th>პროდუქტის შტრიხკოდი / არტიკული</th><th>არსებული მონახაზი</th><th>შემოთავაზებული კომპონენტები</th><th>მდგომარეობა</th></tr></thead>
-                <tbody>{staged.counts.compositions.map(c=><tr key={c.barcode}><td>{c.barcode}<div className="ad-hint">{c.artic??"—"}</div></td><td>{c.before?.components.length?c.before.components.map(x=><div key={x.erp_id}>{x.barcode??"—"} · {x.name} × {x.required_quantity}</div>):"—"}</td><td>{c.components.map(x=><div key={x.erp_id}>{x.barcode} · {x.name} × {x.required_quantity}{x.artic_mismatch&&<div className="text-amber-700 text-[11px]">ERP არტიკული: {x.internal_code??"—"} (განსხვავდება — გადაამოწმეთ)</div>}</div>)}</td><td>{c.changed?"შეინახება მონახაზი":"უცვლელი"}</td></tr>)}</tbody></table>
+                <tbody>{staged.counts.compositions.map(c=><tr key={c.barcode}><td>{c.barcode}<div className="ad-hint">{c.secondary_code?`Secondary Code: ${c.secondary_code}`:c.artic??"—"}</div>{c.source==="secondary"&&<div className="ad-hint">ERP ჯგუფიდან · რაოდენობა 1</div>}</td><td>{c.before?.components.length?c.before.components.map(x=><div key={x.erp_id}>{x.barcode??"—"} · {x.name} × {x.required_quantity}</div>):"—"}</td><td>{c.components.map(x=><div key={x.erp_id}>{x.barcode} · {x.name} × {x.required_quantity}<div className="ad-hint">ERP არტიკული: {x.internal_code??"—"}</div></div>)}</td><td>{c.changed?"შეინახება მონახაზი":"უცვლელი"}</td></tr>)}</tbody></table>
               </div>
             </div>
           )}

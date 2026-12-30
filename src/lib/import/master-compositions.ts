@@ -7,19 +7,20 @@ export type ImportComponent = { barcode: string; required_quantity: number };
 export type GroupedMasterRow = MasterRow & { components: ImportComponent[] };
 export type CompositionPlanItem = {
   barcode: string; artic: string | null;
+  secondary_code?: string | null;
+  source?: "secondary" | "explicit";
   product_id: string | null;
   before: {revision:number;components:{erp_id:string;barcode:string|null;name:string;required_quantity:number}[]} | null;
   components: {erp_id:string;barcode:string;name:string;required_quantity:number;internal_code:string|null;artic_mismatch:boolean}[];
   changed: boolean;
 };
 
-// One sellable variant per commercial barcode. Shared Artic requires an explicit family. Multiple lines
+// One sellable variant per commercial barcode. Artic is independent of website families. Multiple lines
 // require the same explicit commercial barcode and individual ERP components.
-// Never guess a name, price, quantity, barcode or which conflicting row wins.
-const metadata = ["groupingCode","name","subtitle","description","brand","material","colour","category","subcategories","seoTitle","seoDescription","isVisible","isActive","nameEn","subtitleEn","descriptionEn","colourEn","collection","size","variantGroup","badge","badgeEn"] as const;
+// Never guess identity, price or conflicting values. Secondary resolution proposes quantity 1 for review.
+const metadata = ["artic","groupingCode","secondaryCode","name","subtitle","description","brand","material","colour","category","subcategories","seoTitle","seoDescription","isVisible","isActive","nameEn","subtitleEn","descriptionEn","colourEn","collection","size","variantGroup","badge","badgeEn"] as const;
 export function groupMasterRows(rows: MasterRow[]): GroupedMasterRow[] {
   const groups = new Map<string,GroupedMasterRow>();
-  const byArtic = new Map<string,GroupedMasterRow>();
   const fail = (r:MasterRow,message:string,field:MasterField="barcode"):never => {throw new MasterFieldError(r?.rowNumber ?? 0,field,message);};
   for(const r of rows){
     if(!r||typeof r!=="object"||!Number.isSafeInteger(r.rowNumber)||r.rowNumber<1||
@@ -31,7 +32,9 @@ export function groupMasterRows(rows: MasterRow[]): GroupedMasterRow[] {
     if(r.variantGroup!=null&&(!isBusinessCode(r.variantGroup)||r.variantGroup.length<2||r.variantGroup.length>80||/^EXAMPLE-/i.test(r.variantGroup)))fail(r,"არასწორი ვარიანტის ჯგუფი.","variantGroup");
     if(r.artic!=null&&!isBusinessCode(r.artic))fail(r,"არასწორი არტიკული.","artic");
     if(r.groupingCode!=null&&!isBusinessCode(r.groupingCode))fail(r,"არასწორი დაჯგუფების კოდი.","groupingCode");
-    const artic=r.artic ?? null;
+    if(r.secondaryCode!=null&&(!isBusinessCode(r.secondaryCode)||isSampleIdentifier(r.secondaryCode)||/^EXAMPLE-/i.test(r.secondaryCode)))fail(r,"მიუთითეთ ERP-ში არსებული დამატებითი კოდი.","secondaryCode");
+    if(r.secondaryCode!=null&&r.groupingCode!=null&&r.groupingCode!==r.secondaryCode)fail(r,"Secondary Code და დაჯგუფების კოდი განსხვავდება.","secondaryCode");
+    if(r.secondaryCode!=null&&r.isVisible===true)fail(r,"შემადგენლობის იმპორტით გამოქვეყნება დაუშვებელია.","isVisible");
     const hasComponent=r.componentBarcode!=null || r.componentQuantity!=null;
     let component:ImportComponent|undefined;
     if(hasComponent){
@@ -49,7 +52,7 @@ export function groupMasterRows(rows: MasterRow[]): GroupedMasterRow[] {
       groups.set(barcode,{...product,components:component?[component]:[]});
       continue;
     }
-    if(!component||!existing.components.length||(existing.artic??null)!==artic)
+    if(!component||!existing.components.length)
       return fail(r,"განმეორებული შტრიხკოდი — მხოლოდ ერთი შემადგენლობის კომპონენტების სტრიქონებზეა დაშვებული.","barcode");
     if(existing.components.some(c=>c.barcode===component!.barcode)||existing.components.length>=100)
       fail(r,"განმეორებული კომპონენტი ან 100-ზე მეტი კომპონენტი.","componentBarcode");
@@ -64,10 +67,10 @@ export function groupMasterRows(rows: MasterRow[]): GroupedMasterRow[] {
     existing.components.push(component);
   }
   for(const product of groups.values()){
-    if(product.artic){
-      const other=byArtic.get(product.artic);
-      if(other&&(!product.variantGroup||other.variantGroup!==product.variantGroup))fail(product,`არტიკული ${product.artic}: სხვადასხვა ვარიანტისთვის მიუთითეთ ერთი საერთო ვარიანტის ჯგუფი.`,"variantGroup");
-      byArtic.set(product.artic,product);
+    if(product.secondaryCode!=null){
+      if(product.groupingCode!=null&&product.groupingCode!==product.secondaryCode)fail(product,"Secondary Code და დაჯგუფების კოდი განსხვავდება.","secondaryCode");
+      product.groupingCode=product.secondaryCode;
+      if(product.isVisible===true)fail(product,"შემადგენლობის იმპორტით გამოქვეყნება დაუშვებელია.","isVisible");
     }
     for(const component of product.components){
       if(groups.has(component.barcode)){

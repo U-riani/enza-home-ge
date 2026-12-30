@@ -7,7 +7,7 @@ import { WorkbookCellError, describeCell, excelColumn, type CellLocation, type R
 // Three logical sheets. Shared metadata is copied into the existing sellable
 // rows, linked by variant_group. No separate family table or automatic BOM.
 const shared = ["variantGroup","name","subtitle","description","brand","material","category","subcategories","seoTitle","seoDescription","nameEn","subtitleEn","descriptionEn","collection","badge","badgeEn"] as const;
-const variant = ["barcode","variantGroup","artic","groupingCode","colour","colourEn","size","isVisible","isActive"] as const;
+const variant = ["barcode","variantGroup","artic","groupingCode","colour","colourEn","size","isVisible","isActive","secondaryCode"] as const;
 const component = ["barcode","componentBarcode","componentQuantity"] as const;
 const all = [...new Set<MasterField>([...shared,...variant,...component])];
 const norm=(x:unknown)=>String(x??"").trim().toLowerCase().replace(/\s+/g," ");
@@ -16,7 +16,7 @@ const georgian:Partial<Record<MasterField,string>>={
   variantGroup:"ვარიანტის ჯგუფი",name:"დასახელება",subtitle:"ქვესათაური",description:"აღწერა",brand:"ბრენდი",material:"მასალა",
   category:"კატეგორია",subcategories:"ქვეკატეგორია",seoTitle:"SEO სათაური",seoDescription:"SEO აღწერა",
   nameEn:"დასახელება EN",subtitleEn:"ქვესათაური EN",descriptionEn:"აღწერა EN",collection:"კოლექცია",badge:"ბეჯი",badgeEn:"ბეჯი EN",
-  barcode:"შტრიხკოდი",artic:"არტიკული",groupingCode:"დაჯგუფების კოდი",colour:"ფერი",colourEn:"ფერი EN",size:"ზომა",
+  barcode:"შტრიხკოდი",artic:"არტიკული",groupingCode:"დაჯგუფების კოდი",secondaryCode:"ERP დამატებითი კოდი",colour:"ფერი",colourEn:"ფერი EN",size:"ზომა",
   isVisible:"ხილული",isActive:"აქტიური",componentBarcode:"კომპონენტის შტრიხკოდი",componentQuantity:"საჭირო რაოდენობა"
 };
 const header=(f:MasterField)=>georgian[f]??MASTER_FIELDS[f][0];
@@ -129,7 +129,7 @@ export function parseProductFamilyWorkbook(sheets:NamedSheet[]):MasterSheetParse
     if(!product)fail(v,"variantGroup","ასეთი ჯგუფი Products ფურცელზე არ არის.");
     const previous=variantsByCode.get(id);
     if(previous)fail(v,"barcode","განმეორებული შტრიხკოდი. პირველი: "+describeCell(previous.locations.barcode!));
-    checkOptional(v,"artic");checkOptional(v,"groupingCode");
+    checkOptional(v,"artic");checkOptional(v,"groupingCode");checkOptional(v,"secondaryCode");
     checkFlag(v,"isVisible");checkFlag(v,"isActive");checkLengths(v);
     variantsByCode.set(id,{cells:{...product!.cells,...v.cells},locations:{...product!.locations,...v.locations}});
   }
@@ -227,6 +227,18 @@ export function localProductFamilyTemplateSheets(){
 export function localSimpleProductTemplateSheets(){
  const source=localProductFamilyTemplateSheets().map(s=>({name:s.name,sheet:[s.headers,...s.rows]}));
  const rows=parseProductFamilyWorkbook(source).rows;
- const fields:MasterField[]=["barcode","name","variantGroup","category","size","colour","componentBarcode","componentQuantity","artic","groupingCode","isVisible","isActive","nameEn","colourEn","description"];
+ const fields:MasterField[]=["barcode","name","variantGroup","category","size","colour","secondaryCode","componentBarcode","componentQuantity","artic","groupingCode","isVisible","isActive","nameEn","colourEn","description"];
  return [{name:"Product Master",headers:fields.map(header),rows:rows.map(r=>fields.map(f=>{const v=r[f];return typeof v==="boolean"?(v?"დიახ":"არა"):Array.isArray(v)?v.join("; "):String(v??"");}))}];
+}
+
+// No actual Secondary Codes have been confirmed. The reference rows are
+// skipped until the EXAMPLE- identifiers are replaced with actual values.
+export function secondaryProductTemplateSheets(){
+  const fields:MasterField[]=["barcode","name","variantGroup","category","size","colour","secondaryCode","componentBarcode","componentQuantity","artic","isVisible","isActive","nameEn","colourEn","description",...shared.filter(f=>!["variantGroup","name","category","nameEn","description"].includes(f))];
+  const rows:Cells[]=[
+    {barcode:"EXAMPLE-SOMNI-160-GR",name:"SOMNI საწოლი",variantGroup:"EXAMPLE-SOMNI",category:"bedroom",size:"160x200",colour:"ნაცრისფერი",colourEn:"Grey",secondaryCode:"EXAMPLE-ERP-SOMNI-160-GR",isVisible:"არა",isActive:"დიახ",nameEn:"SOMNI Bed"},
+    {barcode:"EXAMPLE-SOMNI-180-BE",name:"SOMNI საწოლი",variantGroup:"EXAMPLE-SOMNI",category:"bedroom",size:"180x200",colour:"კრემისფერი",colourEn:"Beige",secondaryCode:"EXAMPLE-ERP-SOMNI-180-BE",isVisible:"არა",isActive:"დიახ",nameEn:"SOMNI Bed"},
+    {barcode:"EXAMPLE-TABLE-120",name:"სასადილო მაგიდა",variantGroup:"EXAMPLE-TABLE",category:"dining",size:"120x80",colour:"ყავისფერი",secondaryCode:"EXAMPLE-ERP-TABLE-120",isVisible:"არა",isActive:"დიახ",nameEn:"Dining Table"},
+  ];
+  return [{name:"Product Master",headers:[...fields.map(header),"შენიშვნა"],rows:rows.map(r=>[...fields.map(f=>r[f]??""),"ნიმუში: შეცვალეთ EXAMPLE- კოდები რეალური მნიშვნელობებით. ERP კომპონენტები მოიძებნება დამატებითი კოდით; რაოდენობა 1 თითოეულზე — გადაამოწმეთ პრევიუ."])}];
 }
